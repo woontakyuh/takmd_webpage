@@ -1,4 +1,4 @@
-import { useGLTF, useTexture } from '@react-three/drei';
+import { useTexture } from '@react-three/drei';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import { useLayoutEffect, useRef } from 'react';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
@@ -10,18 +10,14 @@ import { NoguchiTable } from './NoguchiTable';
 import { Beosound9000 } from './Beosound9000';
 import { Beolab8000Pair } from './Beolab8000';
 import { UsmLowboard } from './UsmLowboard';
-import { ACADEMIC_OFFICE, RIVER_SHELL } from './roomEdition';
+import { RIVER_SHELL } from './roomEdition';
 import { ROOM } from './config';
 import { BEOSOUND_ALBUMS } from './BeosoundAlbums';
-import { EAMES_MODELS, GUITAR_MODEL, SOFA_MODEL, TABLE_MODEL, sleeveTexture } from './loungeAssets';
+import { sleeveTexture } from './loungeAssets';
 
 const TABLE_POSITION = [0.78, 0.0185, 1.08] as const;
 
 // This chunk is imported only after the indoor scene's first complete draw.
-useGLTF.preload(SOFA_MODEL);
-useGLTF.preload(TABLE_MODEL);
-useGLTF.preload(EAMES_MODELS);
-if (ACADEMIC_OFFICE) useGLTF.preload(GUITAR_MODEL);
 useLoader.preload(SVGLoader, '/models/fender/fender-logo.svg');
 for (const album of Object.values(BEOSOUND_ALBUMS)) useTexture.preload(sleeveTexture(album.cover));
 

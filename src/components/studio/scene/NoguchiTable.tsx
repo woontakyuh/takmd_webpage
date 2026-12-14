@@ -1,7 +1,6 @@
-import { TABLE_MODEL } from './loungeAssets';
-import { useGLTF } from '@react-three/drei';
+import { ExtrudeGeometry, FrontSide, MeshPhysicalMaterial, Shape } from 'three';
 import { useEffect, useMemo } from 'react';
-import { FrontSide, Mesh, MeshPhysicalMaterial } from 'three';
+import { join } from './SeatingGeometry';
 
 type NoguchiTableProps = {
   readonly position?: [number, number, number];
@@ -30,26 +29,45 @@ export function createNoguchiGlassMaterials() {
   return { face, edge };
 }
 
-export function NoguchiTable({ position, rotation }: NoguchiTableProps) {
-  const { scene } = useGLTF(TABLE_MODEL);
-  const glass = useMemo(createNoguchiGlassMaterials, []);
-  const model = useMemo(() => {
-    const clone = scene.clone(true);
-    clone.traverse(object => {
-      if (!(object instanceof Mesh)) return;
-      const materials = Array.isArray(object.material) ? object.material : [object.material];
-      const transparent = materials.some(material => material.transparent);
-      const surface = materials[0]?.name;
-      if (surface === glass.face.name) object.material = glass.face;
-      if (surface === glass.edge.name) object.material = glass.edge;
-      object.castShadow = !transparent;
-      object.receiveShadow = !transparent;
-    });
-    return clone;
-  }, [scene, glass]);
-  useEffect(() => () => { glass.face.dispose(); glass.edge.dispose(); }, [glass]);
 
+export function tableGeometry() {
+  const outline = new Shape();
+  outline.moveTo(-.63, .151);
+  outline.bezierCurveTo(-.63, .41, -.417, .45, -.013, .45);
+  outline.bezierCurveTo(.429, .45, .63, .442, .63, .267);
+  outline.bezierCurveTo(.63, .083, .34, -.45, -.008, -.45);
+  outline.bezierCurveTo(-.309, -.45, -.63, -.096, -.63, .151);
+  const glass = new ExtrudeGeometry(outline, { depth: .016, bevelEnabled: false, curveSegments: 16 })
+    .rotateX(-Math.PI / 2).translate(0, .354, 0);
+
+  // A single carved ash profile, reversed vertically at the pivot.
+  const leg = new Shape();
+  leg.moveTo(-.289, .013);
+  leg.bezierCurveTo(-.33, .013, -.411, .342, -.299, .342);
+  leg.bezierCurveTo(-.09, .342, .113, .342, .291, .342);
+  leg.bezierCurveTo(.367, .342, .391, .214, .291, .188);
+  leg.bezierCurveTo(.189, .188, .147, .264, -.039, .245);
+  leg.bezierCurveTo(-.257, .221, -.226, .013, -.289, .013);
+  const support = new ExtrudeGeometry(leg, { depth: .023, bevelThickness: .011, bevelSize: .0115, bevelSegments: 3, curveSegments: 8 })
+    .translate(0, 0, -.0115);
+  const lower = support.clone().rotateX(Math.PI).rotateY(.975).translate(.118, .355, -.015);
+  const legs = join([support.translate(0, 0, -.239), lower]);
+  return { legs, glass };
+}
+
+export function NoguchiTable({ position, rotation }: NoguchiTableProps) {
+  const glass = useMemo(createNoguchiGlassMaterials, []);
+  const model = useMemo(tableGeometry, []);
+  useEffect(() => () => {
+    glass.face.dispose();
+    glass.edge.dispose();
+    model.legs.dispose();
+    model.glass.dispose();
+  }, [glass, model]);
   return <group name="Noguchi coffee table" position={position} rotation={rotation}>
-    <primitive object={model} dispose={null} />
+    <mesh name="Interlocking sculpted ash legs" geometry={model.legs} castShadow receiveShadow>
+      <meshStandardMaterial color="#a58f75" roughness={.53} />
+    </mesh>
+    <mesh name="Rounded triangular glass top" geometry={model.glass} material={[glass.face, glass.edge]} />
   </group>;
 }

@@ -1,27 +1,36 @@
-import { SOFA_MODEL } from './loungeAssets';
-import { useGLTF } from '@react-three/drei';
 import { useMemo } from 'react';
-import { Box3, Mesh, Vector3 } from 'three';
+import { Color, type BufferGeometry } from 'three';
+import { useDisposeGeometry, block, cushion, ivory, join, seam } from './SeatingGeometry';
 
-const WIDTH = 1.6002;
+export function sofaGeometry() {
+  const leather: BufferGeometry[] = [block([1.6, .135, .889], [0, .2525, 0], .017),
+    block([1.414, .486, .095], [0, .551, -.397], .018)];
+  const seams: BufferGeometry[] = [], frame: BufferGeometry[] = [], feet: BufferGeometry[] = [];
+  for (const side of [-1, 1]) {
+    const x = side * .353;
+    leather.push(block([.094, .396, .889], [side * .753, .399, 0], .017),
+      cushion(.701, .683, .14, 3, 2).translate(x, .375, .098),
+      cushion(.701, .394, .15, 3, 2).rotateX(1.33).translate(x, .575, -.27));
+    seams.push(seam(.701, .683).translate(x, .375, .098),
+      seam(.701, .394).rotateX(1.33).translate(x, .575, -.27),
+      seam(.094, .889).translate(side * .753, .56, 0));
+    frame.push(block([1.6, .022, .02], [0, .186, side * .434]),
+      block([.02, .022, .848], [side * .79, .186, 0]));
+    for (const z of [-.434, .434]) {
+      frame.push(block([.02, .172, .02], [side * .79, .09, z]));
+      feet.push(block([.018, .004, .018], [side * .79, .002, z]));
+    }
+  }
+  return { leather: join(leather), seams: join(seams), frame: join(frame), feet: join(feet) };
+}
 
 export function LoungeSofa() {
-  const { scene } = useGLTF(SOFA_MODEL);
-  const fitted = useMemo(() => {
-    const model = scene.clone(true);
-    const bounds = new Box3().setFromObject(model);
-    const center = bounds.getCenter(new Vector3());
-    const scale = WIDTH / bounds.getSize(new Vector3()).x;
-    model.position.set(-center.x, -bounds.min.y, -center.z);
-    model.traverse((object) => {
-      if (!(object instanceof Mesh)) return;
-      object.castShadow = true;
-      object.receiveShadow = true;
-    });
-    return { model, scale };
-  }, [scene]);
-
-  return <group name="Florence Knoll Relaxed two-seater" position={[2, 0.0185, 1.14]} rotation={[0, -Math.PI / 2, 0]}>
-    <group scale={fitted.scale}><primitive object={fitted.model} dispose={null} /></group>
+  const model = useMemo(sofaGeometry, []);
+  useDisposeGeometry(model);
+  return <group name="Florence Knoll Relaxed two-seater" position={[2, .0185, 1.14]} rotation={[0, -Math.PI / 2, 0]}>
+    <mesh geometry={model.leather} castShadow receiveShadow><meshStandardMaterial color={ivory} vertexColors roughness={.78} /></mesh>
+    <mesh geometry={model.seams} castShadow receiveShadow><meshStandardMaterial color={new Color(.479, .418, .319)} roughness={.9} /></mesh>
+    <mesh geometry={model.frame} castShadow receiveShadow><meshStandardMaterial color="#dedee0" metalness={1} roughness={.16} /></mesh>
+    <mesh geometry={model.feet} castShadow receiveShadow><meshStandardMaterial color="#34332e" roughness={.86} /></mesh>
   </group>;
 }
