@@ -25,7 +25,7 @@ export function clearOfficeRetry(tab: OfficeTab) {
   }
 }
 
-function posterUrls(night: boolean) {
+export function posterUrls(night: boolean) {
   const light = night ? 'night' : 'day';
   return {
     mobile: `/studio/academic-office-loading-mobile-${light}.webp`,

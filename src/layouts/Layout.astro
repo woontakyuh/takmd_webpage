@@ -1,4 +1,5 @@
 ---
+import { build } from 'esbuild';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import OfficeEntry from '../components/OfficeEntry.astro';
@@ -24,6 +25,11 @@ const {
 const officeEntry = !documentPage && /^\/(cv|research|education|ube|ai|ai-workflow|contact|credits|dashboard|jiu-jitsu|surfing|knowledge|media|workshops)(\/|$)/.test(Astro.url.pathname);
 const canonicalURL = new URL(Astro.url.pathname, 'https://takmd.com');
 const buildId = process.env.BUILD_ID ?? 'dev';
+const posterScript = officeEntry || Astro.url.pathname === '/' ? await build({
+  entryPoints: ['src/components/studio/initialPoster.ts'],
+  external: ['./StudioScene'],
+  bundle: true, minify: true, write: false, format: 'iife',
+}) : null;
 ---
 
 <!doctype html>
@@ -31,6 +37,7 @@ const buildId = process.env.BUILD_ID ?? 'dev';
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    {posterScript && <script is:inline set:html={posterScript.outputFiles[0].text}></script>}
     <meta name="description" content={description} />
     <meta name="author" content="Woon Tak Yuh" />
 

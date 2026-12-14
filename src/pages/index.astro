@@ -1,26 +1,6 @@
 ---
-import { build } from 'esbuild';
-import { StudioExperience } from '../components/studio/StudioExperience';
-import '../components/studio/studio.css';
+import OfficeEntry from '../components/OfficeEntry.astro';
 import Layout from '../layouts/Layout.astro';
-import publicationsData from '../data/publications.json';
-import presentationsData from '../data/presentations.json';
-
-const publications = publicationsData.publications.map(p => ({
-  id: p.doiUrl || p.title, title: p.title, journal: p.journal, year: p.year, date: p.date, role: p.role, doiUrl: p.doiUrl,
-}));
-const presentations = presentationsData.presentations.map(p => ({
-  id: p.id, title: p.name, date: p.date, venue: p.place, topic: p.topics.map(topic => topic.replace(/(\S)“/g, '$1 “')).join(' · '),
-}));
-const updatedAt = publicationsData.generatedAt.slice(0, 10);
-const presentationsUpdatedAt = presentationsData.generatedAt.slice(0, 10);
-
-// Select the local-light image during parsing, without waiting for the scene module.
-const posterScript = await build({
-  entryPoints: ['src/components/studio/initialPoster.ts'],
-  external: ['./StudioScene'],
-  bundle: true, minify: true, write: false, format: 'iife',
-});
 ---
 
 <Layout
@@ -29,20 +9,12 @@ const posterScript = await build({
   hideNav
   hideFooter
 >
-  <main id="main-content">
-    <StudioExperience client:load publications={publications} presentations={presentations} updatedAt={updatedAt} presentationsUpdatedAt={presentationsUpdatedAt} />
-    <script is:inline set:html={posterScript.outputFiles[0].text}></script>
-    <script>
-      import { bootOffice } from '../components/studio/officeBoot';
-      bootOffice();
-    </script>
+  <OfficeEntry>
     <noscript><div class="studio-noscript">Explore the studio collection: <a href="/ube">Clinical practice</a> · <a href="/research">Research</a> · <a href="/education">Education</a> · <a href="/ai">Clinical AI</a> · <a href="/jiu-jitsu">Jiu-jitsu</a> · <a href="/surfing">Surfing</a> · <a href="/cv">Living CV</a></div></noscript>
-  </main>
+  </OfficeEntry>
 </Layout>
 
 <style>
-  #main-content { position: relative; min-height: 100svh; background: #182824; }
-  #main-content > :global(.studio) { position: relative; z-index: 1; }
   .studio-noscript { position: fixed; bottom: 0; inset-inline: 0; z-index: 10; padding: 16px; background: #f8f6f0; color: #202d2a; font-size: 14px; }
   .studio-noscript a { text-decoration: underline; }
 </style>
