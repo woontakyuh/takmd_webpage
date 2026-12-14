@@ -107,7 +107,7 @@ export function SnuhAward() {
   useEffect(() => () => { Object.values(geometry).forEach(item => item.dispose()); }, [geometry]);
 
   return (
-    <group name="snuh-neurosurgery-merit-award">
+    <group userData={{ inspectionFront: true }} name="snuh-neurosurgery-merit-award">
       <mesh geometry={geometry.base} castShadow receiveShadow>
         <meshPhysicalMaterial color="#080a08" roughness={0.13} metalness={0.08} clearcoat={1} clearcoatRoughness={0.12} />
       </mesh>

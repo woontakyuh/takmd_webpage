@@ -89,7 +89,7 @@ export function KomissAward() {
   useEffect(() => () => textures.forEach(texture => texture.dispose()), [textures]);
   useEffect(() => () => Object.values(geometry).forEach(part => part.dispose()), [geometry]);
 
-  return <group name="KOMISS lifetime membership No. 180">
+  return <group userData={{ inspectionFront: true }} name="KOMISS lifetime membership No. 180">
     {[geometry.crown, geometry.body].map((part, index) => <mesh key={index}
       name={index === 0 ? 'KOMISS polished glass crown' : 'KOMISS tapered black glass plaque'}
       geometry={part} castShadow receiveShadow>

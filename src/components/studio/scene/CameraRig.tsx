@@ -14,6 +14,7 @@ import { cancelSceneSingleAction, zoomPoseForPoint } from './sceneGesture';
 import { useSceneInspection } from './SceneInspection';
 import { monitorReadingPose, monitorReadingFov } from './monitorReading';
 import { isSceneKeyboardEvent, panCameraWithArrow } from './cameraKeyboard';
+import { frontPose } from './CollectionInspectionLayout';
 import { awardPairReadingFov, awardPairReadingLayout } from './awardPairReading';
 import { surfboardReadingLayout, surfboardReadingPose } from './surfboardReading';
 import { folioReadingPose, folioReadingView } from './folioFocus';
@@ -84,7 +85,7 @@ function isVisibleSurface(object: Object3D): boolean {
 
 export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, viewCommand, roomReady, bookshelfVisit, reading, entry, onEntryComplete, readingObject = null }: CameraRigProps) {
   const { editing, layout } = useArrangement();
-  const { inspection, setInspection } = useSceneInspection();
+  const { inspection, setInspection, awardSubject, setAwardSubject } = useSceneInspection();
   const screenFocused = selected === 'education' || selected === 'ai';
   const cameraLocked = !roomReady || editing || (reading && (selected === 'ai' || selected === 'research')) || Boolean(readingObject);
   const { camera, size, gl, raycaster, scene } = useThree();
@@ -114,17 +115,33 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     const position = centre.clone().addScaledVector(direction, distance);
     return { position: [position.x, position.y, position.z], target: [centre.x, centre.y, centre.z], zoom: 1 };
   }, [readingObject, scene, size.width, size.height, selected, compact]);
-  const focusPose = useCallback(() => (selected === 'education' && tvTeachingPath ? TEACHING_WALL_POSE : null) || (compact && sheetPose()) || moveFocus(selected === 'ai' ? monitorReadingPose()
+  const focusPose = useCallback((): CameraPose => {
+    if (selected === 'award-photo' && ACADEMIC_OFFICE) {
+      const name = awardSubject ?? 'Award photo interaction';
+      const object = scene.getObjectByName(name);
+      const face = object?.getObjectByName(name === 'Award photo interaction' ? 'digital-photo-screen' : 'Gold award satin body');
+      if (object && face) {
+        object.updateWorldMatrix(true, true);
+        const bounds = new Box3().setFromObject(object, true);
+        const { pairWidth, captionTop, offsetY } = awardPairReadingLayout(size.width, size.height);
+        const frameHeight = 2 * (captionTop + offsetY - size.height / 2 - 16);
+        return { ...frontPose(bounds, face.getWorldDirection(new Vector3()), size, pairWidth, frameHeight), zoom: 1 };
+      }
+    }
+    return (selected === 'education' && tvTeachingPath ? TEACHING_WALL_POSE : null) || (compact && sheetPose()) || moveFocus(selected === 'ai' ? monitorReadingPose()
     : selected === 'research' ? reading ? folioReadingPose(size.width, size.height) : { position: [ROOM.folio.stowed.position[0], 1.65, ROOM.folio.stowed.position[2] - .5], target: [ROOM.folio.stowed.position[0], 0.8, ROOM.folio.stowed.position[2]], zoom: 1 }
     : selected === 'surfing' ? surfboardReadingPose(size.width, size.height)
-    : (compact ? MOBILE_FOCUS : FOCUS)[selected ?? 'research'], selected ?? 'research', layout), [selected, compact, layout, size.width, size.height, reading, sheetPose, tvTeachingPath]);
+    : (compact ? MOBILE_FOCUS : FOCUS)[selected ?? 'research'], selected ?? 'research', layout);
+  }, [selected, compact, layout, size.width, size.height, reading, sheetPose, tvTeachingPath, scene, awardSubject]);
   const activeView = useRef<0 | 1 | 2 | 3 | 4>(viewCommand.view);
   const lastViewSequence = useRef(viewCommand.sequence);
   const previousSelected = useRef(selected);
   const previousReading = useRef(reading);
+  const previousAward = useRef(awardSubject);
   const previousTeaching = useRef(Boolean(tvTeachingPath));
   const userMoved = useRef(false);
-  const desiredFov = ((selected === 'education' && tvTeachingPath) || (ACADEMIC_OFFICE && !selected && viewCommand.view === 2)) ? teachingWallFov(size.width, size.height)
+  const desiredFov = (inspection?.collection || (ACADEMIC_OFFICE && selected === 'award-photo')) ? focusFov(null, compact, size.width, size.height)
+    : ((selected === 'education' && tvTeachingPath) || (ACADEMIC_OFFICE && !selected && viewCommand.view === 2)) ? teachingWallFov(size.width, size.height)
       : selected === 'ai' ? monitorReadingFov(size.width, size.height)
       : selected === 'research' && reading ? folioReadingView(size.width, size.height).fov
       : selected === 'award-photo' ? awardPairReadingFov(size.width, size.height)
@@ -313,7 +330,9 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
 
   useEffect(() => {
     const orbit = controls.current;
-    if (!orbit || (previousSelected.current === selected && previousTeaching.current === Boolean(tvTeachingPath) && (selected !== 'research' || previousReading.current === reading))) return;
+    if (!orbit || (previousSelected.current === selected && (selected !== 'award-photo' || previousAward.current === awardSubject) && previousTeaching.current === Boolean(tvTeachingPath) && (selected !== 'research' || previousReading.current === reading))) return;
+    previousAward.current = awardSubject;
+    if (selected !== 'award-photo') setAwardSubject(null);
     previousReading.current = reading;
     previousTeaching.current = Boolean(tvTeachingPath);
     inspectionReturnPose.current = null;
@@ -343,7 +362,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
         : toTransition('return', fallback);
     }
     previousSelected.current = selected;
-  }, [camera, compact, inspection, selected, size.width, size.height, reading, tvTeachingPath]);
+  }, [camera, compact, inspection, selected, size.width, size.height, reading, tvTeachingPath, awardSubject, setAwardSubject]);
 
   useEffect(() => {
     const orbit = controls.current;
@@ -416,6 +435,10 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   useEffect(() => {
     if (!(camera instanceof PerspectiveCamera)) return;
     targetFov.current = desiredFov;
+    if (inspection?.offsetY) {
+      camera.setViewOffset(size.width, size.height, 0, inspection.offsetY, size.width, size.height);
+      return () => camera.clearViewOffset();
+    }
     if (compact && readingObject) {
       camera.setViewOffset(size.width, size.height, 0, SHEET_SHIFT * size.height, size.width, size.height);
       camera.updateProjectionMatrix();
@@ -452,7 +475,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       camera.clearViewOffset();
       camera.updateProjectionMatrix();
     };
-  }, [camera, compact, selected, reading, size.height, size.width, viewCommand, readingObject, tvTeachingPath]);
+  }, [camera, compact, selected, reading, size.height, size.width, viewCommand, readingObject, tvTeachingPath, desiredFov, inspection?.offsetY]);
 
   useEffect(() => {
     const orbit = controls.current;

@@ -13,6 +13,7 @@ import { HallymPlaque } from './HallymPlaque';
 import { SnuhAward } from './SnuhAward';
 import { KomissAward } from './KomissAward';
 import { SnuMastersPlaque } from './SnuMastersPlaque';
+import { useSceneInspection } from './SceneInspection';
 import { GoldAward } from './GoldAward';
 
 type Props = { readonly wood: Texture; readonly onAwardPhoto: () => void } & Pick<StudioSceneProps, 'selected' | 'reducedMotion'>;
@@ -21,6 +22,7 @@ const PRINTS = [...ADDITIONAL_DOCUMENTS.map(document => document.frame), ...CRED
 export const HONOR_TEXTURES = PRINTS.map(frame => frame.texture);
 
 export function AcademicHonors({ wood, onAwardPhoto, selected, reducedMotion }: Props) {
+  const { setAwardSubject } = useSceneInspection();
   const sources = useTexture(HONOR_TEXTURES);
   const textures = useMemo(() => sources.map(source => {
     const texture = source.clone();
@@ -50,10 +52,10 @@ export function AcademicHonors({ wood, onAwardPhoto, selected, reducedMotion }: 
     </CollectionInspectionItem>)}
     <group position={[1.73 - 3.75 - 1.875 * .75, 0.82 - 1.7002 * .75, 3.18 * .25]} scale={.75}><CgbioCertificate /></group>
     <group position={[2.05 - 2.01 * .72, 1.3 - 1.3025 * .72, 3.12 * .28]} scale={.72}>
-      <AwardCeremonyPhoto onOpen={onAwardPhoto} selected={selected} reducedMotion={reducedMotion} />
+      <AwardCeremonyPhoto onOpen={() => { setAwardSubject('Award photo interaction'); onAwardPhoto(); }} selected={selected} reducedMotion={reducedMotion} />
     </group>
     <group position={[1.65, 1.3, 3.09]} scale={.65}>
-      <GoldAward channelUrl={PERSONAL_LINKS.awardShort} rotation={Math.PI} focused={selected === 'award-photo'} reducedMotion={reducedMotion} onSelect={onAwardPhoto} />
+      <GoldAward channelUrl={PERSONAL_LINKS.awardShort} rotation={Math.PI} focused={selected === 'award-photo'} reducedMotion={reducedMotion} onSelect={() => { setAwardSubject('KOSESS Best Shorts Award'); onAwardPhoto(); }} />
     </group>
     {(['awards', 'credentials', 'honors', 'certificates'] as const).map(collection => <CollectionInspectionExit key={collection} collection={collection} />)}
   </group>;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import { Box3, PerspectiveCamera, Vector3 } from 'three';
+import { Box3, BoxGeometry, Group, Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { fitCollectionItem, positionCollectionCopy, projectCollectionBounds } from './CollectionInspectionLayout.ts';
-import { collectionInspection } from './CollectionInspectionData.ts';
+import { collectionInspection, inspectionFront } from './CollectionInspectionData.ts';
 
 // Conservative mounted-frame bounds on CertificateFrames' current 2.0m shelf, including rear props.
 const portrait = new Box3(new Vector3(1.816, 2, 3.109), new Vector3(2.054, 2.325, 3.203));
@@ -11,6 +11,7 @@ function displayedLayout(bounds, placement, width, height, textHeight, obstacle)
   const viewport = { width, height };
   const layout = fitCollectionItem(bounds, placement, viewport, textHeight, obstacle);
   const camera = new PerspectiveCamera(width < height ? 60 : 42, width / height, 0.015, 60);
+  camera.setViewOffset(width, height, 0, layout.offsetY, width, height);
   camera.position.set(...layout.position);
   camera.lookAt(...layout.target);
   camera.updateMatrixWorld();
@@ -25,7 +26,9 @@ describe('collection inspection composition', () => {
       // Given the current physical shelf positions and the collection's runtime field of view.
       const viewport = { width, height };
       const allFrames = portrait.clone().union(landscape).union(new Box3(new Vector3(2.106, 2, 3.109), new Vector3(2.344, 2.325, 3.203)));
-      const pose = collectionInspection('credentials', width, height);
+      const frame = new Mesh(new BoxGeometry(...allFrames.getSize(new Vector3()).toArray()));
+      allFrames.getCenter(frame.position);
+      const pose = collectionInspection('credentials', width, height, [frame]);
       const camera = new PerspectiveCamera(width < height ? 60 : 42, width / height, .015, 60);
       // When the collection pose projects all three frames, including their depth.
       camera.position.set(...pose.position); camera.lookAt(...pose.target); camera.updateMatrixWorld();
@@ -91,6 +94,36 @@ describe('collection inspection composition', () => {
       expect(object.top).toBeGreaterThanOrEqual(64);
       expect(object.bottom).toBeLessThanOrEqual(656);
       expect(copy.left + layout.copyWidth <= object.left || copy.left >= object.right || copy.top >= object.bottom).toBe(true);
+    });
+  }
+});
+
+describe('mounted academic objects', () => {
+  for (const side of [-1, 1]) {
+    it(`tracks the moved shelf at x=${side * 2} and its tilted, folded faces`, () => {
+      const shelf = new Group();
+      shelf.position.set(side * 2, 1.7, 3.12);
+      shelf.rotation.y = side * .18;
+      shelf.scale.setScalar(.75);
+      const members = [-1, 1].map(sign => {
+        const frame = new Mesh(new BoxGeometry(.32, .23, .01));
+        frame.userData.inspectionFront = true;
+        frame.position.set(sign * .16, .12, 0);
+        frame.rotation.set(-.15, Math.PI + sign * .21, 0);
+        shelf.add(frame);
+        return frame;
+      });
+      const pose = collectionInspection('honors', 390, 844, members);
+      const center = new Box3().setFromObject(shelf, true).getCenter(new Vector3());
+      expect(new Vector3(...pose.target).distanceTo(center)).toBeLessThan(1e-6);
+      for (const member of members) {
+        const bounds = new Box3().setFromObject(member, true);
+        const item = fitCollectionItem(bounds, 'bottom', { width: 390, height: 844 }, 180, undefined, inspectionFront(member));
+        const target = new Vector3(...item.target);
+        expect(target.distanceTo(bounds.getCenter(new Vector3()))).toBeLessThan(1e-6);
+        const outward = new Vector3(...item.position).sub(target).normalize();
+        expect(outward.dot(member.getWorldDirection(new Vector3()))).toBeCloseTo(1, 6);
+      }
     });
   }
 });

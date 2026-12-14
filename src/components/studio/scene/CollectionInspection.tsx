@@ -4,12 +4,12 @@ import { useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode, RefObject, SyntheticEvent } from 'react';
-import { Box3 } from 'three';
+import { Box3, Vector3 } from 'three';
 import type { Group } from 'three';
 import { useArrangement } from '../arrangement';
 import { OfficeIcon } from '../OfficeIcon';
 import type { CollectionItem } from './CollectionInspectionData';
-import { collectionInspection, itemInspection } from './CollectionInspectionData';
+import { collectionInspection, inspectionFront, itemInspection } from './CollectionInspectionData';
 import { collectionCopyWidth, fitCollectionItem, positionCollectionCopy, projectCollectionBounds } from './CollectionInspectionLayout';
 import { inspectionBelongsToCollection, nextCollectionInspection } from './CollectionInspectionState';
 import type { CollectionId } from './CollectionInspectionState';
@@ -24,7 +24,7 @@ type Gesture = { readonly pointerId: number; readonly x: number; readonly y: num
 
 function collectionBounds(group: Group, item: CollectionItem) {
   const obstacle = item.copyAvoid ? group.parent?.getObjectByName(`${item.copyAvoid} inspection target`) : undefined;
-  return { bounds: new Box3().setFromObject(group, true), obstacle: obstacle ? new Box3().setFromObject(obstacle, true) : undefined };
+  return { front: inspectionFront(group), bounds: new Box3().setFromObject(group, true), obstacle: obstacle ? new Box3().setFromObject(obstacle, true) : undefined };
 }
 
 export function CollectionInspectionItem({ item, children }: {
@@ -57,13 +57,16 @@ export function CollectionInspectionItem({ item, children }: {
       if ((latestInspection.current?.id ?? null) !== currentId) return;
       const nextId = nextCollectionInspection(currentId, item.collection, item.id);
       if (nextId === item.id && group.current) {
-        const { bounds, obstacle } = collectionBounds(group.current, item);
-        setInspection(itemInspection(item, size.width, size.height, bounds, 240, obstacle));
-      } else setInspection(collectionInspection(item.collection, size.width, size.height));
+        const { bounds, obstacle, front } = collectionBounds(group.current, item);
+        setInspection(itemInspection(item, size.width, size.height, bounds, front, 240, obstacle));
+      } else if (group.current?.parent) {
+        const members = group.current.parent.children.filter(child => child.userData.collection === item.collection);
+        setInspection(collectionInspection(item.collection, size.width, size.height, members));
+      }
     });
   };
 
-  return <group ref={group} name={`${item.id} inspection target`}
+  return <group ref={group} userData={{ collection: item.collection }} name={`${item.id} inspection target`}
     onPointerOver={event => { if (!editing && event.pointerType !== 'touch' && event.buttons === 0) { event.stopPropagation(); setHovered(true); } }}
     onPointerOut={() => setHovered(false)}
     onPointerDown={event => {
@@ -81,7 +84,8 @@ export function CollectionInspectionItem({ item, children }: {
 }
 
 export function CollectionInspectionExit({ collection }: { readonly collection: CollectionId }) {
-  const { gl } = useThree();
+  const { gl, size } = useThree();
+  const origin = useRef<Group>(null);
   const { inspection, setInspection } = useSceneInspection();
   const active = inspectionBelongsToCollection(inspection?.id ?? null, collection);
   const button = useRef<HTMLButtonElement>(null);
@@ -100,24 +104,28 @@ export function CollectionInspectionExit({ collection }: { readonly collection: 
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
     };
   }, [active, setInspection]);
-  const anchor = collectionInspection(collection, 1280, 720).target;
+  useLayoutEffect(() => {
+    if (inspection?.id !== `collection-${collection}` || !origin.current?.parent) return;
+    const members = origin.current.parent.children.filter(child => child.userData.collection === collection);
+    setInspection(collectionInspection(collection, size.width, size.height, members));
+  }, [collection, inspection?.id, setInspection, size.width, size.height]);
   const close = (event: SyntheticEvent) => {
     event.preventDefault();
     event.stopPropagation();
     cancelSceneSingleAction(gl.domElement);
     setInspection(null);
   };
-  return active ? <Html position={anchor} fullscreen zIndexRange={[42, 38]} style={{ pointerEvents: 'none' }}
+  return <group ref={origin}>{active && inspection && <Html position={origin.current?.worldToLocal(new Vector3(...inspection.target))} fullscreen zIndexRange={[42, 38]} style={{ pointerEvents: 'none' }}
     calculatePosition={(_, __, viewport) => [viewport.width / 2, viewport.height / 2]}>
     <button ref={button} type="button" className="collection-inspection-exit"
       onPointerDown={event => event.stopPropagation()} onPointerUp={event => event.stopPropagation()} onClick={close}
       aria-label={`Close ${collection} inspection`}><OfficeIcon name="close" /></button>
-  </Html> : null;
+  </Html>}</group>;
 }
 
 function CollectionDescription({ item, target }: { readonly item: CollectionItem; readonly target: RefObject<Group | null> }) {
   const { camera, size } = useThree();
-  const { setInspection } = useSceneInspection();
+  const { inspection, setInspection } = useSceneInspection();
   const [section, setSection] = useState<HTMLElement | null>(null);
   const content = useRef<HTMLDivElement>(null);
   const placement = useRef<{
@@ -128,16 +136,16 @@ function CollectionDescription({ item, target }: { readonly item: CollectionItem
   useLayoutEffect(() => {
     const group = target.current, element = section, text = content.current;
     if (!group || !element || !text) return;
-    const { bounds, obstacle } = collectionBounds(group, item);
+    const { bounds, obstacle, front } = collectionBounds(group, item);
     let measuredHeight = 0;
     const arrange = () => {
       const height = text.getBoundingClientRect().height;
       if (Math.abs(height - measuredHeight) < .5) return;
       measuredHeight = height;
-      const layout = fitCollectionItem(bounds, item.copy, size, height, obstacle);
+      const layout = fitCollectionItem(bounds, item.copy, size, height, obstacle, front);
       placement.current = { bounds, obstacle, layout };
       element.style.maxHeight = `${layout.copyHeight}px`;
-      setInspection({ id: item.id, position: layout.position, target: layout.target });
+      setInspection({ id: item.id, collection: true, offsetY: layout.offsetY, position: layout.position, target: layout.target });
     };
     arrange();
     const observer = new ResizeObserver(arrange);
@@ -153,7 +161,7 @@ function CollectionDescription({ item, target }: { readonly item: CollectionItem
     element.style.transform = `translate3d(${left}px, ${top}px, 0)`;
     element.style.visibility = 'visible';
   });
-  return <Html position={item.center} fullscreen zIndexRange={[40, 36]} style={{ pointerEvents: 'none' }}
+  return <Html position={inspection && target.current ? target.current.worldToLocal(new Vector3(...inspection.target)) : undefined} fullscreen zIndexRange={[40, 36]} style={{ pointerEvents: 'none' }}
     calculatePosition={(_, __, viewport) => [viewport.width / 2, viewport.height / 2]}>
     <section ref={setSection} className="collection-inspection-copy" role="dialog" aria-modal="false" tabIndex={0}
       style={{ width: collectionCopyWidth(size), visibility: 'hidden' }}

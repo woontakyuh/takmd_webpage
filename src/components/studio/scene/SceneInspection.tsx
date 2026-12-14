@@ -4,11 +4,17 @@ import type { Point } from './config';
 
 export type SceneInspection = {
   readonly id: string;
+  readonly collection?: boolean;
+  readonly offsetY?: number;
   readonly position: Point;
   readonly target: Point;
 };
 
+export type AwardSubject = 'KOSESS Best Shorts Award' | 'Award photo interaction';
+
 type InspectionContext = {
+  readonly awardSubject: AwardSubject | null;
+  readonly setAwardSubject: (value: AwardSubject | null) => void;
   readonly inspection: SceneInspection | null;
   readonly setInspection: (value: SceneInspection | null) => void;
 };
@@ -17,7 +23,8 @@ const Context = createContext<InspectionContext | null>(null);
 
 export function SceneInspectionProvider({ children }: { readonly children: ReactNode }) {
   const [inspection, setInspection] = useState<SceneInspection | null>(null);
-  const value = useMemo(() => ({ inspection, setInspection }), [inspection]);
+  const [awardSubject, setAwardSubject] = useState<AwardSubject | null>(null);
+  const value = useMemo(() => ({ inspection, setInspection, awardSubject, setAwardSubject }), [inspection, awardSubject]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

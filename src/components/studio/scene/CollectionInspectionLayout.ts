@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { Matrix4, Vector3 } from 'three';
 import type { Box3, Camera } from 'three';
 import { focusFov } from './config';
 import type { Point } from './config';
@@ -17,8 +17,19 @@ export function collectionCopyWidth({ width, height }: Viewport) {
   return width < 760 || width < height ? Math.min(420, width - 32) : Math.min(360, width * .28);
 }
 
+// Rotate the world box into camera axes before fitting tilted plaques and folded leaves.
+export function frontPose(bounds: Box3, front: Vector3, viewport: Viewport, frameWidth: number, frameHeight: number) {
+  const fov = focusFov(null, viewport.width < 760, viewport.width, viewport.height);
+  const center = bounds.getCenter(new Vector3());
+  const orientation = new Matrix4().lookAt(front, new Vector3(), new Vector3(0, 1, 0));
+  const size = bounds.clone().applyMatrix4(orientation.transpose()).getSize(new Vector3());
+  const focalLength = viewport.height / (2 * Math.tan(fov * Math.PI / 360));
+  const distance = size.z / 2 + focalLength * Math.max(size.x / frameWidth, size.y / frameHeight);
+  return { target: center.toArray(), position: center.addScaledVector(front, distance).toArray() };
+}
+
 export function fitCollectionItem(bounds: Box3, preferred: CollectionCopyPlacement, viewport: Viewport,
-  naturalCopyHeight: number, obstacle?: Box3): CopyLayout & { readonly position: Point; readonly target: Point } {
+  naturalCopyHeight: number, obstacle?: Box3, front = new Vector3(0, 0, -1)): CopyLayout & { readonly offsetY: number; readonly position: Point; readonly target: Point } {
   const { width, height } = viewport;
   const stacked = width < 760 || width < height || preferred === 'bottom';
   const placement = stacked ? 'bottom' : preferred;
@@ -26,34 +37,15 @@ export function fitCollectionItem(bounds: Box3, preferred: CollectionCopyPlaceme
   const gap = width < 760 ? 16 : 24;
   const availableHeight = Math.max(160, height - 144);
   const copyHeight = Math.min(naturalCopyHeight, Math.max(96, availableHeight * (stacked ? .45 : .7)));
-  const objectWidth = bounds.max.x - bounds.min.x;
-  const objectHeight = bounds.max.y - bounds.min.y;
-  const aboveNeighbor = obstacle ? bounds.max.y - obstacle.max.y : 0;
-  const availableWidth = width - 48;
-  let scale = stacked
-    ? Math.min(availableWidth / objectWidth, (availableHeight - copyHeight - gap) / objectHeight)
-    : Math.min((availableWidth - copyWidth - gap) / objectWidth, availableHeight * .88 / objectHeight);
-  if (placement === 'upper-right') {
-    scale = Math.min(scale, (availableHeight - gap - copyHeight) / (objectHeight - aboveNeighbor));
+  const frameWidth = width - 48 - (stacked ? 0 : 2 * (copyWidth + gap));
+  const offsetY = stacked ? (copyHeight + gap) / 2 : 0;
+  let frameHeight = stacked ? availableHeight - 2 * offsetY : availableHeight * .88;
+  if (placement === 'upper-right' && obstacle) {
+    const centerY = (bounds.max.y + bounds.min.y) / 2;
+    const rise = (obstacle.max.y - centerY) / (bounds.max.y - bounds.min.y);
+    if (rise > 0) frameHeight = Math.min(frameHeight, (height / 2 - 16 - gap - copyHeight) / rise);
   }
-  const objectPixels = { width: objectWidth * scale, height: objectHeight * scale };
-  const copyTopOffset = placement === 'upper-right' ? aboveNeighbor * scale - gap - copyHeight : 0;
-  const totalHeight = stacked ? objectPixels.height + gap + copyHeight
-    : Math.max(objectPixels.height, copyHeight) - Math.min(0, copyTopOffset);
-  const totalWidth = stacked ? Math.max(objectPixels.width, copyWidth) : objectPixels.width + gap + copyWidth;
-  const objectLeft = stacked ? (width - objectPixels.width) / 2
-    : (width - totalWidth) / 2 + (placement === 'left' ? copyWidth + gap : 0);
-  const objectTop = 72 + (availableHeight - totalHeight) / 2 - Math.min(0, copyTopOffset)
-    + (!stacked && placement !== 'upper-right' ? Math.max(0, copyHeight - objectPixels.height) / 2 : 0);
-  const center = bounds.getCenter(new Vector3());
-  const target: Point = [
-    center.x + (objectLeft + objectPixels.width / 2 - width / 2) / scale,
-    center.y + (objectTop + objectPixels.height / 2 - height / 2) / scale,
-    center.z,
-  ];
-  const tangent = Math.tan(focusFov(null, width < 760, width, height) * Math.PI / 360);
-  const distance = height / (2 * tangent * scale);
-  return { placement, copyWidth, copyHeight, gap, target, position: [target[0], target[1], bounds.min.z - distance] };
+  return { placement, copyWidth, copyHeight, gap, offsetY, ...frontPose(bounds, front, viewport, frameWidth, Math.max(48, frameHeight)) };
 }
 
 export function projectCollectionBounds(bounds: Box3, camera: Camera, { width, height }: Viewport): ScreenBounds {

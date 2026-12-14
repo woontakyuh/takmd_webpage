@@ -7,6 +7,7 @@
 .collection-inspection-exit:focus-visible { outline: 2px solid var(--studio-teal); outline-offset: 2px; border-radius: 4px; }
 .collection-inspection-copy {
   position: absolute; top: 0; left: 0;
+  background: var(--studio-paper); box-shadow: 0 0 0 12px var(--studio-paper);
   color: var(--studio-ink); pointer-events: auto; overscroll-behavior: contain; overflow-y: auto; overflow-wrap: anywhere;
   font: 400 16px/1.65 var(--studio-editorial); text-shadow: 0 0 4px var(--studio-light), 0 0 12px var(--studio-light), 0 0 24px var(--studio-light);
   animation: collection-copy-enter var(--studio-panel) var(--studio-ease) both;

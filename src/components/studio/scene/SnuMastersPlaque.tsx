@@ -32,7 +32,7 @@ export function SnuMastersPlaque({ wood }: { wood: Texture }) {
   const rear = useMemo(routedBack, []);
   useEffect(() => () => { rear.dispose(); texture.dispose(); inkMap.dispose(); grain.dispose(); }, [rear, texture, inkMap, grain]);
   return <group name="SNU master's commemorative wood plaque">
-    <group position={[0, .0025, 0]} rotation={[PLAQUE.lean, 0, 0]}>
+    <group userData={{ inspectionFront: true }} position={[0, .0025, 0]} rotation={[PLAQUE.lean, 0, 0]}>
       <Block size={[PLAQUE.width, PLAQUE.height, .019]} position={[0, PLAQUE.height / 2, .003]} radius={.0015} color="#40271c" texture={grain} roughness={.48} />
       <mesh name="SNU plaque routed wooden reverse" geometry={rear} position={[0, 0, -.0125]} castShadow receiveShadow>
         <meshStandardMaterial map={grain} color="#87472b" roughness={.53} />

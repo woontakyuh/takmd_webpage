@@ -13,14 +13,14 @@ const ITEMS = [
     label: 'Faculty & participants', title: 'CGBIO Spine Cadaver Workshop',
     date: 'September 12, 2026',
     description: '',
-    center: [2.034, 1.819, 3.14], copy: 'bottom',
+    copy: 'bottom',
   },
   {
     id: 'workshop-certificate-cgbio-faculty', collection: 'workshop-certificates',
     label: 'Faculty appreciation · Woon Tak Yuh', title: 'CGBIO Spine Cadaver Workshop',
     date: 'September 12, 2026',
     description: '',
-    center: [1.716, 1.819, 3.14], copy: 'bottom',
+    copy: 'bottom',
   },
 ] as const satisfies readonly CollectionItem[];
 
@@ -49,7 +49,7 @@ export function CgbioCertificate() {
     </group>
       {ITEMS.map((item, index) => <CollectionInspectionItem item={item} key={item.id}>
         <group position={[1.875, 1.7002, 3.18]} rotation={[0, Math.PI, 0]}>
-        <group rotation={[0, index === 0 ? COVER.fold : -COVER.fold, 0]}>
+        <group userData={{ inspectionFront: true }} rotation={[0, index === 0 ? COVER.fold : -COVER.fold, 0]}>
           <Leaf texture={index === 0 ? photo : certificate} back={index === 0 ? back : undefined}
             grain={grain} side={index === 0 ? -1 : 1} name={index === 0 ? 'group photograph' : 'faculty certificate'} />
         </group>

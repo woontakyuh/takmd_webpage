@@ -70,7 +70,7 @@ export function HallymPlaque() {
   useEffect(() => () => Object.values(textures).forEach(texture => texture.dispose()), [textures]);
   useEffect(() => () => Object.values(geometry).forEach(part => part.dispose()), [geometry]);
   return <group name="Hallym Dongtan Sacred Heart Hospital appreciation plaque">
-    <group position={[0, ORIGIN_Y, 0]} rotation={[PLAQUE.lean, 0, 0]}>
+    <group userData={{ inspectionFront: true }} position={[0, ORIGIN_Y, 0]} rotation={[PLAQUE.lean, 0, 0]}>
       <Block size={[PLAQUE.width, PLAQUE.height, 0.0145]} position={[0, 0, 0.00175]}
         color={PALETTE.walnutDark} radius={0.00035} roughness={0.43} />
       <mesh name="Hallym figured wood rear with routed recesses" geometry={geometry.surface} castShadow receiveShadow>

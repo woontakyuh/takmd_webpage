@@ -125,7 +125,7 @@ export function FramedCredential({ credential, texture }: FramedCredentialProps)
   const propZ = hingeZ + FRAME.rearFootDepth;
   useEffect(() => () => geometry.dispose(), [geometry]);
   return <group name={credential.name} position={[...credential.position]} rotation={[0, Math.PI, 0]}>
-    <group position={[0, groundOffset, 0]} rotation={[-FRAME.leanRadians, 0, 0]}>
+    <group userData={{ inspectionFront: true }} position={[0, groundOffset, 0]} rotation={[-FRAME.leanRadians, 0, 0]}>
     <mesh name={`${credential.id}-fiberboard-backing`} position={[0, credential.height / 2, -0.006]} castShadow receiveShadow>
       <boxGeometry args={[credential.width - 0.014, credential.height - 0.014, 0.008]} />
       <meshStandardMaterial color="#292922" roughness={0.96} />
