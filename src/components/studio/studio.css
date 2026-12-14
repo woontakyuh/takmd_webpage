@@ -46,7 +46,13 @@
 .office-title .studio-kicker { margin: 0; }
 .office-title .studio-kicker { font-size: 9px; color: var(--studio-muted); }
 .office-title h1 { margin: 6px 0 0; font: italic 38px/1.1 Georgia,serif; letter-spacing: -.05em; }
-.office-guided { display: flex; align-items: center; gap: 14px; font-size: 11px; pointer-events: auto; }
+.office-guided { position: relative; display: flex; align-items: center; gap: 14px; font-size: 11px; pointer-events: auto; }
+.office-guided, .studio:not([data-guided]):not([data-selected]) .office-title { isolation: isolate; }
+.office-guided::before, .studio:not([data-guided]):not([data-selected]) .office-title::before {
+  content: ''; position: absolute; inset: 0 -12px; z-index: -1; pointer-events: none;
+  border-radius: 12px; background: color-mix(in srgb, var(--studio-light) 90%, transparent);
+}
+.studio:not([data-guided]):not([data-selected]) .office-title::before { inset-block: -6px; opacity: .8; }
 .office-guided > span { color: var(--studio-muted); }
 .office-guided button { min-height: 44px; background: none; border: 0; border-bottom: 1px solid var(--studio-line); color: var(--studio-ink); padding: 8px 0; }
 .office-guided button:hover { border-color: var(--studio-ink); }

@@ -231,6 +231,6 @@ export function focusFov(id: ExhibitId | null, compact: boolean, width: number, 
 
 export function teachingWallFov(width: number, height: number): number {
   const distance = TEACHING_WALL_POSE.target[2] - TEACHING_WALL_POSE.position[2];
-  const visibleHeight = Math.max(2.1, 2.8 * height / Math.max(1, width));
+  const visibleHeight = Math.max(2.7, 2.8 * height / Math.max(1, width));
   return 2 * Math.atan(visibleHeight / (2 * distance)) * 180 / Math.PI;
 }
