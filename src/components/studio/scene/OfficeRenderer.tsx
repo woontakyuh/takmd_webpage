@@ -23,6 +23,7 @@ export function OfficeRenderer({ lighting, environmentIntensity }: Pick<StudioSc
   const glass = useMemo(() => new DistantGlass(), []);
   const frustum = useMemo(() => new Frustum(), []);
   const projection = useMemo(() => new Matrix4(), []);
+  const lastPose = useMemo(() => new Matrix4(), []);
   useLayoutEffect(() => () => glass.restore(), [glass]);
   useLayoutEffect(() => {
     const autoUpdate = gl.shadowMap.autoUpdate;
@@ -43,6 +44,10 @@ export function OfficeRenderer({ lighting, environmentIntensity }: Pick<StudioSc
     let count = 0;
     scene.updateMatrixWorld();
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    // A fleeting close-up can compile a second set of shaders for the entire
+    // transmission pass. Let the demand loop's stationary tail restore refraction.
+    const moving = lastPose.elements.some((value, i) => Math.abs(value - camera.matrixWorld.elements[i]) > .00001);
+    lastPose.copy(camera.matrixWorld);
     glass.beginFrame();
     scene.traverseVisible(object => {
       if (object.userData.animating === true) invalidate();
@@ -55,7 +60,7 @@ export function OfficeRenderer({ lighting, environmentIntensity }: Pick<StudioSc
         if (sphere) {
           glassCenter.copy(sphere.center).applyMatrix4(object.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
           const radius = sphere.radius * object.matrixWorld.getMaxScaleOnAxis();
-          const pixels = glassCenter.z - radius < 0 && frustum.intersectsObject(object)
+          const pixels = !moving && glassCenter.z - radius < 0 && frustum.intersectsObject(object)
             ? radius * camera.projectionMatrix.elements[5] * size.height / Math.max(0.001, -glassCenter.z - radius) : 0;
           materials.forEach(material => {
             if (!(material instanceof MeshPhysicalMaterial)) return;
