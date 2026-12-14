@@ -20,22 +20,11 @@ import { ACADEMIC_OFFICE } from './roomEdition';
 // These objects all appear before the room is ready. Start them together instead of waiting for each
 // suspended sibling to resolve; call after the phone texture URL modifier has been installed.
 export function preloadRoomAssets(phone: boolean, _night: boolean): void {
-  useGLTF.setDecoderPath('/vendor/draco/');
   useLoader.preload(ImageLoader, profileImage);
-  useTexture.preload('/models/garments/chamjoeun-pocket-embroidery.webp');
   useTexture.preload('/models/personal-art/painting-2018.webp');
   useTexture.preload(TEXTURED_ARTWORK_TEXTURES);
   useTexture.preload(Object.values(interiorPaths('oak', phone)));
   useTexture.preload(STICKERS_TEXTURES);
-  const front = [
-    '/models/soft-pad/chair-packed.glb',
-    '/models/mx-master-4/mouse.glb?v=20260907-thumbwheel-2',
-    '/models/spine.glb',
-    '/models/workshop/plush-pig-packed.glb?v=20260925',
-    '/models/workshop/biportal-endoscope.glb',
-    phone ? '/models/garments/physician-coat-phone.glb' : '/models/garments/physician-coat-2k.glb?v=20260918-original',
-  ];
-  front.forEach(model => useGLTF.preload(model));
   if (ACADEMIC_OFFICE) {
     // Fiber keys each array by its ordered URLs. Preload the same groups used by the meshes.
     for (const urls of [HONOR_TEXTURES, HALLYM_PLAQUE_TEXTURES, SNUH_AWARD_TEXTURES,
@@ -46,14 +35,12 @@ export function preloadRoomAssets(phone: boolean, _night: boolean): void {
     for (const src of new Set(PERSONAL_BOOKS.map(book => book.spine.src))) useTexture.preload(src);
     return;
   }
+  useGLTF.setDecoderPath('/vendor/draco/');
   Object.values(BEOSOUND_ALBUMS).forEach(album => useTexture.preload(album.cover));
   const models = [
-    '/models/florence-knoll/relaxed-two-seater-ivory-packed.glb',
-    '/models/noguchi/table-packed.glb',
     '/models/surfboard-packed.glb?v=20260925',
     phone ? '/models/garments/control-gi-phone-packed.glb?v=20260925' : '/models/garments/control-gi.glb?v=20260918-meshopt',
     phone ? '/models/fender/stratocaster-phone.glb?v=20260922-1' : '/models/fender/stratocaster-sunburst.glb?v=20260918-original',
   ];
   models.forEach(model => useGLTF.preload(model));
-  useGLTF.preload(['/models/eames/lounge.glb', '/models/eames/ottoman.glb']);
 }

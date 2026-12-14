@@ -1,4 +1,3 @@
-import officeAssets from './office-assets.manifest.json';
 import { localZone, officeLight } from './localTime';
 
 const retryKey = 'office:recovering';
@@ -50,11 +49,9 @@ function localNight() {
   return officeLight(new Date(), localZone(), 'local').sun.daylight < .35;
 }
 
-let assetsStarted = false;
 function loadScene() {
   return import('./StudioScene').then(
     module => {
-      assetsStarted = true;
       module.prepareOffice(window.matchMedia('(max-width: 759px), (pointer: coarse)').matches, localNight());
       return { default: module.StudioScene };
     },
@@ -79,25 +76,10 @@ export function bootOffice() {
   const stop = new AbortController();
   const options = { signal: stop.signal };
   let timer = 0;
-  let prioritized = false;
   function signalIntent() {
     document.documentElement.dataset.officeLoading = 'true';
     window.clearTimeout(timer);
     timer = window.setTimeout(() => delete document.documentElement.dataset.officeLoading, 1400);
-    // If the JS bundle is still in flight, let the browser fetch the two largest
-    // device-independent models without waiting for Three's loaders.
-    if (!prioritized && !assetsStarted) {
-      prioritized = true;
-      for (const href of [officeAssets['/models/soft-pad/chair-packed.glb'], officeAssets['/models/spine.glb']]) {
-        const link = document.createElement('link');
-        link.rel = 'preload';
-        link.as = 'fetch';
-        link.crossOrigin = 'anonymous';
-        link.fetchPriority = 'high';
-        link.href = href;
-        document.head.append(link);
-      }
-    }
     window.dispatchEvent(new Event('office:invalidate'));
   }
   poster.addEventListener('pointerdown', event => {

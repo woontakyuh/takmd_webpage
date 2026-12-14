@@ -1,19 +1,8 @@
-import { useGLTF } from '@react-three/drei';
-import { useMemo } from 'react';
-import { Mesh } from 'three';
+import { lazy } from 'react';
+import { OrganicPreview } from './OrganicPreview';
+
+const Detail = lazy(async () => ({ default: (await import('./TeachingDetails')).BiportalEndoscope }));
 
 export function BiportalEndoscope() {
-  const { scene } = useGLTF('/models/workshop/biportal-endoscope.glb');
-  const model = useMemo(() => {
-    const clone = scene.clone(true);
-    clone.name = 'Reference biportal scope and working sheath';
-    clone.traverse((node) => {
-      if (!(node instanceof Mesh)) return;
-      node.castShadow = true;
-      node.receiveShadow = true;
-    });
-    return clone;
-  }, [scene]);
-
-  return <primitive object={model} position={[0, 0.0126, 0]} rotation={[0.05, 0, 0]} dispose={null} />;
+  return <OrganicPreview item="scope"><Detail /></OrganicPreview>;
 }
