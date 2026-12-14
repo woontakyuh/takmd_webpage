@@ -25,6 +25,8 @@ function RiverView({ overview, night, sky, reducedMotion, phone }: Omit<WindowBa
   }, [ready, night, live]);
   useEffect(() => {
     if (!ready || !overview || phone || reducedMotion || WindowSky) return;
+    const river3d = new URLSearchParams(window.location.search).get('river3d');
+    if (river3d !== '' && river3d !== '1') return;
     // Let the guided camera settle first. Keep the still if the optional chunk fails.
     let active = true;
     const timer = window.setTimeout(() => {
