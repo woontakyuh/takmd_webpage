@@ -1,5 +1,6 @@
+import { useTexture } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
-import { lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { MathUtils, PCFShadowMap } from 'three';
 import { OfficeRenderer } from './scene/OfficeRenderer';
 import { SceneFrameLoop } from './scene/SceneFrameLoop';
@@ -12,20 +13,20 @@ import { CameraRig } from './scene/CameraRig';
 import { TOUR } from './scene/config';
 import { ACADEMIC_OFFICE, RIVER_SHELL } from './scene/roomEdition';
 import { RiverView } from './scene/RiverView';
-import { FirstRoom, RoomStage } from './scene/FirstRoom';
+import { preloadTvProgram } from './scene/TvPresentationTexture';
+import { preloadRoomAssets } from './scene/preloadRoomAssets';
+import { OfficeDetails } from './scene/OfficeDetails';
 
-const OfficeDetails = lazy(async () => {
-  // Several models preload when the detail module is evaluated.
-  const { useGLTF } = await import('@react-three/drei/core/Gltf.js');
-  useGLTF.setDecoderPath('/vendor/draco/');
-  const module = await import('./scene/OfficeDetails');
-  return { default: module.OfficeDetails };
-});
+// Model modules must not start downloads until device-specific URLs and Draco are configured.
+export function prepareOffice(mobile: boolean, night: boolean) {
+  if (ACADEMIC_OFFICE || mobile) servePhoneImages(mobile);
+  preloadRoomAssets(mobile, night);
+}
 
-export function StudioScene(props: StudioSceneProps) {
+export function StudioScene(props: StudioSceneProps & { readonly onContextLost: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [visible, setVisible] = useState(true);
-  const [coarsePointer, setCoarsePointer] = useState(false);
+  const [coarsePointer, setCoarsePointer] = useState(() => window.matchMedia('(pointer: coarse)').matches);
   useEffect(() => {
     const query = window.matchMedia('(pointer: coarse)');
     const update = () => setCoarsePointer(query.matches);
@@ -46,6 +47,11 @@ export function StudioScene(props: StudioSceneProps) {
     update();
     return () => { observer.disconnect(); document.removeEventListener('visibilitychange', update); };
   }, []);
+  useEffect(() => {
+    const element = canvas.current;
+    element?.addEventListener('webglcontextlost', props.onContextLost);
+    return () => element?.removeEventListener('webglcontextlost', props.onContextLost);
+  }, [props.onContextLost]);
   const { sun } = props.lighting;
   const skyFill = MathUtils.smoothstep(sun.altitude, -6, 32);
   const windowOpen = (props.blindLift[0] + props.blindLift[1]) / 2;
@@ -55,18 +61,23 @@ export function StudioScene(props: StudioSceneProps) {
       gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
       // A phone's web process is killed near 1.5 GB and the room held 858 MB of textures alone, fifteen of them 2048².
       // Three resizes any image above this limit on a canvas before upload, so capping it here caps every loader at once.
-      onCreated={({ gl }) => { gl.capabilities.maxTextureSize = Math.min(gl.capabilities.maxTextureSize, mobile ? 1024 : 2048); if (ACADEMIC_OFFICE || mobile) servePhoneImages(mobile); }}
+      onCreated={({ gl }) => {
+        gl.capabilities.maxTextureSize = Math.min(gl.capabilities.maxTextureSize, mobile ? 1024 : 2048);
+        if (ACADEMIC_OFFICE || mobile) servePhoneImages(mobile);
+        useTexture.preload(props.familyPhotoSrc);
+        preloadTvProgram(props);
+      }}
       style={{ touchAction: props.selected === 'ai' ? 'pan-y pinch-zoom' : 'none' }}>
       <DeviceProvider phone={mobile}>
       <RoomReadyProvider ready={props.roomReady}>
       <GuidedViewProvider section={props.guidedSection ?? null}>
       <SceneFrameLoop active={visible && (!props.paused || !props.roomReady)} settled={props.roomReady && (props.entry === 'complete' || props.entry === 'reading')} />
-      {RIVER_SHELL && <RiverView night={props.night} sky={sun.windowSky} overview={props.viewCommand.view === 0 && !props.selected} reducedMotion={props.reducedMotion} />}
-      <RoomStage active={props.ready} fallback={<FirstRoom {...props} />}>
+      <Suspense fallback={null}>
+        {RIVER_SHELL && <RiverView night={props.night} sky={sun.windowSky} overview={props.viewCommand.view === 0 && !props.selected} reducedMotion={props.reducedMotion} />}
         <OfficeDetails {...props} phone={mobile} daylight={skyFill} />
-      </RoomStage>
-      <CameraRig {...props} reading={props.selected !== null} selected={props.focused ?? props.selected} />
-      <OfficeRenderer lighting={props.lighting} environmentIntensity={0.12 + skyFill * (0.2 + windowOpen * 0.38)} />
+        <CameraRig {...props} reading={props.selected !== null} selected={props.focused ?? props.selected} />
+        <OfficeRenderer lighting={props.lighting} environmentIntensity={0.12 + skyFill * (0.2 + windowOpen * 0.38)} />
+      </Suspense>
       </GuidedViewProvider>
       </RoomReadyProvider>
       </DeviceProvider>

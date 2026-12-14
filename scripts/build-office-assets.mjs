@@ -25,7 +25,6 @@ await mkdir('public' + output, { recursive: true });
 const variants = {};
 for (const [source, name, ratio, size] of [
   ['garments/physician-coat-2k', 'coat', 0.23, 512],
-  ['plant-dypsis/scene-packed', 'palm', 0.48, 768],
   ['soft-pad/chair-packed', 'chair', 0.34, 512],
   ['workshop/plush-pig-packed', 'pig', 0.45, 384],
   ['mx-master-4/mouse', 'mouse', 0.32, 256],
@@ -36,8 +35,6 @@ for (const [source, name, ratio, size] of [
   const target = output + '/' + name + '.glb';
   const document = await io.read('public' + path);
   const root = document.getRoot();
-  // Greenery replaces the original pot with its white planter and wooden stand.
-  root.listNodes().find(node => node.getName() === 'DARK_PLASTIC_POT')?.dispose();
   for (const extension of root.listExtensionsUsed()) {
     if (extension.extensionName === 'EXT_meshopt_compression') extension.dispose();
   }

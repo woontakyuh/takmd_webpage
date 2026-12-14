@@ -103,7 +103,6 @@ export type StudioSceneProps = {
   readonly publicationsUpdatedAt: string;
   readonly onPaper: (id: string) => void;
   readonly onPaperStep: (direction: 1 | -1) => void;
-  readonly onReady: () => void;
   readonly onTalk: (id: string | null) => void;
   readonly onTalkSlide: (index: number) => void;
 };

@@ -65,11 +65,13 @@ function crossingRib() {
   return geometry;
 }
 
+export const KOMISS_AWARD_TEXTURES = [
+  '/models/personal-awards/komiss/membership-engraving.webp',
+  '/models/personal-awards/komiss/komiss-logo.webp',
+];
+
 export function KomissAward() {
-  const [inkSource, logoSource] = useTexture([
-    '/models/personal-awards/komiss/membership-engraving.webp',
-    '/models/personal-awards/komiss/komiss-logo.webp',
-  ]);
+  const [inkSource, logoSource] = useTexture(KOMISS_AWARD_TEXTURES);
   const textures = useMemo(() => [inkSource, logoSource].map(source => {
     const texture = source.clone();
     texture.colorSpace = SRGBColorSpace;

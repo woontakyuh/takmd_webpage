@@ -18,6 +18,7 @@ import { PERSONAL_BOOKS, personalBook, type PersonalBookId } from './personalBoo
 import { bookPageAfter } from './personalBookInteraction';
 import { PhotoFrameInfo } from './PhotoFrameInfo';
 import { SurfboardStory } from './SurfboardStory';
+import { claimOfficeRetry, clearOfficeRetry, officeScene } from './officeBoot';
 import { OfficePoster, SceneBoundary } from './OfficePoster';
 import { PHOTO_MEMORIES, selectFamilyPhoto, type PhotoMemory } from './photoMemories';
 import type { ExhibitId, HaloSettings, StudioContent } from './types';
@@ -29,10 +30,7 @@ import { PERSONAL_LINKS } from './personal';
 import { SceneInspectionProvider, useSceneInspection } from './scene/SceneInspection';
 import { officeEntryPhase, officeInitialView, type OfficeEntryPhase } from './officeEntry';
 
-const Scene = lazy(async () => {
-  const module = await import('./StudioScene');
-  return { default: module.StudioScene };
-});
+const Scene = lazy(officeScene);
 const exhibits = [
   { id: 'ai', label: 'Profile', detail: 'Living CV' },
   { id: 'spine', label: 'Practice', detail: 'Clinical spine surgery' },
@@ -100,10 +98,17 @@ function OfficeExperience(content: StudioContent) {
   const openHaloControls = useCallback(() => { if (!arrangement.editing) setRoomControl('halo'); }, [arrangement.editing]);
   const night = (lighting?.sun.daylight ?? 1) < 0.35;
   const [mounted, setMounted] = useState(false);
-  const [ready, setReady] = useState(false);
   const [roomReady, setRoomReady] = useState(false);
   const [phoneReader, setPhoneReader] = useState(false);
-  const onRoomReady = useCallback(() => setRoomReady(true), []);
+  const ready = roomReady;
+  const booting = useRef(true);
+  const onRoomReady = useCallback(() => {
+    if (!booting.current) return;
+    booting.current = false;
+    clearOfficeRetry(window);
+    setRoomReady(true);
+    window.dispatchEvent(new Event('office:revealed'));
+  }, []);
   const [entry, setEntry] = useState<OfficeEntryPhase>(ACADEMIC_OFFICE ? 'complete' : 'seated');
   const [posterHidden, setPosterHidden] = useState(false);
   const onPosterHidden = useCallback(() => setPosterHidden(true), []);
@@ -116,7 +121,17 @@ function OfficeExperience(content: StudioContent) {
     setGuidedSection(view === 1 ? 1 : null);
   }, []);
   const [sceneFailed, setSceneFailed] = useState(false);
-  const onSceneError = useCallback(() => setSceneFailed(true), []);
+  const onSceneError = useCallback(() => {
+    // A late context loss can fire repeatedly, including during renderer teardown.
+    const opening = booting.current;
+    booting.current = false;
+    if (opening && claimOfficeRetry(window)) {
+      window.location.reload();
+      return;
+    }
+    setRoomReady(false);
+    setSceneFailed(true);
+  }, []);
   const [loadingProfileSession, setLoadingProfileSession] = useState(false);
   const loadingProfileOpen = selected === 'ai' && (phoneReader || loadingProfileSession || !roomReady || sceneFailed);
   useLayoutEffect(() => { setLoadingProfileSession(loadingProfileOpen); }, [loadingProfileOpen]);
@@ -298,7 +313,6 @@ function OfficeExperience(content: StudioContent) {
     document.addEventListener('gesturestart', block, { passive: false });
     return () => document.removeEventListener('gesturestart', block);
   }, [selected]);
-  const onReady = useCallback(() => requestAnimationFrame(() => setReady(true)), []);
 
 
   // Each view names what is in front of the visitor and what to do with it, instead of repeating one house line.
@@ -320,15 +334,15 @@ function OfficeExperience(content: StudioContent) {
   const guidedTitle = guided.title;
   const showOverviewReturn = Boolean(focused || selected || details || inspection || zoomed);
 
-  return <div className="studio" data-entry={entry} data-desk-ready={ready} data-room-ready={roomReady} data-guided={guidedSection ?? undefined} data-night={night} data-selected={selected ?? focused ?? (details ? 'details' : undefined)} data-reading={selected ?? undefined} data-approached={focused ?? undefined} data-inspecting={inspection ? 'whisky' : undefined} data-explored={explored} data-arranging={arrangement.editing}>
+  return <div className="studio" data-entry={entry} data-desk-ready={ready} data-room-ready={roomReady} data-guided={guidedSection ?? undefined} data-night={lighting ? night : typeof document !== 'undefined' && document.querySelector('.studio')?.getAttribute('data-night') === 'true'} data-selected={selected ?? focused ?? (details ? 'details' : undefined)} data-reading={selected ?? undefined} data-approached={focused ?? undefined} data-inspecting={inspection ? 'whisky' : undefined} data-explored={explored} data-arranging={arrangement.editing}>
     <section className="studio-stage" aria-label="TakMD's office">
       <div className="studio-scene" aria-label="Explore the office" aria-describedby="office-help" tabIndex={0}
         onPointerDown={() => setExplored(true)} onWheelCapture={() => setExplored(true)}
         onKeyDown={event => { if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '=', '-', '_'].includes(event.key)) setExplored(true); }}>
-        <div style={{ display: 'contents' }} inert={loadingProfileOpen} aria-hidden={loadingProfileOpen || undefined}><SceneBoundary onError={onSceneError}>{mounted && lighting && <Suspense fallback={null}>
-          <Scene publications={content.publications} publicationsUpdatedAt={content.updatedAt} onPaper={selectPaper} tvTeachingPath={tvTeachingPath} entry={entry} onEntryComplete={onEntryComplete} ready={ready} roomReady={roomReady} onRoomReady={onRoomReady} paused={loadingProfileOpen && entry !== 'peeking'} focused={loadingProfileOpen ? null : focused} guidedSection={guidedSection} readingObject={readingObject} monitorScroll={monitorScroll.current} selectedBook={selectedBook} bookPageIndex={bookPageIndex} onBookSelect={selectBook} onBookStep={stepBook} onBookshelfApproach={approachBookshelf} bookshelfVisit={bookshelfVisit} bookshelfReady={bookshelfReady} onBookshelfReady={setBookshelfReady} familyPhotoSrc={familyPhoto.src} progress={progress} selected={loadingProfileOpen ? null : selected} night={night} lighting={lighting} roomPalette={LIGHT_PRESETS[lightPreset]} blindLift={blindLift} halo={halo} onHaloControls={openHaloControls} onRoomControl={setRoomControl} roomControlPanel={roomControlPanel} reducedMotion={reducedMotion} compact={compact} collection={collection} viewCommand={viewCommand} presentations={content.presentations} onSelect={approach} onClose={close} onClaudeSticker={openMemory} onAwardPhoto={() => approach('award-photo')} onPaperStep={onPaperStep} onTalk={selectTalk} onTalkSlide={setTalkSlideIndex} onReady={onReady} />
+        <div style={{ display: 'contents' }} inert={loadingProfileOpen || !roomReady} aria-hidden={loadingProfileOpen || undefined}><SceneBoundary onError={onSceneError}>{mounted && lighting && !sceneFailed && <Suspense fallback={null}>
+          <Scene publications={content.publications} publicationsUpdatedAt={content.updatedAt} onPaper={selectPaper} tvTeachingPath={tvTeachingPath} entry={entry} onEntryComplete={onEntryComplete} ready={ready} roomReady={roomReady} onRoomReady={onRoomReady} paused={loadingProfileOpen && entry !== 'peeking'} focused={loadingProfileOpen ? null : focused} guidedSection={guidedSection} readingObject={readingObject} monitorScroll={monitorScroll.current} selectedBook={selectedBook} bookPageIndex={bookPageIndex} onBookSelect={selectBook} onBookStep={stepBook} onBookshelfApproach={approachBookshelf} bookshelfVisit={bookshelfVisit} bookshelfReady={bookshelfReady} onBookshelfReady={setBookshelfReady} familyPhotoSrc={familyPhoto.src} progress={progress} selected={loadingProfileOpen ? null : selected} night={night} lighting={lighting} roomPalette={LIGHT_PRESETS[lightPreset]} blindLift={blindLift} halo={halo} onHaloControls={openHaloControls} onRoomControl={setRoomControl} roomControlPanel={roomControlPanel} reducedMotion={reducedMotion} compact={compact} collection={collection} viewCommand={viewCommand} presentations={content.presentations} onSelect={approach} onClose={close} onClaudeSticker={openMemory} onAwardPhoto={() => approach('award-photo')} onPaperStep={onPaperStep} onTalk={selectTalk} onTalkSlide={setTalkSlideIndex} onContextLost={onSceneError} />
         </Suspense>}</SceneBoundary></div>
-        <OfficePoster ready={ready} failed={sceneFailed} night={night} onHidden={onPosterHidden} opening={selected === 'education' ? 'Talks' : guidedSection === 'research' || focused === 'research' ? 'Research' : guidedSection === 2 ? 'UBE & Teaching' : undefined} />
+        <OfficePoster ready={roomReady} failed={sceneFailed} night={lighting ? night : null} onHidden={onPosterHidden} />
         <button className="office-secret-trigger" id="studio-exhibit-books" onClick={approachBookshelf}>Browse personal books</button>
         <button className="office-secret-trigger" onClick={openMemory} aria-label="Claude sticker">Claude sticker</button>
         {selected === 'award-photo'

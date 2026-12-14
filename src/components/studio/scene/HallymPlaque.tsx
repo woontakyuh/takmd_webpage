@@ -46,12 +46,14 @@ function rearGeometry() {
   return { surface, floor };
 }
 
+export const HALLYM_PLAQUE_TEXTURES = [
+  '/models/personal-awards/hallym/engraving.webp', '/models/personal-awards/hallym/group-portrait.webp',
+  '/models/personal-awards/hallym/wood-left.webp', '/models/personal-awards/hallym/wood-right.webp',
+  '/models/personal-awards/hallym/wood-back.webp',
+];
+
 export function HallymPlaque() {
-  const [inkSource, portraitSource, leftSource, rightSource, backSource] = useTexture([
-    '/models/personal-awards/hallym/engraving.webp', '/models/personal-awards/hallym/group-portrait.webp',
-    '/models/personal-awards/hallym/wood-left.webp', '/models/personal-awards/hallym/wood-right.webp',
-    '/models/personal-awards/hallym/wood-back.webp',
-  ]);
+  const [inkSource, portraitSource, leftSource, rightSource, backSource] = useTexture(HALLYM_PLAQUE_TEXTURES);
   const textures = useMemo(() => {
     const ink = inkSource.clone(), portrait = portraitSource.clone();
     const left = leftSource.clone(), right = rightSource.clone(), back = backSource.clone();

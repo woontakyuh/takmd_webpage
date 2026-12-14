@@ -1,8 +1,8 @@
-import { useEffect, useMemo } from 'react';
-import { useThree } from '@react-three/fiber';
-import { CanvasTexture, SRGBColorSpace } from 'three';
-import type { Presentation } from '../types';
-import { talkMedia } from '../collection';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useLoader, useThree } from '@react-three/fiber';
+import { CanvasTexture, ImageLoader, SRGBColorSpace } from 'three';
+import type { Presentation, StudioSceneProps } from '../types';
+import { featuredPresentation, talkMedia } from '../collection';
 import { containPhoto, photoPageIndex, TV_PHOTO_BOARD, tvPhotoPages } from '../tvPhotoGallery';
 import { setWallTvContentEdges } from './hoverReactions';
 import { sampleTvImageEdges, TV_DARK_EDGES } from './tvBacklightColor';
@@ -15,6 +15,22 @@ type Props = {
   readonly presentations: readonly Presentation[];
   readonly treeScrollOffset?: number;
 };
+
+export function tvProgram({ collection, presentations }: Pick<StudioSceneProps, 'collection' | 'presentations'>) {
+  const talk = collection.presentation ?? featuredPresentation(presentations);
+  const cover = collection.talkSlide?.src ?? talkMedia.find(media => media.id === talk?.id)?.slides[0]?.src ?? null;
+  return { talk, cover };
+}
+
+function programImages({ talk, cover }: Pick<Props, 'talk' | 'cover'>) {
+  const gallery = tvPhotoPages(talkMedia.find(media => media.id === talk?.id));
+  const page = gallery[photoPageIndex(gallery, cover)];
+  return page?.photos.map(photo => photo.slide.src) ?? (cover ? [cover] : []);
+}
+
+export function preloadTvProgram(props: StudioSceneProps) {
+  useLoader.preload(ImageLoader, programImages(tvProgram(props)));
+}
 
 const TREE_WIDTH = 480;
 const FOOTER_HEIGHT = 80;
@@ -120,6 +136,9 @@ function drawLectureTree(context: CanvasRenderingContext2D, talk: Presentation |
 }
 
 export function useTvPresentationTexture({ compact, cover, talk, presentations, treeScrollOffset = 0 }: Props) {
+  // Only the initial TV page blocks the scene. Later slide changes stay interactive.
+  const [initialUrls] = useState(() => programImages({ talk, cover }));
+  const initialImages = useLoader(ImageLoader, initialUrls);
   const invalidate = useThree(state => state.invalidate);
   const anisotropy = useThree(state => Math.min(4, state.gl.capabilities.getMaxAnisotropy()));
   // A phone opens the archive over the slide, so the unopened screen must not show a column the reader will drop.
@@ -133,11 +152,11 @@ export function useTvPresentationTexture({ compact, cover, talk, presentations, 
     result.anisotropy = anisotropy;
     return result;
   }, [anisotropy]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas: unknown = texture.image;
     if (!(canvas instanceof HTMLCanvasElement)) return;
     const context = canvas.getContext('2d');
-    if (!context) return;
+    if (!context) throw new Error('Could not create TV canvas');
     const media = talkMedia.find(item => item.id === talk?.id);
     const gallery = tvPhotoPages(media);
     const current = gallery.length ? photoPageIndex(gallery, cover) : Math.max(0, media?.slides.findIndex(slide => slide.src === cover) ?? 0);
@@ -161,8 +180,18 @@ export function useTvPresentationTexture({ compact, cover, talk, presentations, 
     context.fillRect(treeWidth, 900 - FOOTER_HEIGHT, 1600 - treeWidth, FOOTER_HEIGHT);
     const images: HTMLImageElement[] = [];
     const load = (src: string, draw: (image: HTMLImageElement) => void) => {
+      const initial = initialImages[initialUrls.indexOf(src)];
+      if (initial) {
+        draw(initial);
+        return;
+      }
       const image = new Image(); images.push(image);
-      image.onload = () => { if (cancelled) return; draw(image); texture.needsUpdate = true; invalidate(); };
+      image.onload = () => {
+        if (cancelled) return;
+        draw(image);
+        texture.needsUpdate = true;
+        invalidate();
+      };
       image.src = src;
     };
     if (page) {
@@ -217,7 +246,7 @@ export function useTvPresentationTexture({ compact, cover, talk, presentations, 
       cancelled = true;
       images.forEach(image => { image.onload = null; });
     };
-  }, [texture, cover, talk, presentations, treeScrollOffset, treeWidth, compact, invalidate]);
+  }, [texture, cover, talk, presentations, treeScrollOffset, treeWidth, compact, invalidate, initialImages, initialUrls]);
   useEffect(() => () => texture.dispose(), [texture]);
   return texture;
 }

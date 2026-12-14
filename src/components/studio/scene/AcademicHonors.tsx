@@ -18,8 +18,10 @@ import { GoldAward } from './GoldAward';
 type Props = { readonly wood: Texture; readonly onAwardPhoto: () => void } & Pick<StudioSceneProps, 'selected' | 'reducedMotion'>;
 const PRINTS = [...ADDITIONAL_DOCUMENTS.map(document => document.frame), ...CREDENTIALS];
 
+export const HONOR_TEXTURES = PRINTS.map(frame => frame.texture);
+
 export function AcademicHonors({ wood, onAwardPhoto, selected, reducedMotion }: Props) {
-  const sources = useTexture(PRINTS.map(frame => frame.texture));
+  const sources = useTexture(HONOR_TEXTURES);
   const textures = useMemo(() => sources.map(source => {
     const texture = source.clone();
     texture.colorSpace = SRGBColorSpace;

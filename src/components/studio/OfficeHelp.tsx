@@ -9,6 +9,7 @@ export function OfficeHelp({ ready, explored, compact, onControl }: Props) {
   const [manual, setManual] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
+    if (ACADEMIC_OFFICE) return;
     setOpen(ready && !explored);
     if (ready && !explored) timer.current = setTimeout(() => setOpen(false), 7000);
     return () => { if (timer.current) clearTimeout(timer.current); };
@@ -23,7 +24,6 @@ export function OfficeHelp({ ready, explored, compact, onControl }: Props) {
       <span aria-hidden="true">?</span> Controls
     </button>
     <div id="office-gesture-hint" className="office-gesture-hint" hidden={!open}>
-      {ACADEMIC_OFFICE && <p>Choose Overview to move freely. Menu views keep a fixed camera.</p>}
       <dl className="office-gesture-actions">{gestures.map(([action, methods]) => <div key={action}><dt>{action}:</dt><dd>{methods}</dd></div>)}</dl>
       {manual && <div className="office-device-shortcuts" aria-label="Device controls">
         <button onClick={() => { setOpen(false); onControl('room'); }}>Room lights</button>

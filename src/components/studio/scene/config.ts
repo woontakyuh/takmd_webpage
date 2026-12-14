@@ -57,7 +57,6 @@ export const PERSONAL_ROOM = {
   chair: { position: [-0.2, 0.0185, -2.59], rotation: Math.PI - 0.23 },
   credenza: { position: [-2.42, 0.0185, 0.55], width: 3.023, depth: 0.373, height: 0.55 },
   music: { position: [2.47, 0.0185, -1.48], rotation: -Math.PI / 2 },
-  plant: { position: [2.18, 0.0185, -0.55] },
   signe: { position: [-2.63, 0.0185, 3.18], radius: .0555 },
   wardrobe: { position: [-2.658, 0.0185, -1.95], rotation: Math.PI * 1.5, width: 1.18, height: 0.08, depth: 0.204 },
   surfboard: { position: [-2.382, 0, -3.01], rotation: Math.PI / 2 + 0.18 },
@@ -79,7 +78,6 @@ export const ROOM = ACADEMIC_OFFICE ? {
   gallery: { ...PERSONAL_ROOM.gallery, position: [0, 1.82, 3.245 + TV_WALL_SHIFT] as const },
   clock: { ...PERSONAL_ROOM.clock, position: [0, 2.70, 3.20 + TV_WALL_SHIFT] as const },
   signe: { ...PERSONAL_ROOM.signe, position: [-2.63, 0.0185, 3.18 + TV_WALL_SHIFT] as const },
-  plant: { ...PERSONAL_ROOM.plant, position: [2.2, 0.0185, RIVER_SHELL ? 0.25 : -2.2] as const },
   spine: { ...PERSONAL_ROOM.spine, position: [-0.9, 0.82, 3.11 + TV_WALL_SHIFT] as const, height: 0.30, rotation: Math.PI },
 } : PERSONAL_ROOM;
 

@@ -5,11 +5,9 @@ import { PhoneMerge } from './PhoneMerge';
 import { DeskFurniture } from './DeskFurniture';
 import { Folio } from './Folio';
 import { Displays } from './Displays';
-import { useLayoutEffect } from 'react';
 import { PALETTE, ROOM } from './config';
 import type { StudioSceneProps } from '../types';
 import { RoomContents } from './RoomContents';
-import { invalidateOffice } from './FirstRoom';
 
 const ROOM_ENVIRONMENT = (
   <Environment resolution={128} frames={1} environmentIntensity={0.12}>
@@ -25,7 +23,6 @@ const ROOM_ENVIRONMENT = (
 
 export function OfficeDetails(props: StudioSceneProps & { readonly phone: boolean; readonly daylight: number }) {
   const { phone: mobile, daylight: skyFill, lighting: { sun, position } } = props;
-  useLayoutEffect(invalidateOffice, []);
   return <>
     <StaticMerge />
     {mobile && <PhoneMerge />}
@@ -41,7 +38,7 @@ export function OfficeDetails(props: StudioSceneProps & { readonly phone: boolea
       angle={1.3} penumbra={1} color={props.roomPalette.color} />
     <DeskFurniture {...props} />
     <Movable id="desk" handle={false}><Folio {...props} /></Movable>
-    <Displays {...props} display="monitor" />
+    <Displays {...props} />
     <RoomContents {...props} />
   </>;
 }

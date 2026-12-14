@@ -71,11 +71,13 @@ function awardGeometry() {
   return { body, well, badge };
 }
 
+export const GOLD_AWARD_TEXTURES = [
+  '/models/gold-award/face-ink.webp', '/models/gold-award/triangle-logo.webp', '/models/gold-award/satin-grain.webp',
+];
+
 export function GoldAward({ channelUrl, focused, reducedMotion, onSelect, position = [0, 0, 0], rotation = 0 }: GoldAwardProps) {
   const { material, bodyMaterial, edgeMaterial, handlers, hovered } = useAwardInteraction({ channelUrl, focused, reducedMotion, onSelect });
-  const [inkSource, logoSource, grainSource] = useTexture([
-    '/models/gold-award/face-ink.webp', '/models/gold-award/triangle-logo.webp', '/models/gold-award/satin-grain.webp',
-  ]);
+  const [inkSource, logoSource, grainSource] = useTexture(GOLD_AWARD_TEXTURES);
   const textures = useMemo(() => {
     const ink = inkSource.clone(), logo = logoSource.clone(), grain = grainSource.clone();
     for (const texture of [ink, logo]) {

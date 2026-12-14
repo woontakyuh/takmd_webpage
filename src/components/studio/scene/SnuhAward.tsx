@@ -86,10 +86,12 @@ function goldStepGeometry() {
   return geometry;
 }
 
+export const SNUH_AWARD_TEXTURES = [
+  '/models/personal-awards/snuh/white-ink.webp', '/models/personal-awards/snuh/gold-ink.webp',
+];
+
 export function SnuhAward() {
-  const [whiteSource, goldSource] = useTexture([
-    '/models/personal-awards/snuh/white-ink.webp', '/models/personal-awards/snuh/gold-ink.webp',
-  ]);
+  const [whiteSource, goldSource] = useTexture(SNUH_AWARD_TEXTURES);
   const textures = useMemo(() => [whiteSource, goldSource].map(source => {
     const texture = source.clone();
     texture.colorSpace = SRGBColorSpace;

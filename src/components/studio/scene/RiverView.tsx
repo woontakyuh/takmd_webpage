@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { SRGBColorSpace, TextureLoader, type Texture } from 'three';
+import { SRGBColorSpace } from 'three';
 import { useRoomReady } from './DeferredAssets';
 import { usePhone } from './Device';
 import { ROOM } from './config';
-import { invalidateOffice } from './FirstRoom';
+import { useTexture } from '@react-three/drei';
+import { useThree } from '@react-three/fiber';
 
 const { leftX, window: { bottom, top, width, centerZ } } = ROOM.architecture;
 type Sky = typeof import('./WindowSky').WindowSky;
@@ -30,25 +31,18 @@ export function RiverView({ night, sky, overview, reducedMotion }: RiverProps) {
     }, 1500);
     return () => { active = false; window.clearTimeout(timer); };
   }, [ready, overview, phone, reducedMotion, WindowSky]);
-  useLayoutEffect(invalidateOffice, [WindowSky]);
+  const invalidate = useThree(state => state.invalidate);
+  useLayoutEffect(() => invalidate(), [WindowSky, invalidate]);
   return WindowSky && !phone && !reducedMotion
     ? <WindowSky colors={sky} reducedMotion={reducedMotion} />
-    : <StillRiver night={night} sky={sky[1]} />;
+    : <StillRiver night={night} />;
 }
 
-function StillRiver({ night, sky }: { readonly night: boolean; readonly sky: string }) {
-  const [image, setImage] = useState<Texture | null>(null);
-  useEffect(() => {
-    let active = true;
-    const texture = new TextureLoader().load('/studio/banpo-' + (night ? 'night' : 'day') + '.webp', loaded => {
-      loaded.colorSpace = SRGBColorSpace;
-      if (active) setImage(loaded);
-    });
-    return () => { active = false; texture.dispose(); setImage(null); };
-  }, [night]);
-  useLayoutEffect(invalidateOffice, [image]);
+function StillRiver({ night }: { readonly night: boolean }) {
+  const image = useTexture('/studio/banpo-' + (night ? 'night' : 'day') + '.webp');
+  image.colorSpace = SRGBColorSpace;
   return <mesh position={[leftX - .04, (bottom + top) / 2, centerZ]} rotation={[0, Math.PI / 2, 0]}>
     <planeGeometry args={[width, top - bottom]} />
-    <meshBasicMaterial key={image?.uuid ?? 'sky'} map={image} color={image ? 'white' : sky} toneMapped={false} />
+    <meshBasicMaterial map={image} toneMapped={false} />
   </mesh>;
 }

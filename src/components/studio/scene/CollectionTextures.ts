@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
-import { useThree } from '@react-three/fiber';
-import { CanvasTexture, SRGBColorSpace } from 'three';
+import { useLoader, useThree } from '@react-three/fiber';
+import { CanvasTexture, ImageLoader, SRGBColorSpace } from 'three';
 import { academicInterests, activities, profileImage } from '../../../data/cv';
 import { PALETTE } from './config';
 
@@ -83,13 +83,14 @@ export function useDocumentTexture({ image, title, eyebrow, detail, dark = false
 }
 
 export function useWorkstationTexture() {
-  const invalidate = useThree(state => state.invalidate);
+  const portrait = useLoader(ImageLoader, profileImage);
   const anisotropy = useThree(state => Math.max(1, Math.min(16, state.gl.capabilities.getMaxAnisotropy())));
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 2560; canvas.height = 1440;
     const context = canvas.getContext('2d');
-    if (context) {
+    if (!context) throw new Error('Could not create CV canvas');
+    {
       context.scale(2560 / 1440, 1440 / 810);
       context.textBaseline = 'top';
       context.fillStyle = PALETTE.paperLight; context.fillRect(0, 0, 1440, 810);
@@ -144,28 +145,16 @@ export function useWorkstationTexture() {
       context.fillStyle = PALETTE.line; context.fillRect(60, 756, 1320, 1);
       context.fillStyle = PALETTE.teal; context.font = '15px Arial';
       context.fillText('EDUCATION · CAREER · AWARDS · TEACHING & EDUCATION', 60, 772);
-    }
-    const result = new CanvasTexture(canvas); result.colorSpace = SRGBColorSpace; result.anisotropy = anisotropy;
-    return result;
-  }, [anisotropy]);
-  useEffect(() => {
-    let active = true;
-    const portrait = new Image();
-    portrait.onload = () => {
-      if (!active || !(texture.image instanceof HTMLCanvasElement)) return;
-      const context = texture.image.getContext('2d');
-      if (!context) return;
       context.imageSmoothingQuality = 'high';
       const portraitWidth = 400;
       const portraitHeight = portrait.height * portraitWidth / portrait.width;
       context.drawImage(portrait, 980, 756 - portraitHeight, portraitWidth, portraitHeight);
       context.fillStyle = PALETTE.line;
       context.fillRect(60, 756, 1320, 1);
-      texture.needsUpdate = true; invalidate();
-    };
-    portrait.src = profileImage;
-    return () => { active = false; portrait.onload = null; };
-  }, [texture, invalidate]);
+    }
+    const result = new CanvasTexture(canvas); result.colorSpace = SRGBColorSpace; result.anisotropy = anisotropy;
+    return result;
+  }, [anisotropy, portrait]);
   useEffect(() => () => texture.dispose(), [texture]);
   return texture;
 }

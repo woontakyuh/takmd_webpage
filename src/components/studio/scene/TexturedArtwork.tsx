@@ -17,11 +17,13 @@ const HEIGHT = .56;
 const DEPTH = .04;
 const PHOTOS = [{ src: '/models/personal-art/szq-gallery-couple-2020.webp', caption: 'With my wife and our paintings at SZQ Gallery, 10 December 2020.' }];
 
+export const TEXTURED_ARTWORK_TEXTURES = [
+  '/models/personal-art/szq-canvas-2020.webp',
+  '/models/personal-art/szq-canvas-2020-relief.webp',
+];
+
 export function TexturedArtwork() {
-  const [art, relief] = useTexture([
-    '/models/personal-art/szq-canvas-2020.webp',
-    '/models/personal-art/szq-canvas-2020-relief.webp',
-  ]);
+  const [art, relief] = useTexture(TEXTURED_ARTWORK_TEXTURES);
   art.colorSpace = SRGBColorSpace;
   const group = useRef<Group>(null);
   const viewportWidth = useThree(state => state.size.width);

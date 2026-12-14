@@ -2,11 +2,10 @@ import { ACADEMIC_OFFICE } from './roomEdition';
 import { Movable } from './Movable';
 import { useFrame } from '@react-three/fiber';
 import { useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MathUtils, Vector3 } from 'three';
 import type { MeshStandardMaterial } from 'three';
 import { moveFocus, useArrangement } from '../arrangement';
-import { featuredPresentation, talkMedia } from '../collection';
 import type { StudioSceneProps } from '../types';
 import { Interactive } from './Interactive';
 import { MonitorArm } from './MonitorArm';
@@ -15,7 +14,7 @@ import { ScreenBarHalo2 } from './ScreenBarHalo2';
 import { TvTeachingReader } from './TvTeachingReader';
 import { tvTeachingTopic } from '../tvTeaching';
 import { useWorkstationTexture, useDocumentTexture } from './CollectionTextures';
-import { useTvPresentationTexture } from './TvPresentationTexture';
+import { tvProgram, useTvPresentationTexture } from './TvPresentationTexture';
 import { TvScreenReader } from './TvScreenReader';
 import { MonitorScreenReader } from './MonitorScreenReader';
 import { MONITOR_SCREEN } from './monitorReading';
@@ -25,9 +24,9 @@ import { TEACHING_WALL_POSE } from './config';
 import { monitorReadingPose } from './monitorReading';
 import { isScreenFocusSettled } from './screenFocus';
 
-type DisplaysProps = Pick<StudioSceneProps, 'tvTeachingPath' | 'guidedSection' | 'entry' | 'compact' | 'ready' | 'selected' | 'onSelect' | 'reducedMotion' | 'halo' | 'presentations' | 'collection' | 'onTalk' | 'onTalkSlide' | 'onClose' | 'monitorScroll'> & { readonly display?: 'monitor' | 'tv' };
+type DisplaysProps = Pick<StudioSceneProps, 'tvTeachingPath' | 'guidedSection' | 'entry' | 'compact' | 'ready' | 'selected' | 'onSelect' | 'reducedMotion' | 'halo' | 'presentations' | 'collection' | 'onTalk' | 'onTalkSlide' | 'onClose' | 'monitorScroll' | 'onRoomReady'>;
 
-export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready, selected, onSelect, reducedMotion, halo, presentations, collection, onTalk, onTalkSlide, onClose, monitorScroll, display }: DisplaysProps) {
+export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready, selected, onSelect, reducedMotion, halo, presentations, collection, onTalk, onTalkSlide, onClose, monitorScroll, onRoomReady }: DisplaysProps) {
   const entryReader = ready && !selected && (entry === 'capture' || (!compact && entry === 'seated'));
   const camera = useThree(state => state.camera);
   const { layout } = useArrangement();
@@ -60,16 +59,23 @@ export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready,
     setFocusedScreen(next);
   });
   const monitor = useWorkstationTexture();
-  const featured = featuredPresentation(presentations);
-  const talk = collection.presentation ?? featured;
-  const cover = collection.talkSlide?.src ?? talkMedia.find(media => media.id === talk?.id)?.slides[0]?.src;
-  const board = useTvPresentationTexture({ compact, cover: cover ?? null, talk, presentations, treeScrollOffset: tvTreeScrollOffset });
+  const { talk, cover } = tvProgram({ collection, presentations });
+  const board = useTvPresentationTexture({ compact, cover, talk, presentations, treeScrollOffset: tvTreeScrollOffset });
+  const invalidate = useThree(state => state.invalidate);
+  useLayoutEffect(() => { invalidate(); }, [invalidate]);
+  // Priority 2 runs after OfficeRenderer's explicit gl.render at priority 1.
+  const reported = useRef(false);
+  useFrame(({ gl }) => {
+    if (reported.current || gl.getContext().isContextLost()) return;
+    reported.current = true;
+    onRoomReady();
+  }, 2);
   const teachingTopic = tvTeachingTopic(tvTeachingPath ?? null);
   const teachingCover = useDocumentTexture({ image: null, title: teachingTopic?.title ?? 'UBE & Teaching', eyebrow: 'Clinical practice · Teaching', detail: 'Explore the clinical and teaching portfolio', dark: true });
   const screenTexture = teachingTopic ? teachingCover : board;
   return (
     <group>
-      {display !== 'tv' && !tvTeachingPath && !(ACADEMIC_OFFICE && (guidedSection === 2 || selected === 'education')) && <Movable id="desk" handle={false}><Interactive id="ai" selected={selected} onSelect={onSelect} reducedMotion={reducedMotion}
+      {!tvTeachingPath && !(ACADEMIC_OFFICE && (guidedSection === 2 || selected === 'education')) && <Movable id="desk" handle={false}><Interactive id="ai" selected={selected} onSelect={onSelect} reducedMotion={reducedMotion}
         position={ROOM.monitor.position} rotation={ROOM.monitor.rotation} onHoverChange={setMonitorHovered}>
         <MonitorArm />
         <group position={MONITOR_SCREEN.mount} rotation={[MONITOR_SCREEN.tilt, 0, 0]}>
@@ -81,7 +87,7 @@ export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready,
           <ScreenBarHalo2 power={halo.power} temperature={halo.temperature} />
         </group>
       </Interactive></Movable>}
-      {display !== 'monitor' && <Interactive id="education" selected={selected} onSelect={onSelect} reducedMotion={reducedMotion} position={ROOM.gallery.position} rotation={ROOM.gallery.rotation}
+      <Interactive id="education" selected={selected} onSelect={onSelect} reducedMotion={reducedMotion} position={ROOM.gallery.position} rotation={ROOM.gallery.rotation}
         fixed onHoverChange={setWallTvHovered}>
         <group name={WALL_TV.model}>
           <Block size={[WALL_TV.width, WALL_TV.height, WALL_TV.depth]} color={PALETTE.graphite} radius={0.005} roughness={0.32} metalness={0.5} />
@@ -97,7 +103,7 @@ export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready,
           <mesh position={[WALL_TV.width / 2 - 0.034, -WALL_TV.height / 2 + 0.008, 0.017]}><sphereGeometry args={[0.0015, 8, 6]} /><meshBasicMaterial color={PALETTE.tealLight} /></mesh>
         </group>
 
-      </Interactive>}
+      </Interactive>
     </group>
   );
 }

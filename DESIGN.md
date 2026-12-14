@@ -79,7 +79,7 @@ Verify desktop/mobile/keyboard, scene and DOM controls, paper search/read/close 
 
 ## 9. September 6 refinement: the working study
 
-The user found the original stage too similar to a generic AI-generated room and approved refinement of the first composition/materials/proportions and research-folio interaction. Keep the room editable and interactive. Replace toy-like rounded furniture, decorative slats and anonymous art with thin architectural planes, steel joinery, a dark research pinboard and printed public work. The spine remains the largest vertical object; the angled, cloth-bound folio becomes the foreground counterweight. Reduce the plant and chair's visual weight. This is a refinement of the existing system, not a clone or greenfield brief.
+The user found the original stage too similar to a generic AI-generated room and approved refinement of the first composition/materials/proportions and research-folio interaction. Keep the room editable and interactive. Replace toy-like rounded furniture, decorative slats and anonymous art with thin architectural planes, steel joinery, a dark research pinboard and printed public work. The spine remains the largest vertical object; the angled, cloth-bound folio becomes the foreground counterweight. Reduce the chair's visual weight. This is a refinement of the existing system, not a clone or greenfield brief.
 
 New material tokens: board #283C3D, steel #65716D, linen #454C40, warm stone #CAC5B8. Keep the existing ink/paper/clay palette and self-hosted typography. Architecture bevels 0.008–0.025 world units; furniture 0.012–0.025; paper edges 0.001–0.006. A seeded fine grain supplies plaster/linen variation; wood grain remains procedural. The daylight key becomes less yellow, with lower ambient fill to distinguish materials. UI reading-sheet radius 4px. Original display scale and responsive rail remain; copy becomes specific to endoscopic spine surgery and published work.
 
@@ -147,7 +147,7 @@ Acceptance: inspect daylight and evening close-ups, flap rest/mid/settled second
 
 The user's actual office informs the new plan: the working chair has the rear wall behind it and the desk faces into the room. Rotate the desk, its accessories, folio, clock and monitor together by 180 degrees; move the working group rearward 45 cm in the old world frame. Preserve ergonomic local offsets. Reframe object-focus cameras from inside the rear wall, so the monitor and paper remain readable on selection. Initial overview remains an entrance-side view of the complete office.
 
-A two-seat linen sofa sits along the room's right side facing the interior, with a low rounded coffee table; the existing rear bookcase remains part of this reception setting. Keep the window, clinical credenza, spine and plant positions unless real intersections require correction. Cushions, subtle seams, feet and material grain use the existing geometry/material system. Maintain clear separation among desk, low table and sofa; the open room remains orbitable and zoomable.
+A two-seat linen sofa sits along the room's right side facing the interior, with a low rounded coffee table; the existing rear bookcase remains part of this reception setting. Keep the window, clinical credenza, and spine positions unless real intersections require correction. Cushions, subtle seams, feet and material grain use the existing geometry/material system. Maintain clear separation among desk, low table and sofa; the open room remains orbitable and zoomable.
 
 Publication previews: continue obtaining authentic, correctly matched PDF first pages with clear source/license attribution. A typeset metadata fallback must never be described as the actual first page. Preserve the source-backed record when an original is unavailable; report unresolved records and use any author-provided PDF location within the user's scope.
 
@@ -380,10 +380,6 @@ The BJJ focus cameras approach from the room side of the turned garment, keeping
 
 Split the existing window opening into two broad panes using one central mullion. Preserve the opening dimensions and curtains. Raise the single-tier USM lowboard to 55 cm overall with 19 mm chrome legs, short leveling stems and dark glides. Move objects on its top upward by the same 16 cm. Keep the room dimensions unchanged.
 
-## 44. Textured indoor palm
-
-Use AllQuad's textured Dypsis lutescens foliage, licensed CC BY 4.0, replacing the initial procedural approximation. Remove the original pot and fit the foliage to the authored white cylinder and light-wood stand, about 2.05 m overall. The model uses photographic leaf color/normal/roughness maps with alpha-tested depth-writing foliage, four total draws and about 25k triangles including the planter. Local files, original attribution and pinned redistribution source are under public/models/plant-dypsis; credit the artist on /credits. World position [-1.90, 0.0185, 2.32] clears walls and furniture.
-
 ## 45. Physical supports and glass
 
 Tilt the actual 9 ft 6 in longboard toward the left wall with X rotation -0.12 and origin X -2.382 m; retain floor cradle contact and about 25 mm hull clearance from the wall. The photo frame has a connected hinge, broad rear easel and grounded rubber foot; both the frame's lower edge and the rear foot meet the desk.
@@ -474,13 +470,13 @@ The exterior pass uses the drawing-buffer resolution with HDR storage and two-sa
 
 The 2026-09-08 nine-item brief supersedes the master Room controller and AJ fixture in section 52. Room lighting opens from the physical wall switch; blinds open from a window-side button; the Halo dial opens only its own panel. Keep these nonmodal panels small and preserve the visible room. Retain independent day/evening/local preview. Warm, Bright, Relax, Night colorful and Fairfax are custom visual palettes: amber/cream, neutral warm-white, low amber, coral/teal and muted honey/sage respectively. No purple. Room and Halo remain individually adjustable after applying a preset.
 
-Use a reference-modelled Mantis BS1 B in satin black, with its 290 mm circular base behind the sofa and arm reaching toward the seating area. This replaces the shorter-reach AJ. Add one black Philips Hue Signe gradient floor light in the window/TV corner, plus a concealed strip below the USM lowboard. Keep the existing TV-shelf strip. Move the palm clear of the Signe. These are visual lighting approximations, not calibrated photometric simulations.
+Use a reference-modelled Mantis BS1 B in satin black, with its 290 mm circular base behind the sofa and arm reaching toward the seating area. This replaces the shorter-reach AJ. Add one black Philips Hue Signe gradient floor light in the window/TV corner, plus a concealed strip below the USM lowboard. Keep the existing TV-shelf strip. These are visual lighting approximations, not calibrated photometric simulations.
 
 The wall TV has a 1.882 × 1.059 m image, approximately 85 inches diagonal; the previous image was about 71 inches. Spread side bays outward with a connected lower shelf and preserve the raised clock. Use one continuous outside-mounted Palladiom shade spanning the two window panes, extending 8 cm beyond each side and below the aperture, mounted above the frame. Keep interruptible lift, full close and reduced-motion behavior.
 
 Replace the standalone rack with an original reconstruction of a 120 cm String System wardrobe: three white wire panels, two 58 cm bays, shelves and hanging rods, with restrained oak top shelves. Preserve the original garment geometry, orientation and hospital link. Center the monitor screen and keyboard on the desk; the arm clamp remains offset. Keep the monitor, accessories and folio together when the desk moves.
 
-Arrange is an explicit, separate mode. Freeze camera navigation and exhibit activation during editing; show one draggable handle per movable group and provide keyboard-accessible 10 cm movement/15 degree rotation buttons. Support desk, desk chair, sofa, coffee table, Eames with ottoman, palm, Mantis and Signe. Done saves locally on this device; Cancel/Escape restores the pre-edit layout; Reset item/all restores the designed positions. Restrict placement at room edges; do not claim automatic furniture-to-furniture collision detection. Fixed wall/window/storage systems remain fixed. Focused desk content follows the saved desk transform.
+Arrange is an explicit, separate mode. Freeze camera navigation and exhibit activation during editing; show one draggable handle per movable group and provide keyboard-accessible 10 cm movement/15 degree rotation buttons. Support desk, desk chair, sofa, coffee table, Eames with ottoman, Mantis and Signe. Done saves locally on this device; Cancel/Escape restores the pre-edit layout; Reset item/all restores the designed positions. Restrict placement at room edges; do not claim automatic furniture-to-furniture collision detection. Fixed wall/window/storage systems remain fixed. Focused desk content follows the saved desk transform.
 
 For the exterior, preserve river/bridge composition while using established Three.js atmospheric scattering and normal-sampled Fresnel water, with a restrained textured shore and detailed bridge deck. Keep provenance and licenses with external assets. This is still a Seoul-inspired visual approximation, not an exact residence view or a downloaded complete Han River survey.
 
@@ -490,7 +486,7 @@ Keep drawing resolution stable during exploration: cap desktop DPR at 1.25 and c
 
 Use a Samsung 98-inch wall TV with a 16:9 image (2.17 × 1.22 m) and a restrained dark thin bezel. Keep the 2.7 m opening between shelving uprights. Continue the concealed horizontal shelf strip across the full 4.8 m storage run, and add a separate four-edge lightstrip behind the TV which washes the wall; neither light faces the viewer. All strips follow the existing room power, brightness and palettes.
 
-Place Mantis beside the recliner, with its shade and light target over the reading seat. Move the palm to the open side of the sofa, clear of the reading pool and window/TV sightline. Update arrangement origins with these designed positions.
+Place Mantis beside the recliner, with its shade and light target over the reading seat. Update arrangement origins with these designed positions.
 
 Restore two outside-mounted Palladiom shades, one per window pane, with a narrow central seam on the mullion and outer overlap. Each shade has independent press-and-hold raise/lower arrows, with release/cancel/blur stopping travel, plus a separate Open fully and Close fully pair beneath each side. Each full-travel key changes only its own shade. No shade sliders. The hardware uses a shared center bracket rather than two overlapping fittings. Physical wall switches use lit, rough 3D materials, so garments occlude them and they darken with the room. Keep keyboard-accessible equivalents in the Controls guide.
 
@@ -550,7 +546,7 @@ Place three independent tabletop frames together on the Epoch's recessed upper l
 
 ## 67. Only owner-selected shelf contents
 
-Remove all placeholder shelf books and decorative ceramic vases at the owner's request. Empty shelves are intentional space reserved for future owner-supplied books and objects. This supersedes earlier instructions to retain generic books and ceramics in sections62/64. Preserve the functional Research portfolio, living plant/pot, anatomy teaching models, personal photographs, actual awards/credentials, clock and approved furnishings. Do not replace removed fillers with new invented decor.
+Remove all placeholder shelf books and decorative ceramic vases at the owner's request. Empty shelves are intentional space reserved for future owner-supplied books and objects. This supersedes earlier instructions to retain generic books and ceramics in sections62/64. Preserve the functional Research portfolio, anatomy teaching models, personal photographs, actual awards/credentials, clock and approved furnishings. Do not replace removed fillers with new invented decor.
 
 ## 68. Physician coat sleeve emblem visibility
 The Davos emblem remains on the wearer-left sleeve (-Z in the source garment), moved from rear-side X=-0.043m to front-side X=0.025m. Its projection faces 30 degrees toward the garment front, conforming to the original mesh. Coat/gi assets, belt, USA patch, and garment arrangement are preserved; the hospital profile destination remains dr_idx=139.

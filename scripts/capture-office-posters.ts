@@ -21,9 +21,9 @@ type PosterManifest = {
 class PosterPipelineError extends Error {
   constructor(message: string) { super(message); this.name = 'PosterPipelineError'; }
 }
-// The academic Front entry renders directly and does not consume seated-room posters.
+// The academic Front posters are captured separately from a completed static build.
 if (ACADEMIC_OFFICE) {
-  console.log('Academic office uses direct Front entry; seated-room posters are retained for the personal edition.');
+  console.log('To regenerate academic Front posters, run node scripts/capture-academic-front.mjs after building, then rebuild.');
   process.exit(0);
 }
 const root = POSTER_ROOT;

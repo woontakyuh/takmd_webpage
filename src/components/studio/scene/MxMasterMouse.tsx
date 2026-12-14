@@ -21,5 +21,3 @@ export function MxMasterMouse({ position }: { readonly position: Point }) {
     <primitive object={model} dispose={null} />
   </group>;
 }
-
-useGLTF.preload(MODEL_URL);

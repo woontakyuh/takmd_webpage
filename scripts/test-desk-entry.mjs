@@ -22,7 +22,7 @@ try {
     await page.locator('.studio[data-desk-ready=true]').waitFor({ state: 'attached', timeout: 30000 });
     assert.equal(await page.locator('.studio').getAttribute('data-room-ready'), 'false');
     const initial = await page.evaluate(() => ({ deskAt: performance.now(), models: performance.getEntriesByType('resource').filter(entry => /\.(glb|gltf)/.test(entry.name)).map(entry => entry.name) }));
-    assert(!initial.models.some(model => /surfboard|garment|plant|spine|eames|stratocaster/.test(model)), 'Room models must not block or compete with the desk');
+    assert(!initial.models.some(model => /surfboard|garment|spine|eames|stratocaster/.test(model)), 'Room models must not block or compete with the desk');
     await page.screenshot({ path: `${evidence}/desk-${width}.png` });
     await page.getByRole('button', { name: 'Publications', exact: true }).click();
     const paper = page.getByRole('dialog', { name: 'Research folio', exact: true });

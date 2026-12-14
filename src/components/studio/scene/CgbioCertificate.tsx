@@ -24,8 +24,10 @@ const ITEMS = [
   },
 ] as const satisfies readonly CollectionItem[];
 
+export const CGBIO_CERTIFICATE_TEXTURES = [`${ROOT}group-photo.webp`, `${ROOT}certificate.webp`, `${ROOT}cover.webp`, '/textures/isidoro/leather-normal.webp'];
+
 export function CgbioCertificate() {
-  const sources = useTexture([`${ROOT}group-photo.webp`, `${ROOT}certificate.webp`, `${ROOT}cover.webp`, '/textures/isidoro/leather-normal.webp']);
+  const sources = useTexture(CGBIO_CERTIFICATE_TEXTURES);
   const [photo, certificate, back, grain] = useMemo(() => sources.map((source, index) => {
     const texture = source.clone();
     if (index < 3) texture.colorSpace = SRGBColorSpace;

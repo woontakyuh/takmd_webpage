@@ -1,6 +1,7 @@
-import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Component, useEffect, useRef, useLayoutEffect, type ReactNode } from 'react';
 import { OFFICE_POSTER_MANIFEST } from './officePosterConfig';
 import './office-poster.css';
+import { setOfficePoster } from './officeBoot';
 import { ACADEMIC_OFFICE } from './scene/roomEdition';
 
 export class SceneBoundary extends Component<{
@@ -13,22 +14,17 @@ export class SceneBoundary extends Component<{
   render() { return this.state.failed ? null : this.props.children; }
 }
 
-export function OfficePoster({ ready, failed, night, onHidden, opening = 'the office' }: {
-  /** What the visitor asked for while the room was still loading, so a menu click is visibly acknowledged. */
-  readonly opening?: string;
+export function OfficePoster({ ready, failed, night, onHidden }: {
   readonly ready: boolean;
   readonly failed: boolean;
-  readonly night: boolean;
+  readonly night: boolean | null;
   readonly onHidden: () => void;
 }) {
   const poster = useRef<HTMLDivElement>(null);
-  // Slow connections can take a minute; a rising figure shows the room is arriving rather than stuck.
-  const [percent, setPercent] = useState(0);
-  useEffect(() => {
-    const onProgress = (event: Event) => { if (event instanceof CustomEvent && typeof event.detail === 'number') setPercent(value => Math.max(value, Math.min(99, Math.floor(event.detail * 100)))); };
-    window.addEventListener('office:load-progress', onProgress);
-    return () => window.removeEventListener('office:load-progress', onProgress);
-  }, []);
+  const picture = useRef<HTMLPictureElement>(null);
+  useLayoutEffect(() => {
+    if (picture.current && night !== null && !ready) setOfficePoster(picture.current, night);
+  }, [night, ready]);
   useEffect(() => {
     if (!ready || failed || !poster.current) return;
     let active = true;
@@ -39,13 +35,13 @@ export function OfficePoster({ ready, failed, night, onHidden, opening = 'the of
   }, [ready, failed, onHidden]);
   const time = night ? 'night' : 'day';
   if (ACADEMIC_OFFICE) return <div ref={poster} className="office-poster office-poster-academic" data-ready={ready && !failed} data-failed={failed} aria-hidden={ready && !failed}>
-    <picture aria-hidden="true">
-      <source media="(max-width: 759px) and (orientation: portrait)" srcSet="/studio/academic-office-loading-mobile.webp" />
-      <img src="/studio/academic-office-loading-desktop.webp" alt="" width="1440" height="900" fetchPriority="high" decoding="async" />
+    <picture ref={picture} className="studio-boot-poster" aria-hidden="true">
+      <source media="(max-width: 759px) and (orientation: portrait)" suppressHydrationWarning />
+      <img alt="" width="1440" height="900" fetchPriority="high" decoding="async" suppressHydrationWarning />
     </picture>
-    <span role="status">{failed ? 'The office couldn’t open.' : `Opening ${opening}…${percent > 0 ? ` ${percent}%` : ''}`}
-      {failed && <button className="office-poster-retry" type="button" onClick={() => window.location.reload()}>Try again</button>}
-    </span>
+    {failed ? <span role="alert">The office couldn’t open.
+      <button className="office-poster-retry" type="button" onClick={() => window.location.reload()}>Try again</button>
+    </span> : <span className="office-loading-hint" role="status">Loading…</span>}
   </div>;
   const fallback = OFFICE_POSTER_MANIFEST.variants.at(-1);
   if (!fallback) return null;

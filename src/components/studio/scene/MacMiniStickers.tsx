@@ -5,6 +5,8 @@ import { SRGBColorSpace } from 'three';
 import codexPetUrl from '../../../assets/studio/codex-pet.png?url';
 import { scheduleSceneSingleAction } from './sceneGesture';
 
+export const STICKERS_TEXTURES = ['/studio/stickers/claude-heart.png', codexPetUrl];
+
 export function MacMiniStickers({ onClaudeSticker }: { readonly onClaudeSticker: () => void }) {
   const { gl } = useThree();
   const pointerStart = useRef<{ readonly x: number; readonly y: number } | null>(null);
@@ -13,7 +15,7 @@ export function MacMiniStickers({ onClaudeSticker }: { readonly onClaudeSticker:
     gl.domElement.addEventListener('pointerdown', rejectMultitouch);
     return () => gl.domElement.removeEventListener('pointerdown', rejectMultitouch);
   }, [gl]);
-  const [claudeSource, codexSource] = useTexture(['/studio/stickers/claude-heart.png', codexPetUrl]);
+  const [claudeSource, codexSource] = useTexture(STICKERS_TEXTURES);
   const textures = useMemo(() => [claudeSource, codexSource].map(source => {
     const texture = source.clone();
     texture.colorSpace = SRGBColorSpace;

@@ -56,5 +56,3 @@ export function OfficeChair({ reducedMotion }: { readonly reducedMotion: boolean
     </group>
   );
 }
-
-useGLTF.preload(MODEL_URL);

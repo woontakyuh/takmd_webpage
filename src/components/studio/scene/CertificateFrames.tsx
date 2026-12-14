@@ -54,7 +54,7 @@ export const CREDENTIALS = [
   },
 ] as const;
 
-const AWARD_PHOTO = {
+export const AWARD_PHOTO = {
   id: 'kosess-award-ceremony', name: 'KOSESS award ceremony photograph',
   texture: '/models/award-photo/kosess-ceremony.webp',
   width: .27 + FRAME_MARGIN, height: .27 * 2633 / 3395 + FRAME_MARGIN,

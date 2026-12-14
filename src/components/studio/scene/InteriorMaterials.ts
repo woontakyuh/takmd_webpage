@@ -55,18 +55,20 @@ function prepareTexture(texture: Texture, repeatX: number, repeatY: number, colo
   return clone;
 }
 
+export function interiorPaths(surface: InteriorSurface, phone: boolean) {
+  const source = INTERIOR_TEXTURE_PATHS[surface];
+  const variants: Record<string, string> = phoneImages;
+  const resolve = (path: string) => phone ? variants[path] ?? path : path;
+  return { map: resolve(source.map), normalMap: resolve(source.normalMap), roughnessMap: resolve(source.roughnessMap) };
+}
+
 export function useInteriorMaterial(
   surface: InteriorSurface,
   repeat: readonly [number, number] = [1, 1],
 ): InteriorMaterial {
   const [repeatX, repeatY] = repeat;
   const phone = usePhone();
-  const paths = useMemo(() => {
-    const source = INTERIOR_TEXTURE_PATHS[surface];
-    const variants: Record<string, string> = phoneImages;
-    const resolve = (path: string) => phone ? variants[path] ?? path : path;
-    return { map: resolve(source.map), normalMap: resolve(source.normalMap), roughnessMap: resolve(source.roughnessMap) };
-  }, [phone, surface]);
+  const paths = useMemo(() => interiorPaths(surface, phone), [phone, surface]);
   const sources = useTexture(paths);
   const material = useMemo<InteriorMaterial>(() => ({
     map: prepareTexture(sources.map, repeatX, repeatY, SRGBColorSpace),

@@ -20,7 +20,7 @@ import { folioReadingPose, folioReadingView } from './folioFocus';
 import { DESKTOP_ENTRY, MOBILE_ENTRY } from '../officeEntry';
 
 type CameraRigProps = Pick<StudioSceneProps,
-  'tvTeachingPath' | 'selected' | 'compact' | 'reducedMotion' | 'viewCommand' | 'onReady' | 'bookshelfVisit' | 'entry' | 'onEntryComplete' | 'readingObject'> & { readonly reading: boolean };
+  'tvTeachingPath' | 'selected' | 'compact' | 'reducedMotion' | 'viewCommand' | 'roomReady' | 'bookshelfVisit' | 'entry' | 'onEntryComplete' | 'readingObject'> & { readonly reading: boolean };
 
 type SavedPose = {
   readonly position: Vector3;
@@ -82,11 +82,11 @@ function isVisibleSurface(object: Object3D): boolean {
     && (isSceneControl(object) || !material.transparent || material.opacity > 0.1));
 }
 
-export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, viewCommand, onReady, bookshelfVisit, reading, entry, onEntryComplete, readingObject = null }: CameraRigProps) {
+export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, viewCommand, roomReady, bookshelfVisit, reading, entry, onEntryComplete, readingObject = null }: CameraRigProps) {
   const { editing, layout } = useArrangement();
   const { inspection, setInspection } = useSceneInspection();
   const screenFocused = selected === 'education' || selected === 'ai';
-  const cameraLocked = editing || (reading && (selected === 'ai' || selected === 'research')) || Boolean(readingObject);
+  const cameraLocked = !roomReady || editing || (reading && (selected === 'ai' || selected === 'research')) || Boolean(readingObject);
   const { camera, size, gl, raycaster, scene } = useThree();
   const controls = useRef<OrbitControlsImpl>(null);
   const transition = useRef<Transition | null>(null);
@@ -124,7 +124,6 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   const previousReading = useRef(reading);
   const previousTeaching = useRef(Boolean(tvTeachingPath));
   const userMoved = useRef(false);
-  const ready = useRef(false);
   const desiredFov = ((selected === 'education' && tvTeachingPath) || (ACADEMIC_OFFICE && !selected && viewCommand.view === 2)) ? teachingWallFov(size.width, size.height)
       : selected === 'ai' ? monitorReadingFov(size.width, size.height)
       : selected === 'research' && reading ? folioReadingView(size.width, size.height).fov
@@ -511,10 +510,6 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       }
     }
     constrainOrbit(camera.position, orbit.target);
-    if (!ready.current) {
-      ready.current = true;
-      onReady();
-    }
   });
 
   return (

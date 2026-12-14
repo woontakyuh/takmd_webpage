@@ -20,8 +20,10 @@ function routedBack() {
   return geometry;
 }
 
+export const SNU_PLAQUE_TEXTURES = ['/models/personal-awards/additions/snu-masters-metal-surface.webp?v=20260913', '/models/personal-awards/additions/snu-masters-metal-ink.png?v=20260913'];
+
 export function SnuMastersPlaque({ wood }: { wood: Texture }) {
-  const [source, inkSource] = useTexture(['/models/personal-awards/additions/snu-masters-metal-surface.webp?v=20260913', '/models/personal-awards/additions/snu-masters-metal-ink.png?v=20260913']);
+  const [source, inkSource] = useTexture(SNU_PLAQUE_TEXTURES);
   const texture = useMemo(() => {
     const copy = source.clone(); copy.colorSpace = SRGBColorSpace; copy.anisotropy = 8; copy.needsUpdate = true; return copy;
   }, [source]);
