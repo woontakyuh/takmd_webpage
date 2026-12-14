@@ -61,12 +61,13 @@ export function FlipCard({ value, size, position, reducedMotion }: Props) {
     });
   }, [value, reducedMotion]);
   useLayoutEffect(() => { elapsed.current = 0; if (leaf.current) leaf.current.rotation.x = 0; }, [face.value]);
-  useFrame((_, delta) => {
+  useFrame(({ invalidate }, delta) => {
     if (!face.flipping || !leaf.current) return;
     elapsed.current += delta;
     const t = Math.min(elapsed.current / FLIP_SECONDS, 1);
     leaf.current.rotation.x = Math.PI * t * t * (3 - 2 * t);
     if (t === 1) setFace(state => ({ ...state, flipping: false }));
+    else invalidate();
   });
 
   return <group name="Clock flip card" position={[...position]}>

@@ -1,10 +1,10 @@
 import { Html } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ExtrudeGeometry, Shape, Vector3 } from 'three';
 import type { Group } from 'three';
 import { useArrangement } from '../arrangement';
-import { useLocalDate } from '../OfficeTime';
+import { formatLocalDate, localZone } from '../localTime';
 import { CLOCK, ROOM, type Point } from './config';
 import { FlipCard } from './FlipCard';
 import { useSceneInspection } from './SceneInspection';
@@ -45,12 +45,27 @@ function ClockPlate({ size, radius, z = 0, color, roughness, metalness = 0 }: {
 }
 
 export function CalendarClock({ reducedMotion }: { readonly reducedMotion: boolean }) {
-  const date = useLocalDate();
   const clock = useRef<Group>(null);
   const size = useThree(state => state.size);
   const { editing } = useArrangement();
   const { inspection, setInspection } = useSceneInspection();
   const active = inspection?.id === 'conference-calendar';
+  // Sample the wall clock on rendered frames. Only its close-up needs live
+  // seconds when the rest of the room is asleep.
+  const [date, setDate] = useState(() => formatLocalDate(new Date(), localZone()));
+  const second = useRef(0);
+  const refresh = useCallback(() => {
+    const now = Date.now();
+    if (Math.floor(now / 1000) === second.current) return;
+    second.current = Math.floor(now / 1000);
+    setDate(formatLocalDate(new Date(now), localZone()));
+  }, []);
+  useFrame(refresh);
+  useEffect(() => {
+    if (!active) return;
+    const timer = window.setInterval(refresh, 1000);
+    return () => clearInterval(timer);
+  }, [active, refresh]);
   const pose = useCallback(() => {
     if (!clock.current) return null;
     const compact = size.width < 760;
@@ -86,15 +101,13 @@ export function CalendarClock({ reducedMotion }: { readonly reducedMotion: boole
     </mesh>)}
     <ClockPlate size={[0.724, 0.404, 0.006]} z={0.037} color={CLOCK.rim} radius={0.045} roughness={0.28} metalness={0.74} />
     <ClockPlate size={[0.704, 0.384, 0.003]} z={CLOCK_FRONT_LAYERS.face} color={CLOCK.face} radius={0.032} roughness={0.84} />
-    {date && <>
-      <FlipCard value={date.year} size={[0.16, 0.115]} position={[-0.255, 0.102, CLOCK_FRONT_LAYERS.card]} reducedMotion={reducedMotion} />
-      <FlipCard value={date.month} size={[0.14, 0.115]} position={[-0.073, 0.102, CLOCK_FRONT_LAYERS.card]} reducedMotion={reducedMotion} />
-      <FlipCard value={date.day} size={[0.12, 0.115]} position={[0.09, 0.102, CLOCK_FRONT_LAYERS.card]} reducedMotion={reducedMotion} />
-      <FlipCard value={date.weekday} size={[0.13, 0.115]} position={[0.25, 0.102, CLOCK_FRONT_LAYERS.card]} reducedMotion={reducedMotion} />
-      <FlipCard value={date.hours} size={[0.195, 0.175]} position={[-0.23, -0.093, CLOCK_FRONT_LAYERS.card]} reducedMotion={reducedMotion} />
-      <FlipCard value={date.minutes} size={[0.195, 0.175]} position={[0, -0.093, CLOCK_FRONT_LAYERS.card]} reducedMotion={reducedMotion} />
-      <FlipCard value={date.seconds} size={[0.195, 0.175]} position={[0.23, -0.093, CLOCK_FRONT_LAYERS.card]} reducedMotion={reducedMotion} />
-    </>}
+    <FlipCard value={date.year} size={[0.16, 0.115]} position={[-0.255, 0.102, CLOCK_FRONT_LAYERS.card]} reducedMotion={!active || reducedMotion} />
+    <FlipCard value={date.month} size={[0.14, 0.115]} position={[-0.073, 0.102, CLOCK_FRONT_LAYERS.card]} reducedMotion={!active || reducedMotion} />
+    <FlipCard value={date.day} size={[0.12, 0.115]} position={[0.09, 0.102, CLOCK_FRONT_LAYERS.card]} reducedMotion={!active || reducedMotion} />
+    <FlipCard value={date.weekday} size={[0.13, 0.115]} position={[0.25, 0.102, CLOCK_FRONT_LAYERS.card]} reducedMotion={!active || reducedMotion} />
+    <FlipCard value={date.hours} size={[0.195, 0.175]} position={[-0.23, -0.093, CLOCK_FRONT_LAYERS.card]} reducedMotion={!active || reducedMotion} />
+    <FlipCard value={date.minutes} size={[0.195, 0.175]} position={[0, -0.093, CLOCK_FRONT_LAYERS.card]} reducedMotion={!active || reducedMotion} />
+    <FlipCard value={date.seconds} size={[0.195, 0.175]} position={[0.23, -0.093, CLOCK_FRONT_LAYERS.card]} reducedMotion={!active || reducedMotion} />
     {[-0.115, 0.115].flatMap(x => [-0.018, 0.018].map(y => <mesh key={`${x}:${y}`} position={[x, y - 0.093, CLOCK_FRONT_LAYERS.indicator]}>
       <circleGeometry args={[0.0042, 16]} /><meshStandardMaterial color={CLOCK.numeral} emissive={CLOCK.numeral} emissiveIntensity={0.42} roughness={0.85} />
     </mesh>))}

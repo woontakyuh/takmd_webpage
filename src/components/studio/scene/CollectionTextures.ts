@@ -25,6 +25,7 @@ function wrapped(context: CanvasRenderingContext2D, text: string, x: number, y: 
 }
 
 export function useDocumentTexture({ image, title, eyebrow, detail, dark = false }: Surface) {
+  const invalidate = useThree(state => state.invalidate);
   const anisotropy = useThree(state => Math.max(1, Math.min(16, state.gl.capabilities.getMaxAnisotropy())));
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas');
@@ -72,16 +73,17 @@ export function useDocumentTexture({ image, title, eyebrow, detail, dark = false
       const width = source.naturalWidth * scale;
       const height = source.naturalHeight * scale;
       context.drawImage(source, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
-      texture.needsUpdate = true;
+      texture.needsUpdate = true; invalidate();
     };
     source.src = image;
     return () => { active = false; source.onload = null; };
-  }, [texture, image, dark]);
+  }, [texture, image, dark, invalidate]);
   useEffect(() => () => texture.dispose(), [texture]);
   return texture;
 }
 
 export function useWorkstationTexture() {
+  const invalidate = useThree(state => state.invalidate);
   const anisotropy = useThree(state => Math.max(1, Math.min(16, state.gl.capabilities.getMaxAnisotropy())));
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas');
@@ -159,11 +161,11 @@ export function useWorkstationTexture() {
       context.drawImage(portrait, 980, 756 - portraitHeight, portraitWidth, portraitHeight);
       context.fillStyle = PALETTE.line;
       context.fillRect(60, 756, 1320, 1);
-      texture.needsUpdate = true;
+      texture.needsUpdate = true; invalidate();
     };
     portrait.src = profileImage;
     return () => { active = false; portrait.onload = null; };
-  }, [texture]);
+  }, [texture, invalidate]);
   useEffect(() => () => texture.dispose(), [texture]);
   return texture;
 }

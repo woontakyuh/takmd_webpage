@@ -62,6 +62,7 @@ export async function captureMonitorSurface(source: HTMLElement, texture: Canvas
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.drawImage(snapshot, 0, 0, canvas.width, canvas.height);
     texture.needsUpdate = true;
+    window.dispatchEvent(new Event('office:invalidate'));
     return true;
   } catch (error) {
     if (error instanceof Error) return false;

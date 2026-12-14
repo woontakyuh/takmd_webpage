@@ -36,7 +36,7 @@ try {
   await page.locator('.studio[data-room-ready="true"]').waitFor({ timeout: 120000 });
   const close = page.getByRole('button', { name: 'Close and return to office', exact: true });
   if (await close.isVisible()) await close.click();
-  await page.waitForTimeout(7500);
+  await page.waitForTimeout(1800);
   await page.evaluate(() => {
     const state = window.officeScene(), render = state.gl.render;
     window.roomFrames = 0;
@@ -47,14 +47,17 @@ try {
   });
   await page.waitForTimeout(2000);
   const idleFrames = await page.evaluate(() => window.roomFrames);
-  assert(idleFrames >= 6 && idleFrames <= 16, `Idle desktop should keep a low live cadence, got ${idleFrames} frames/2s`);
+  assert.equal(idleFrames, 0, 'Settled desktop should draw no frames');
   await page.keyboard.press('ArrowRight');
-  await page.evaluate(() => { window.roomFrames = 0; });
   await page.waitForTimeout(2000);
   const activeFrames = await page.evaluate(() => window.roomFrames);
-  assert(activeFrames > idleFrames * 2, `Input should promptly restore animation cadence: ${idleFrames} idle vs ${activeFrames} active`);
+  assert(activeFrames >= 2, 'Keyboard input should resume rendering');
+  await page.evaluate(() => { window.roomFrames = 0; });
+  await page.waitForTimeout(2000);
+  const settledFrames = await page.evaluate(() => window.roomFrames);
+  assert.equal(settledFrames, 0, 'Rendering should stop again after keyboard input');
   assert.deepEqual(errors, []);
-  await writeFile(join(evidence, 'result.json'), JSON.stringify({ idleFrames, activeFrames, seconds: 2, errors }, null, 2));
+  await writeFile(join(evidence, 'result.json'), JSON.stringify({ idleFrames, activeFrames, settledFrames, seconds: 2, errors }, null, 2));
   console.log(`Desktop cadence passed: ${idleFrames} idle / ${activeFrames} active frames in two seconds.`);
 } finally {
   await browser.close();

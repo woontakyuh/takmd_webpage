@@ -1,71 +1,63 @@
 import { useThree } from '@react-three/fiber';
-import { useEffect, useRef } from 'react';
-import { useSceneInspection } from './SceneInspection';
+import { useLayoutEffect, useRef } from 'react';
 import { usePhone } from './Device';
-import { frameInterval } from './frameCadence';
+import { demandFrames, motionBudget } from './frameCadence';
 
 export function SceneFrameLoop({ active, settled }: { readonly active: boolean; readonly settled: boolean }) {
   const get = useThree(state => state.get);
   const phone = usePhone();
-  const { inspection } = useSceneInspection();
-  const nativeFrames = inspection?.id === 'proposal-memory';
-  const elapsed = useRef(0);
-  useEffect(() => {
+  const wake = useRef<((seconds?: number) => void) | null>(null);
+  // Fiber's default invalidate ignores frameloop="never". Give controls,
+  // texture loaders and host commits one stable callback across visibility changes.
+  useLayoutEffect(() => {
+    const { set, invalidate } = get();
+    set({ invalidate: () => wake.current?.() });
+    return () => set({ invalidate });
+  }, [get]);
+  useLayoutEffect(() => {
     if (!active) return;
-    let request = 0;
-    let previous = performance.now();
-    let rendered = previous;
-    let accumulated = 0;
-    let interactiveUntil = previous + 1000;
-    let readingUntil = 0;
-    let player = get().scene.getObjectByName('Bang & Olufsen Beosound 9000');
-    let palm = get().scene.getObjectByName('palm foliage canopy');
-    const cameraMatrix = get().camera.matrixWorld.clone();
-    const isReading = (event: Event) => event.target instanceof Element && Boolean(event.target.closest('.studio-dialog'));
-    const interact = (event: Event) => {
-      if (isReading(event)) { readingUntil = performance.now() + 400; return; }
-      readingUntil = 0;
-      interactiveUntil = performance.now() + 5000;
-    };
-    const pointerMove = (event: Event) => {
-      if (isReading(event)) { readingUntil = performance.now() + 400; return; }
-      interactiveUntil = Math.max(interactiveUntil, performance.now() + 500);
-    };
-    const interactionEvents = ['pointerdown', 'pointerup', 'keydown', 'wheel', 'resize'] as const;
-    for (const event of interactionEvents) window.addEventListener(event, interact, { passive: true, capture: true });
-    window.addEventListener('pointermove', pointerMove, { passive: true, capture: true });
-    window.addEventListener('scroll', pointerMove, { passive: true, capture: true });
-    const tick = (now: number) => {
+    const { camera, gl } = get();
+    const studio = gl.domElement.closest('.studio');
+    const pose = camera.matrixWorld.clone();
+    const projection = camera.projectionMatrix.clone();
+    const budget = motionBudget(phone);
+    let motionTail = 0;
+    const loop = demandFrames(delta => {
       const state = get();
-      player ??= state.scene.getObjectByName('Bang & Olufsen Beosound 9000');
-      palm ??= state.scene.getObjectByName('palm foliage canopy');
-      const interval = frameInterval({ settled, interacting: now < interactiveUntil,
-        animating: player?.userData.animating === true || palm?.userData.animating === true });
-      accumulated += now - previous;
-      previous = now;
-      const reader = phone && settled ? document.querySelector('.studio-dialog[open]') : null;
-      const covered = now >= interactiveUntil && reader && (reader.getAttribute('data-expanded') === 'true'
-        || (reader.querySelector('.studio-reader-body')?.getBoundingClientRect().top ?? Infinity) < 80);
-      if (!covered && !(reader && now < readingUntil) && (nativeFrames || accumulated >= interval - 0.1)) {
-        accumulated = Math.max(0, accumulated - interval);
-        if (accumulated >= interval) accumulated %= interval;
-        elapsed.current += (now - rendered) / 1000;
-        rendered = now;
-        state.advance(elapsed.current);
-        if (cameraMatrix.elements.some((value, index) => Math.abs(value - state.camera.matrixWorld.elements[index]) > 0.00001)) {
-          interactiveUntil = Math.max(interactiveUntil, now + 200);
-          cameraMatrix.copy(state.camera.matrixWorld);
-        }
-      }
-      request = requestAnimationFrame(tick);
+      const { width, height } = state.size;
+      const dpr = state.viewport.dpr;
+      const preserve = dpr > 1.25 || studio?.hasAttribute('data-reading') || studio?.getAttribute('data-entry') === 'capture';
+      const density = motionTail > 0 && !preserve ? budget(delta, width * height, dpr) : dpr;
+      if (density !== gl.getPixelRatio()) gl.setPixelRatio(density);
+      state.advance(state.clock.elapsedTime + delta);
+      const changed = pose.elements.some((value, i) => Math.abs(value - camera.matrixWorld.elements[i]) > .00001)
+        || !projection.equals(camera.projectionMatrix);
+      pose.copy(camera.matrixWorld);
+      projection.copy(camera.projectionMatrix);
+      // Avoid reallocating the drawing buffer on a single quiet frame mid-drag.
+      motionTail = changed ? .1 : Math.max(0, motionTail - delta);
+      if (motionTail > 0 || density !== dpr) loop.wake();
+    }, window);
+
+    const refresh = () => loop.wake(settled ? .8 : .1);
+    wake.current = loop.wake;
+    const input = (event: Event) => {
+      if (event.target instanceof Element && event.target.closest('.studio-dialog')) return;
+      loop.wake(event.type === 'pointermove' ? .15 : .8);
     };
-    request = requestAnimationFrame(tick);
+    const events = ['pointerdown', 'pointerup', 'pointermove', 'pointercancel', 'keydown', 'wheel'] as const;
+    const updates = ['office:invalidate', 'resize', 'hashchange', 'popstate', 'pageshow', 'loadeddata', 'seeked'] as const;
+    for (const event of events) window.addEventListener(event, input, { passive: true, capture: true });
+    for (const event of updates) window.addEventListener(event, refresh, true);
     return () => {
-      cancelAnimationFrame(request);
-      for (const event of interactionEvents) window.removeEventListener(event, interact, true);
-      window.removeEventListener('pointermove', pointerMove, true);
-      window.removeEventListener('scroll', pointerMove, true);
+      wake.current = null;
+      loop.stop();
+      for (const event of events) window.removeEventListener(event, input, true);
+      for (const event of updates) window.removeEventListener(event, refresh, true);
     };
-  }, [active, get, nativeFrames, phone, settled]);
+  }, [active, get, phone, settled]);
+  // Imperative prop effects (lighting, camera commands, reader state) may
+  // change no JSX attributes, so wake on their parent commit as well.
+  useLayoutEffect(() => { wake.current?.(settled ? .8 : .1); });
   return null;
 }

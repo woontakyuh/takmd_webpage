@@ -37,7 +37,7 @@ export function OfficeRenderer({ lighting, environmentIntensity }: Pick<StudioSc
   useLayoutEffect(() => { gl.shadowMap.needsUpdate = true; }, [gl, lighting]);
 
   // Run after controls and all object animation callbacks, then render once.
-  useFrame(({ scene, camera, size }) => {
+  useFrame(({ scene, camera, size, invalidate }) => {
     frame.current += 1;
     const currentFrame = frame.current;
     let count = 0;
@@ -45,6 +45,7 @@ export function OfficeRenderer({ lighting, environmentIntensity }: Pick<StudioSc
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     glass.beginFrame();
     scene.traverseVisible(object => {
+      if (object.userData.animating === true) invalidate();
       if (!(object instanceof Mesh)) return;
       const materials = Array.isArray(object.material) ? object.material : [object.material];
       materials.forEach(prepareAreaLightMaterial);

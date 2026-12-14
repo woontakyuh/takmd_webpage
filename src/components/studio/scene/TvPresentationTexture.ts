@@ -120,6 +120,7 @@ function drawLectureTree(context: CanvasRenderingContext2D, talk: Presentation |
 }
 
 export function useTvPresentationTexture({ compact, cover, talk, presentations, treeScrollOffset = 0 }: Props) {
+  const invalidate = useThree(state => state.invalidate);
   const anisotropy = useThree(state => Math.min(4, state.gl.capabilities.getMaxAnisotropy()));
   // A phone opens the archive over the slide, so the unopened screen must not show a column the reader will drop.
   // The same compact breakpoint drives the loading poster, so the poster agrees with the live screen.
@@ -151,7 +152,7 @@ export function useTvPresentationTexture({ compact, cover, talk, presentations, 
       void document.fonts.ready.then(() => {
         if (cancelled) return;
         drawLectureTree(context, talk, presentations, treeScrollOffset);
-        texture.needsUpdate = true;
+        texture.needsUpdate = true; invalidate();
       });
     }
     context.fillStyle = page ? TV_PHOTO_BOARD.paper : photos ? '#17241F' : '#F6F3EA';
@@ -161,7 +162,7 @@ export function useTvPresentationTexture({ compact, cover, talk, presentations, 
     const images: HTMLImageElement[] = [];
     const load = (src: string, draw: (image: HTMLImageElement) => void) => {
       const image = new Image(); images.push(image);
-      image.onload = () => { if (cancelled) return; draw(image); texture.needsUpdate = true; };
+      image.onload = () => { if (cancelled) return; draw(image); texture.needsUpdate = true; invalidate(); };
       image.src = src;
     };
     if (page) {
@@ -195,7 +196,7 @@ export function useTvPresentationTexture({ compact, cover, talk, presentations, 
       void document.fonts.ready.then(() => {
         if (cancelled) return;
         drawTvEventRecord(context, record, compact, treeWidth);
-        texture.needsUpdate = true;
+        texture.needsUpdate = true; invalidate();
       });
       setWallTvContentEdges(TV_DARK_EDGES);
     }
@@ -211,12 +212,12 @@ export function useTvPresentationTexture({ compact, cover, talk, presentations, 
     context.fillText(count ? `${current + 1} / ${count}` : 'Record', 1510, 836);
     context.font = '14px "Manrope Variable", "Avenir Next", sans-serif';
     context.fillText(count ? (page ? `${media?.slides.length} photos` : photos ? 'Photos' : 'Slides') : 'Event', 1510, 861);
-    texture.needsUpdate = true;
+    texture.needsUpdate = true; invalidate();
     return () => {
       cancelled = true;
       images.forEach(image => { image.onload = null; });
     };
-  }, [texture, cover, talk, presentations, treeScrollOffset, treeWidth, compact]);
+  }, [texture, cover, talk, presentations, treeScrollOffset, treeWidth, compact, invalidate]);
   useEffect(() => () => texture.dispose(), [texture]);
   return texture;
 }
