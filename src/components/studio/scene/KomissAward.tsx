@@ -1,4 +1,4 @@
-import { useTexture } from '@react-three/drei';
+import { useCollectionTextures } from './officeTextures';
 import { useEffect, useMemo } from 'react';
 import { ExtrudeGeometry, Shape, SRGBColorSpace } from 'three';
 import type { Texture } from 'three';
@@ -71,7 +71,7 @@ export const KOMISS_AWARD_TEXTURES = [
 ];
 
 export function KomissAward() {
-  const [inkSource, logoSource] = useTexture(KOMISS_AWARD_TEXTURES);
+  const [inkSource, logoSource] = useCollectionTextures(KOMISS_AWARD_TEXTURES, 'awards');
   const textures = useMemo(() => [inkSource, logoSource].map(source => {
     const texture = source.clone();
     texture.colorSpace = SRGBColorSpace;

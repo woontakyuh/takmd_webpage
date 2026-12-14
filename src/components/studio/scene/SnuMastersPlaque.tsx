@@ -1,4 +1,4 @@
-import { useTexture } from '@react-three/drei';
+import { useCollectionTextures } from './officeTextures';
 import { useEffect, useMemo } from 'react';
 import { BackSide, ExtrudeGeometry, Path, Shape, NoColorSpace, SRGBColorSpace } from 'three';
 import type { Texture } from 'three';
@@ -23,7 +23,7 @@ function routedBack() {
 export const SNU_PLAQUE_TEXTURES = ['/models/personal-awards/additions/snu-masters-metal-surface.webp?v=20260913', '/models/personal-awards/additions/snu-masters-metal-ink.png?v=20260913'];
 
 export function SnuMastersPlaque({ wood }: { wood: Texture }) {
-  const [source, inkSource] = useTexture(SNU_PLAQUE_TEXTURES);
+  const [source, inkSource] = useCollectionTextures(SNU_PLAQUE_TEXTURES, 'honors');
   const texture = useMemo(() => {
     const copy = source.clone(); copy.colorSpace = SRGBColorSpace; copy.anisotropy = 8; copy.needsUpdate = true; return copy;
   }, [source]);

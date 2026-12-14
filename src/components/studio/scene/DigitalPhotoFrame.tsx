@@ -1,4 +1,4 @@
-import { useTexture } from '@react-three/drei';
+import { useOfficeTextures } from './officeTextures';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { MathUtils, SRGBColorSpace, Vector3 } from 'three';
@@ -19,7 +19,7 @@ type DigitalPhotoFrameProps = {
 };
 
 function Photograph({ src, hovered, active, reducedMotion, width, height, screenTexture, screenInset }: Required<DigitalPhotoFrameProps>) {
-  const source = useTexture(src);
+  const source = useOfficeTextures([src], active)[0];
   const material = useRef<MeshStandardMaterial>(null);
   const texture = useMemo(() => {
     const copy = source.clone();

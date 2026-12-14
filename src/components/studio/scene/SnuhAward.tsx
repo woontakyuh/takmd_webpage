@@ -1,4 +1,4 @@
-import { useTexture } from '@react-three/drei';
+import { useCollectionTextures } from './officeTextures';
 import { useEffect, useMemo } from 'react';
 import { DoubleSide, ExtrudeGeometry, Shape, SRGBColorSpace } from 'three';
 
@@ -91,7 +91,7 @@ export const SNUH_AWARD_TEXTURES = [
 ];
 
 export function SnuhAward() {
-  const [whiteSource, goldSource] = useTexture(SNUH_AWARD_TEXTURES);
+  const [whiteSource, goldSource] = useCollectionTextures(SNUH_AWARD_TEXTURES, 'awards');
   const textures = useMemo(() => [whiteSource, goldSource].map(source => {
     const texture = source.clone();
     texture.colorSpace = SRGBColorSpace;

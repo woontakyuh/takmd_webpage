@@ -1,4 +1,4 @@
-import { useTexture } from '@react-three/drei';
+import { useCollectionTextures } from './officeTextures';
 import { useEffect, useMemo } from 'react';
 import { RepeatWrapping, SRGBColorSpace, Vector2 } from 'three';
 import type { Texture } from 'three';
@@ -27,7 +27,7 @@ const ITEMS = [
 export const CGBIO_CERTIFICATE_TEXTURES = [`${ROOT}group-photo.webp`, `${ROOT}certificate.webp`, `${ROOT}cover.webp`, '/textures/isidoro/leather-normal.webp'];
 
 export function CgbioCertificate() {
-  const sources = useTexture(CGBIO_CERTIFICATE_TEXTURES);
+  const sources = useCollectionTextures(CGBIO_CERTIFICATE_TEXTURES, 'workshop-certificates');
   const [photo, certificate, back, grain] = useMemo(() => sources.map((source, index) => {
     const texture = source.clone();
     if (index < 3) texture.colorSpace = SRGBColorSpace;

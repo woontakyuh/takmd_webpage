@@ -101,7 +101,7 @@ function ShelfBook({ book, shelfX, extractedBook, selected, selectedBook, pageIn
     <Interactive id="books" selected={selected} onSelect={selectBook}
       onActivate={active ? undefined : selectBook} position={[0, 0, 0]} reducedMotion={reducedMotion}
       onHoverChange={setHovered} name={`Read ${book.title}`}>
-      <PhysicalBook book={book} showDetails={detailsRequested} page={page}
+      <PhysicalBook book={book} spineDetail={selected === 'bookshelf' || selected === 'books'} showDetails={detailsRequested} page={page}
         openAmount={opening} reducedMotion={reducedMotion} active={active} onPageStep={onBookStep} />
     </Interactive>
   </group>;

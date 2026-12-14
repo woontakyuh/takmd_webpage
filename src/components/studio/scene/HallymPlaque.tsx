@@ -1,4 +1,4 @@
-import { useTexture } from '@react-three/drei';
+import { useCollectionTextures } from './officeTextures';
 import { useEffect, useMemo } from 'react';
 import { BackSide, ExtrudeGeometry, LatheGeometry, Path, Quaternion, RepeatWrapping, Shape, ShapeGeometry, SRGBColorSpace, Vector2, Vector3 } from 'three';
 import type { Texture } from 'three';
@@ -53,7 +53,7 @@ export const HALLYM_PLAQUE_TEXTURES = [
 ];
 
 export function HallymPlaque() {
-  const [inkSource, portraitSource, leftSource, rightSource, backSource] = useTexture(HALLYM_PLAQUE_TEXTURES);
+  const [inkSource, portraitSource, leftSource, rightSource, backSource] = useCollectionTextures(HALLYM_PLAQUE_TEXTURES, 'awards');
   const textures = useMemo(() => {
     const ink = inkSource.clone(), portrait = portraitSource.clone();
     const left = leftSource.clone(), right = rightSource.clone(), back = backSource.clone();

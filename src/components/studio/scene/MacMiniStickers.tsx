@@ -1,6 +1,6 @@
-import { useTexture } from '@react-three/drei';
+import { useOfficeTextures } from './officeTextures';
 import { useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { SRGBColorSpace } from 'three';
 import codexPetUrl from '../../../assets/studio/codex-pet.png?url';
 import { scheduleSceneSingleAction } from './sceneGesture';
@@ -9,13 +9,14 @@ export const STICKERS_TEXTURES = ['/studio/stickers/claude-heart.png', codexPetU
 
 export function MacMiniStickers({ onClaudeSticker }: { readonly onClaudeSticker: () => void }) {
   const { gl } = useThree();
+  const [hovered, setHovered] = useState(false);
   const pointerStart = useRef<{ readonly x: number; readonly y: number } | null>(null);
   useEffect(() => {
     const rejectMultitouch = (event: PointerEvent) => { if (!event.isPrimary) pointerStart.current = null; };
     gl.domElement.addEventListener('pointerdown', rejectMultitouch);
     return () => gl.domElement.removeEventListener('pointerdown', rejectMultitouch);
   }, [gl]);
-  const [claudeSource, codexSource] = useTexture(STICKERS_TEXTURES);
+  const [claudeSource, codexSource] = useOfficeTextures(STICKERS_TEXTURES, hovered);
   const textures = useMemo(() => [claudeSource, codexSource].map(source => {
     const texture = source.clone();
     texture.colorSpace = SRGBColorSpace;
@@ -25,7 +26,7 @@ export function MacMiniStickers({ onClaudeSticker }: { readonly onClaudeSticker:
   }), [claudeSource, codexSource]);
   useEffect(() => () => textures.forEach(texture => texture.dispose()), [textures]);
 
-  return <group name="Mac mini character stickers">
+  return <group name="Mac mini character stickers" onPointerOver={() => setHovered(true)} onPointerOut={() => setHovered(false)}>
     <mesh name="Claude heart sticker" position={[-0.032, 0.0502, 0.038]} rotation={[-Math.PI / 2, 0, -0.07]}
       onPointerDown={event => {
         event.stopPropagation();

@@ -1,4 +1,5 @@
-import { Html, useTexture } from '@react-three/drei';
+import { useOfficeTextures } from './officeTextures';
+import { Html } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useRef } from 'react';
 import { SRGBColorSpace } from 'three';
@@ -16,14 +17,14 @@ const PRINT = .345;
 const RIM = .018;
 
 export function PersonalArtworkFrame() {
-  const art = useTexture('/models/personal-art/painting-2018.webp');
-  art.colorSpace = SRGBColorSpace;
   const group = useRef<Group>(null);
   const viewportWidth = useThree(state => state.size.width);
   const viewportHeight = useThree(state => state.size.height);
   const { editing } = useArrangement();
   const { inspection, setInspection } = useSceneInspection();
   const active = inspection?.id === 'personal-artwork';
+  const art = useOfficeTextures(['/models/personal-art/painting-2018.webp'], active)[0];
+  art.colorSpace = SRGBColorSpace;
   const approach = useCallback(() => {
     if (!group.current) return;
     const pose = archivePose(group.current, { width: viewportWidth, height: viewportHeight }, WIDTH, WIDTH, true);

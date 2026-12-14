@@ -1,4 +1,5 @@
-import { Html, useTexture } from '@react-three/drei';
+import { useOfficeTextures } from './officeTextures';
+import { Html } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useRef } from 'react';
 import { SRGBColorSpace } from 'three';
@@ -23,14 +24,14 @@ export const TEXTURED_ARTWORK_TEXTURES = [
 ];
 
 export function TexturedArtwork() {
-  const [art, relief] = useTexture(TEXTURED_ARTWORK_TEXTURES);
-  art.colorSpace = SRGBColorSpace;
   const group = useRef<Group>(null);
   const viewportWidth = useThree(state => state.size.width);
   const viewportHeight = useThree(state => state.size.height);
   const { editing } = useArrangement();
   const { inspection, setInspection } = useSceneInspection();
   const active = inspection?.id === 'szq-textured-artwork';
+  const [art, relief] = useOfficeTextures(TEXTURED_ARTWORK_TEXTURES, active);
+  art.colorSpace = SRGBColorSpace;
   const approach = useCallback(() => {
     if (!group.current) return;
     const pose = archivePose(group.current, { width: viewportWidth, height: viewportHeight }, WIDTH, HEIGHT, true);

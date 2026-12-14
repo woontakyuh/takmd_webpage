@@ -1,4 +1,4 @@
-import { useTexture } from '@react-three/drei';
+import { useOfficeTextures } from './officeTextures';
 import { useEffect, useMemo } from 'react';
 import { ExtrudeGeometry, LatheGeometry, Path, Quaternion, RepeatWrapping, Shape, ShapeGeometry, SRGBColorSpace, Vector2, Vector3 } from 'three';
 import type { Texture } from 'three';
@@ -77,7 +77,7 @@ export const GOLD_AWARD_TEXTURES = [
 
 export function GoldAward({ channelUrl, focused, reducedMotion, onSelect, position = [0, 0, 0], rotation = 0 }: GoldAwardProps) {
   const { material, bodyMaterial, edgeMaterial, handlers, hovered } = useAwardInteraction({ channelUrl, focused, reducedMotion, onSelect });
-  const [inkSource, logoSource, grainSource] = useTexture(GOLD_AWARD_TEXTURES);
+  const [inkSource, logoSource, grainSource] = useOfficeTextures(GOLD_AWARD_TEXTURES, focused);
   const textures = useMemo(() => {
     const ink = inkSource.clone(), logo = logoSource.clone(), grain = grainSource.clone();
     for (const texture of [ink, logo]) {

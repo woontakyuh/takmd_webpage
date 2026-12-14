@@ -1,4 +1,4 @@
-import { useTexture } from '@react-three/drei';
+import { useCollectionTextures } from './officeTextures';
 import { useEffect, useMemo } from 'react';
 import { SRGBColorSpace } from 'three';
 import type { Texture } from 'three';
@@ -23,7 +23,7 @@ export const HONOR_TEXTURES = PRINTS.map(frame => frame.texture);
 
 export function AcademicHonors({ wood, onAwardPhoto, selected, reducedMotion }: Props) {
   const { setAwardSubject } = useSceneInspection();
-  const sources = useTexture(HONOR_TEXTURES);
+  const sources = useCollectionTextures(HONOR_TEXTURES, 'honors', 'certificates', 'credentials');
   const textures = useMemo(() => sources.map(source => {
     const texture = source.clone();
     texture.colorSpace = SRGBColorSpace;

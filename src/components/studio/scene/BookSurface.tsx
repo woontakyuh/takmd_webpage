@@ -1,4 +1,4 @@
-import { useTexture } from '@react-three/drei';
+import { useOfficeTextures } from './officeTextures';
 import { useEffect, useMemo, useRef } from 'react';
 import type { RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -21,8 +21,9 @@ export function bookUvAt(quad: BookQuad, u: number, v: number): readonly [number
     ((b[1] - a[1] + g * b[1]) * u + (d[1] - a[1] + h * d[1]) * v + a[1]) / scale];
 }
 
-export function BookSurfaceMesh({ surface, width, height, position, rotation = [0, 0, 0], name, bend, spineAtRight = false }: {
+export function BookSurfaceMesh({ surface, width, height, position, detail = false, rotation = [0, 0, 0], name, bend, spineAtRight = false }: {
   readonly surface: BookSurface;
+  readonly detail?: boolean;
   readonly width: number;
   readonly height: number;
   readonly position: readonly [number, number, number];
@@ -32,11 +33,9 @@ export function BookSurfaceMesh({ surface, width, height, position, rotation = [
   readonly spineAtRight?: boolean;
 }) {
   const lastBend = useRef(-1);
-  const texture = useTexture(surface.src, loaded => {
-    if (Array.isArray(loaded)) return;
-    loaded.colorSpace = SRGBColorSpace;
-    loaded.anisotropy = 8;
-  });
+  const [texture] = useOfficeTextures([surface.src], detail);
+  texture.colorSpace = SRGBColorSpace;
+  texture.anisotropy = 8;
   const geometry = useMemo(() => {
     const result = new PlaneGeometry(width, height, 36, 12);
     const uv = result.getAttribute('uv');
