@@ -66,8 +66,13 @@ export function ResearchBook({ publications, publicationsUpdatedAt, collection, 
   const size = useThree(state => state.size);
   const linen = usePrintedTexture('linen');
   const coverPrint = usePrintedTexture('folio');
-  const documentTexture = useDocumentTexture({ image: collection.paperMedia?.pageImage ?? null, title: collection.publication?.title ?? '', eyebrow: collection.publication?.journal ?? '', detail: 'Published first page' });
   const active = selected === 'research';
+  const documentTexture = useDocumentTexture({
+    image: active ? collection.paperMedia?.pageImage ?? null : null,
+    title: collection.publication?.title ?? '',
+    eyebrow: collection.publication?.journal ?? '',
+    detail: 'Published first page',
+  });
   const matching = useMemo(() => filterResearch(publications, filters), [publications, filters]);
   const index = matching.findIndex(paper => paper.id === collection.publication?.id);
   const groups = [...new Set(matching.map(paper => paper.year))];
