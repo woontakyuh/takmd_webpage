@@ -138,3 +138,7 @@ button.tv-screen-title[aria-expanded='true'] { background: var(--studio-night-su
 .tv-lecture-day { font-size:14px; line-height:18px; }
 .tv-screen-reader[data-small='true'] .tv-lecture-month { font-size:calc(10px * var(--tv-control-scale)); line-height:1.2; }
 .tv-screen-reader[data-small='true'] .tv-lecture-day { font-size:calc(13px * var(--tv-control-scale)); line-height:1.3; }
+
+/* Let the canvas receive gestures through the passive parts of the slide. */
+.tv-screen-portal, .tv-screen-portal > div, .tv-screen-reader { pointer-events: none !important; }
+.tv-screen-reader[data-active='true'] :is(button, a, .tv-lecture-tree, .tv-screen-details, .tv-screen-thumbnails) { pointer-events: auto; }

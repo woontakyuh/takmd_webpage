@@ -1,3 +1,4 @@
+import { constrainOrbit, orbitLimits } from './orbitBounds';
 import { ACADEMIC_OFFICE } from './roomEdition';
 import { useArrangement, moveFocus } from '../arrangement';
 import { OrbitControls } from '@react-three/drei';
@@ -19,7 +20,7 @@ import { folioReadingPose, folioReadingView } from './folioFocus';
 import { DESKTOP_ENTRY, MOBILE_ENTRY } from '../officeEntry';
 
 type CameraRigProps = Pick<StudioSceneProps,
-  'guidedSection' | 'tvTeachingPath' | 'selected' | 'compact' | 'reducedMotion' | 'viewCommand' | 'onReady' | 'bookshelfVisit' | 'entry' | 'onEntryComplete' | 'readingObject'> & { readonly reading: boolean };
+  'tvTeachingPath' | 'selected' | 'compact' | 'reducedMotion' | 'viewCommand' | 'onReady' | 'bookshelfVisit' | 'entry' | 'onEntryComplete' | 'readingObject'> & { readonly reading: boolean };
 
 type SavedPose = {
   readonly position: Vector3;
@@ -35,9 +36,6 @@ type Transition = {
 
 const CAMERA_TOLERANCE = 0.002;
 const KEY_ZOOM_SCALE = 1 / 1.12;
-const FREE_ORBIT_LIMITS = { minDistance: 0.10, maxDistance: 15, minPolarAngle: 0.3, maxPolarAngle: Math.PI / 2 } as const;
-const FOCUSED_ORBIT_LIMITS = { minDistance: 0.08, maxDistance: 5.5, minPolarAngle: 0.35, maxPolarAngle: 1.52 } as const;
-
 // Sheet reading on a phone: the object fills this share of the width, and the picture is shifted up by this share
 // of the height so the object sits in the space above the sheet.
 const SHEET_OBJECT_SHARE = 0.55;
@@ -63,19 +61,6 @@ function clearOrbitMomentum(camera: Camera, orbit: OrbitControlsImpl): void {
   orbit.enableDamping = damping;
 }
 
-function applyOrbitLimits(orbit: OrbitControlsImpl, focused: boolean, surfing = false, compact = false): void {
-  const limits = focused ? FOCUSED_ORBIT_LIMITS : FREE_ORBIT_LIMITS;
-  const overview = (compact ? MOBILE_TOUR : TOUR)[0];
-  const overviewDistance = new Vector3(...overview.position).distanceTo(new Vector3(...overview.target));
-  orbit.minDistance = limits.minDistance;
-  orbit.maxDistance = !focused ? Math.max(limits.maxDistance, overviewDistance)
-    : surfing ? FREE_ORBIT_LIMITS.maxDistance : limits.maxDistance;
-  orbit.minPolarAngle = limits.minPolarAngle;
-  orbit.maxPolarAngle = limits.maxPolarAngle;
-  orbit.minAzimuthAngle = -Infinity;
-  orbit.maxAzimuthAngle = Infinity;
-}
-
 function isSceneControl(object: Object3D): boolean {
   let current: Object3D | null = object;
   while (current) {
@@ -97,12 +82,11 @@ function isVisibleSurface(object: Object3D): boolean {
     && (isSceneControl(object) || !material.transparent || material.opacity > 0.1));
 }
 
-export function CameraRig({ guidedSection, tvTeachingPath, selected, compact, reducedMotion, viewCommand, onReady, bookshelfVisit, reading, entry, onEntryComplete, readingObject = null }: CameraRigProps) {
+export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, viewCommand, onReady, bookshelfVisit, reading, entry, onEntryComplete, readingObject = null }: CameraRigProps) {
   const { editing, layout } = useArrangement();
   const { inspection, setInspection } = useSceneInspection();
   const screenFocused = selected === 'education' || selected === 'ai';
-  const screenReading = screenFocused && reading && !tvTeachingPath;
-  const cameraLocked = screenReading || (ACADEMIC_OFFICE && (guidedSection != null || selected !== null));
+  const cameraLocked = editing || (reading && (selected === 'ai' || selected === 'research')) || Boolean(readingObject);
   const { camera, size, gl, raycaster, scene } = useThree();
   const controls = useRef<OrbitControlsImpl>(null);
   const transition = useRef<Transition | null>(null);
@@ -141,60 +125,68 @@ export function CameraRig({ guidedSection, tvTeachingPath, selected, compact, re
   const previousTeaching = useRef(Boolean(tvTeachingPath));
   const userMoved = useRef(false);
   const ready = useRef(false);
-  const readyFrames = useRef(0);
-  const targetFov = useRef(42);
+  const desiredFov = ((selected === 'education' && tvTeachingPath) || (ACADEMIC_OFFICE && !selected && viewCommand.view === 2)) ? teachingWallFov(size.width, size.height)
+      : selected === 'ai' ? monitorReadingFov(size.width, size.height)
+      : selected === 'research' && reading ? folioReadingView(size.width, size.height).fov
+      : selected === 'award-photo' ? awardPairReadingFov(size.width, size.height)
+      : !selected && !compact && viewCommand?.view === 1
+        ? Math.max(42, 2 * Math.atan(5.6 * size.height / (8 * size.width)) * 180 / Math.PI)
+        : focusFov(selected, compact, size.width, size.height);
+  const targetFov = useRef(desiredFov);
   const initialPose = useRef(entry === 'seated' || entry === 'capture'
     ? compact ? MOBILE_ENTRY : DESKTOP_ENTRY : (compact ? MOBILE_TOUR : TOUR)[viewCommand.view]);
   const scratch = useMemo(() => ({ pointer: new Vector2(), position: new Vector3(), target: new Vector3() }), []);
 
-  const surfaceAt = useCallback((clientX: number, clientY: number) => {
+  const aimAt = useCallback((clientX: number, clientY: number) => {
     const bounds = gl.domElement.getBoundingClientRect();
     scratch.pointer.set(
       ((clientX - bounds.left) / bounds.width) * 2 - 1,
       -((clientY - bounds.top) / bounds.height) * 2 + 1,
     );
     raycaster.setFromCamera(scratch.pointer, camera);
+  }, [camera, gl, raycaster, scratch]);
+
+  const surfaceAt = useCallback((x: number, y: number) => {
+    aimAt(x, y);
     return raycaster.intersectObjects(scene.children, true).find(hit => isVisibleSurface(hit.object));
-  }, [camera, gl, raycaster, scene, scratch]);
+  }, [aimAt, raycaster, scene]);
+
+  const interrupt = useCallback(() => {
+    if (!controls.current?.enabled) return;
+    if (transition.current?.kind === 'return') savedFreePose.current = null;
+    transition.current = null;
+    userMoved.current = true;
+    if (entry === 'seated' || entry === 'revealing') onEntryComplete();
+  }, [entry, onEntryComplete]);
 
   const zoomAt = useCallback((clientX: number, clientY: number, scale: number) => {
     const orbit = controls.current;
-    if (transition.current?.kind === 'intro') transition.current = null;
-    if (entry === 'seated' || entry === 'revealing') onEntryComplete();
-    if (editing || !orbit?.enabled || transition.current) return;
+    if (!orbit?.enabled) return;
+    interrupt();
     clearOrbitMomentum(camera, orbit);
-    const hit = surfaceAt(clientX, clientY);
+    aimAt(clientX, clientY);
     const forward = camera.getWorldDirection(scratch.position);
     const alignment = Math.max(0.1, raycaster.ray.direction.dot(forward));
-    const currentDepth = camera.position.distanceTo(orbit.target);
-    // Rebase the orbit plane onto real geometry, keeping the viewing direction unchanged.
-    const depth = scale < 1 && hit
-      ? MathUtils.clamp(hit.distance * alignment, orbit.minDistance, orbit.maxDistance)
-      : currentDepth;
+    // Keep the pointer anchored on the orbit plane without raycasting every mesh per wheel tick.
+    const depth = camera.position.distanceTo(orbit.target);
     const nextDepth = MathUtils.clamp(depth * scale, orbit.minDistance, orbit.maxDistance);
     camera.position.addScaledVector(raycaster.ray.direction, (depth - nextDepth) / alignment);
     orbit.target.copy(camera.position).addScaledVector(forward, nextDepth);
     orbit.update();
     userMoved.current = true;
-  }, [camera, raycaster, scratch, surfaceAt, editing, entry, onEntryComplete]);
+  }, [camera, raycaster, scratch, aimAt, interrupt]);
 
   const finishTransition = useCallback((value: Transition, orbit: OrbitControlsImpl) => {
     camera.position.copy(value.position);
     orbit.target.copy(value.target);
     if (camera instanceof PerspectiveCamera) { camera.fov = targetFov.current; camera.updateProjectionMatrix(); }
-    if (value.kind === 'focus') applyOrbitLimits(orbit, true, selected === 'surfing', compact);
-    if (screenFocused) orbit.maxPolarAngle = Math.PI;
-    if (value.kind === 'return' || value.kind === 'guide' || value.kind === 'intro') applyOrbitLimits(orbit, false, false, compact);
-    if (value.kind === 'inspect' || value.kind === 'restore-inspection' || value.kind === 'object' || value.kind === 'restore-object') applyOrbitLimits(orbit, selected !== null, selected === 'surfing', compact);
-    if (selected === 'research') orbit.minPolarAngle = ACADEMIC_OFFICE ? 0.000001 : 0.25;
     orbit.update();
     transition.current = null;
     if (value.kind === 'intro') onEntryComplete();
     if (value.kind === 'return') savedFreePose.current = null;
     if (value.kind === 'restore-inspection') inspectionReturnPose.current = null;
     if (value.kind === 'restore-object') objectReturnPose.current = null;
-    orbit.enabled = !cameraLocked && !editing;
-  }, [camera, compact, selected, screenFocused, cameraLocked, editing, onEntryComplete]);
+  }, [camera, onEntryComplete]);
 
   useLayoutEffect(() => {
     const orbit = controls.current;
@@ -202,17 +194,16 @@ export function CameraRig({ guidedSection, tvTeachingPath, selected, compact, re
     camera.position.set(...initialPose.current.position);
     orbit.target.set(...initialPose.current.target);
     if (camera instanceof PerspectiveCamera) {
-      camera.fov = focusFov(null, compact, size.width, size.height);
-      targetFov.current = camera.fov;
+      camera.fov = targetFov.current;
       camera.updateProjectionMatrix();
     }
-    applyOrbitLimits(orbit, false, false, compact);
     orbit.update();
   }, [camera]);
 
   useEffect(() => {
     const canvas = gl.domElement;
     const handleWheel = (event: WheelEvent) => {
+      if (!controls.current?.enabled) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16
@@ -220,24 +211,11 @@ export function CameraRig({ guidedSection, tvTeachingPath, selected, compact, re
       const pixels = MathUtils.clamp(event.deltaY * unit * (event.ctrlKey ? 8 : 1), -160, 160);
       if (pixels !== 0) zoomAt(event.clientX, event.clientY, Math.exp(pixels * 0.002));
     };
-    const handleTouchStart = (event: TouchEvent) => {
-      const orbit = controls.current;
-      if (event.touches.length !== 2 || !orbit?.enabled || transition.current) return;
-      const [first, second] = event.touches;
-      const hit = surfaceAt((first.clientX + second.clientX) / 2, (first.clientY + second.clientY) / 2);
-      if (!hit) return;
-      const forward = camera.getWorldDirection(scratch.position);
-      const depth = MathUtils.clamp(hit.distance * raycaster.ray.direction.dot(forward), orbit.minDistance, orbit.maxDistance);
-      orbit.target.copy(camera.position).addScaledVector(forward, depth);
-      orbit.update();
-    };
     canvas.addEventListener('wheel', handleWheel, { capture: true, passive: false });
-    canvas.addEventListener('touchstart', handleTouchStart, { capture: true, passive: true });
     return () => {
       canvas.removeEventListener('wheel', handleWheel, true);
-      canvas.removeEventListener('touchstart', handleTouchStart, true);
     };
-  }, [camera, gl, raycaster, scratch, surfaceAt, zoomAt]);
+  }, [gl, zoomAt]);
 
   useEffect(() => {
     const orbit = controls.current;
@@ -246,11 +224,10 @@ export function CameraRig({ guidedSection, tvTeachingPath, selected, compact, re
     let lastTap: { time: number; x: number; y: number } | null = null;
     let touchZoomTime = 0;
     const inspectAt = (x: number, y: number) => {
-      if (editing || cameraLocked) return;
+      if (cameraLocked) return;
       cancelSceneSingleAction(gl.domElement);
       const hit = surfaceAt(x, y);
       const point = hit?.point ?? raycaster.ray.at(camera.position.distanceTo(orbit.target), new Vector3());
-      orbit.enabled = false;
       clearOrbitMomentum(camera, orbit);
       if (!inspectionReturnPose.current) inspectionReturnPose.current = { position: camera.position.clone(), target: orbit.target.clone() };
       window.dispatchEvent(new CustomEvent('office:zoomed', { detail: true }));
@@ -261,7 +238,6 @@ export function CameraRig({ guidedSection, tvTeachingPath, selected, compact, re
     const restoreZoom = () => {
       const saved = inspectionReturnPose.current;
       if (!saved) return;
-      orbit.enabled = false;
       transition.current = { kind: 'restore-inspection', position: saved.position.clone(), target: saved.target.clone() };
       window.dispatchEvent(new CustomEvent('office:zoomed', { detail: false }));
     };
@@ -313,7 +289,7 @@ export function CameraRig({ guidedSection, tvTeachingPath, selected, compact, re
       canvas.removeEventListener('pointerup', touchUp);
       canvas.removeEventListener('pointercancel', cancelTouch, true);
     };
-  }, [camera, gl, raycaster, surfaceAt, editing, cameraLocked]);
+  }, [camera, gl, raycaster, surfaceAt, cameraLocked]);
 
   useEffect(() => {
     const orbit = controls.current;
@@ -322,11 +298,9 @@ export function CameraRig({ guidedSection, tvTeachingPath, selected, compact, re
     inspectionReturnPose.current = null;
     if (inspection) {
       if (!objectReturnPose.current) objectReturnPose.current = { position: camera.position.clone(), target: orbit.target.clone() };
-      orbit.enabled = false;
       clearOrbitMomentum(camera, orbit);
       transition.current = { kind: 'object', position: new Vector3(...inspection.position), target: new Vector3(...inspection.target) };
     } else if (objectReturnPose.current) {
-      orbit.enabled = false;
       clearOrbitMomentum(camera, orbit);
       transition.current = { kind: 'restore-object', position: objectReturnPose.current.position.clone(), target: objectReturnPose.current.target.clone() };
     }
@@ -357,13 +331,10 @@ export function CameraRig({ guidedSection, tvTeachingPath, selected, compact, re
           target: orbit.target.clone(),
         };
       }
-      orbit.enabled = false;
       clearOrbitMomentum(camera, orbit);
       transition.current = toTransition('focus', focusPose());
     } else {
-      orbit.enabled = false;
       clearOrbitMomentum(camera, orbit);
-      applyOrbitLimits(orbit, false, false, compact);
       if (camera instanceof PerspectiveCamera) camera.clearViewOffset();
       camera.updateProjectionMatrix();
       const saved = savedFreePose.current;
@@ -381,10 +352,9 @@ export function CameraRig({ guidedSection, tvTeachingPath, selected, compact, re
     inspectionReturnPose.current = null;
     lastViewSequence.current = viewCommand.sequence;
     activeView.current = viewCommand.view;
+    savedFreePose.current = null;
     userMoved.current = false;
     if (selected) return;
-    applyOrbitLimits(orbit, false, false, compact);
-    orbit.enabled = false;
     clearOrbitMomentum(camera, orbit);
     transition.current = toTransition('guide', (compact ? MOBILE_TOUR : TOUR)[viewCommand.view]);
   }, [compact, selected, viewCommand]);
@@ -397,7 +367,6 @@ export function CameraRig({ guidedSection, tvTeachingPath, selected, compact, re
       if (!sheetReturnPose.current) sheetReturnPose.current = { position: camera.position.clone(), target: orbit.target.clone() };
       const pose = sheetPose();
       if (!pose) return;
-      orbit.enabled = false;
       clearOrbitMomentum(camera, orbit);
       transition.current = toTransition('focus', pose);
       return;
@@ -418,17 +387,14 @@ export function CameraRig({ guidedSection, tvTeachingPath, selected, compact, re
       const target = orbit.target.clone();
       target.x -= compact ? 0.08 : 0.12;
       transition.current = toTransition('intro', { position: position.toArray(), target: target.toArray(), zoom: 1 });
-      orbit.enabled = false;
       return;
     }
     if (selected) {
-      orbit.enabled = false;
       clearOrbitMomentum(camera, orbit);
       transition.current = toTransition('focus', focusPose());
       return;
     }
     if (entry === 'seated' || entry === 'capture') {
-      applyOrbitLimits(orbit, false, false, compact);
       const pose = compact ? MOBILE_ENTRY : DESKTOP_ENTRY;
       transition.current = null;
       camera.position.set(...pose.position);
@@ -437,27 +403,20 @@ export function CameraRig({ guidedSection, tvTeachingPath, selected, compact, re
       return;
     }
     if (entry === 'revealing') {
-      applyOrbitLimits(orbit, false, false, compact);
       transition.current = toTransition('intro', (compact ? MOBILE_TOUR : TOUR)[0]);
-      orbit.enabled = !editing;
       return;
     }
-    if (!userMoved.current && !savedFreePose.current) {
-      applyOrbitLimits(orbit, false, false, compact);
-      orbit.enabled = false;
-      transition.current = toTransition('guide', (compact ? MOBILE_TOUR : TOUR)[activeView.current]);
+    const currentPose = (compact ? MOBILE_TOUR : TOUR)[activeView.current];
+    if (!userMoved.current && !savedFreePose.current && !transition.current
+      && (camera.position.distanceTo(scratch.position.set(...currentPose.position)) > CAMERA_TOLERANCE
+        || orbit.target.distanceTo(scratch.target.set(...currentPose.target)) > CAMERA_TOLERANCE)) {
+      transition.current = toTransition('guide', currentPose);
     }
   }, [bookshelfVisit, compact, selected, size.height, size.width, entry]);
 
   useEffect(() => {
     if (!(camera instanceof PerspectiveCamera)) return;
-    targetFov.current = ((selected === 'education' && tvTeachingPath) || (ACADEMIC_OFFICE && !selected && viewCommand.view === 2)) ? teachingWallFov(size.width, size.height)
-      : selected === 'ai' ? monitorReadingFov(size.width, size.height)
-      : selected === 'research' && reading ? folioReadingView(size.width, size.height).fov
-      : selected === 'award-photo' ? awardPairReadingFov(size.width, size.height)
-      : !selected && !compact && viewCommand?.view === 1
-        ? Math.max(42, 2 * Math.atan(5.6 * size.height / (8 * size.width)) * 180 / Math.PI)
-        : focusFov(selected, compact, size.width, size.height);
+    targetFov.current = desiredFov;
     if (compact && readingObject) {
       camera.setViewOffset(size.width, size.height, 0, SHEET_SHIFT * size.height, size.width, size.height);
       camera.updateProjectionMatrix();
@@ -502,14 +461,8 @@ export function CameraRig({ guidedSection, tvTeachingPath, selected, compact, re
     const keyTarget = wrapper instanceof HTMLElement ? wrapper : gl.domElement;
     if (!orbit) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (transition.current?.kind === 'intro' && isSceneKeyboardEvent(event, keyTarget, gl.domElement)
-        && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '=', '-', '_'].includes(event.key)) {
-        transition.current = null;
-        userMoved.current = true;
-        onEntryComplete();
-      }
-      if ((selected && !tvTeachingPath) || editing || transition.current || !orbit.enabled
-        || !isSceneKeyboardEvent(event, keyTarget, gl.domElement)) return;
+      if (!orbit.enabled || !isSceneKeyboardEvent(event, keyTarget, gl.domElement)) return;
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '=', '-', '_'].includes(event.key)) interrupt();
       let handled = true;
       switch (event.key) {
         case '+':
@@ -533,20 +486,19 @@ export function CameraRig({ guidedSection, tvTeachingPath, selected, compact, re
     };
     keyTarget.addEventListener('keydown', handleKeyDown);
     return () => keyTarget.removeEventListener('keydown', handleKeyDown);
-  }, [camera, gl, zoomAt, editing, selected, onEntryComplete, tvTeachingPath]);
-
-  useEffect(() => { if (controls.current && !transition.current) controls.current.enabled = !editing && !cameraLocked; }, [editing, cameraLocked]);
+  }, [camera, gl, zoomAt, interrupt]);
 
   useFrame((_, delta) => {
     const orbit = controls.current;
     if (!orbit) return;
-    if (editing) { orbit.enabled = false; return; }
+    if (editing) return;
     if (camera instanceof PerspectiveCamera && Math.abs(camera.fov - targetFov.current) > 0.01) {
       camera.fov += (targetFov.current - camera.fov) * (reducedMotion ? 1 : 1 - Math.exp(-MOTION.camera * Math.min(delta, 0.1)));
       camera.updateProjectionMatrix();
     }
     const active = transition.current;
     if (active) {
+      constrainOrbit(active.position, active.target);
       const damping = reducedMotion ? 1 : 1 - Math.exp(-MOTION.camera * Math.min(delta, 0.1));
       camera.position.lerp(active.position, damping);
       orbit.target.lerp(active.target, damping);
@@ -558,24 +510,18 @@ export function CameraRig({ guidedSection, tvTeachingPath, selected, compact, re
         finishTransition(active, orbit);
       }
     }
+    constrainOrbit(camera.position, orbit.target);
     if (!ready.current) {
-      readyFrames.current += 1;
-      if (readyFrames.current >= 2) {
-        ready.current = true;
-        onReady();
-      }
+      ready.current = true;
+      onReady();
     }
   });
 
   return (
-    <OrbitControls ref={controls} makeDefault enablePan enableRotate zoomToCursor={!selected} enableDamping={!reducedMotion}
-      dampingFactor={0.08}
-      onStart={() => {
-        if (entry === 'seated' || entry === 'revealing') {
-          if (transition.current?.kind === 'intro') transition.current = null;
-          userMoved.current = true;
-          onEntryComplete();
-        } else if (!selected && !transition.current) userMoved.current = true;
+    <OrbitControls ref={controls} makeDefault enabled={!cameraLocked} {...orbitLimits}
+      enablePan enableRotate enableDamping={!reducedMotion} dampingFactor={0.12}
+      onStart={interrupt} onChange={() => {
+        if (controls.current) constrainOrbit(camera.position, controls.current.target);
       }} />
   );
 }
