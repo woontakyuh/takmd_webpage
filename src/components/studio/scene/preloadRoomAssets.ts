@@ -19,9 +19,8 @@ import { ACADEMIC_OFFICE } from './roomEdition';
 
 // These objects all appear before the room is ready. Start them together instead of waiting for each
 // suspended sibling to resolve; call after the phone texture URL modifier has been installed.
-export function preloadRoomAssets(phone: boolean, night: boolean): void {
+export function preloadRoomAssets(phone: boolean, _night: boolean): void {
   useGLTF.setDecoderPath('/vendor/draco/');
-  useTexture.preload('/studio/banpo-' + (night ? 'night' : 'day') + '.webp');
   useLoader.preload(ImageLoader, profileImage);
   useTexture.preload('/models/garments/chamjoeun-pocket-embroidery.webp');
   useTexture.preload('/models/personal-art/painting-2018.webp');

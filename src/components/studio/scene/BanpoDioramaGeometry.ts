@@ -1,0 +1,270 @@
+import { BufferGeometry, Float32BufferAttribute, InstancedMesh, Matrix4, ShapeUtils, Uint8BufferAttribute, Vector2 } from 'three';
+import type { Material } from 'three';
+import data from './banpo-diorama.json';
+import { JAMSU, jamsuHeight } from './BanpoJamsu';
+
+type Point = readonly number[];
+type Ring = readonly Point[];
+const facade = 1, lamp = 2, glazing = 3, water = 4;
+
+// Local coordinates follow the source database (east, north) with elevation in Y.
+class Batch {
+  constructor(private readonly local = false) {}
+  private readonly xyz: number[] = [];
+  private readonly paint: number[] = [];
+  private readonly indices: number[] = [];
+
+  face(points: Ring, color: number, kind = 0) {
+    const beyond = (sign: number) => points.every(([x, n]) => {
+      const depth = (1090 - x) * .724 + (n + 140) * .69;
+      const right = (x - 1090) * .69 + (n + 140) * .724;
+      return sign * (1.94 * right + .31 * depth) > 1.7 * depth + 1120;
+    });
+    if (!this.local && (beyond(1) || beyond(-1))) return;
+    const first = this.xyz.length / 3;
+    for (const [east, north, up] of points) {
+      this.xyz.push(east, up, north);
+      this.paint.push(color >> 16, (color >> 8) & 255, color & 255, kind);
+    }
+    if (points.length <= 4) {
+      this.indices.push(first, first + 1, first + 2);
+      if (points.length === 4) this.indices.push(first, first + 2, first + 3);
+    } else {
+      const outline = points.map(([x, y]) => new Vector2(x, y));
+      for (const [a, b, c] of ShapeUtils.triangulateShape(outline, [])) this.indices.push(first + a, first + b, first + c);
+    }
+  }
+
+  prism(ring: Ring, low: number, high: number, color: number, roof = color, kind = 0) {
+    const top = ring.map(([x, y]) => [x, y, high]);
+    this.face(top, roof, kind === lamp ? lamp : 0);
+    const winding = Math.sign(ring.reduce((area, [x, y], i) => {
+      const [u, v] = ring[(i + 1) % ring.length];
+      return area + x * v - y * u;
+    }, 0));
+    for (let i = 0; i < ring.length; i++) {
+      const j = (i + 1) % ring.length;
+      const [x, y] = ring[i], dx = ring[j][0] - x, dy = ring[j][1] - y;
+      if (!this.local && winding * (dx * (-140 - y) - dy * (1090 - x)) > 460 * Math.hypot(dx, dy)) continue;
+      this.face([[...ring[i], low], [...ring[j], low], top[j], top[i]], color, kind);
+    }
+  }
+
+  strip(a: Point, b: Point, width: number, high: number, color: number, thickness = 0, kind = 0) {
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const length = Math.hypot(dx, dy);
+    if (!length) return;
+    const shift = (p: Point, sign: number) => [p[0] + dy * sign / length, p[1] - dx * sign / length];
+    const r = width / 2;
+    const ring = [shift(a, r), shift(b, r), shift(b, -r), shift(a, -r)];
+    if (thickness) this.prism(ring, high - thickness, high, color, color, kind);
+    else this.face(ring.map(p => [...p, high]), color, kind);
+  }
+
+  geometry() {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(this.xyz, 3));
+    geometry.setAttribute('paint', new Uint8BufferAttribute(this.paint, 4));
+    geometry.setIndex(this.indices);
+    return geometry;
+  }
+}
+
+function skyline(phone: boolean) {
+  const city = new Batch();
+  const colors = [0xe1d8c8, 0xb4c6d3, 0xf3ebe2, 0xc3c8cc, 0xd8d9d3];
+  for (const [i, building] of data.buildings.entries()) {
+    const [base, height, x, y] = building;
+    if (phone && height < 16 && (y > 1700 || i % 2)) continue;
+    const ring = [];
+    for (let j = 2; j < building.length; j += 2) ring.push([building[j], building[j + 1]]);
+    const roof = base + height;
+    city.prism(ring, Math.min(8, base), roof, colors[i % colors.length], 0xf1eadc, facade);
+    if (height > 40) city.strip([x, y], ring[1], 6, roof + 5, 0xc6c3bd, 5);
+  }
+  // N Seoul Tower, same summit and deck elevation as the full landscape.
+  for (const [base, top, width] of [[236, 365, 19], [361, 384, 53], [384, 473, 7]]) {
+    city.strip([-343 - width / 2, 4550], [-343 + width / 2, 4550], width, top, 0xf7e6d7, top - base, top === 384 ? lamp : 0);
+  }
+  return city.geometry();
+}
+
+// Deterministic variation keeps each tree in the same place across lighting changes.
+function scatter(seed: number) {
+  const value = Math.sin(seed * 136.19) * 43758.5453;
+  return value - Math.floor(value);
+}
+
+function crown(batch: Batch, x: number, y: number, base: number, r: number, phone: boolean) {
+  const seed = scatter(x + y);
+  const colors = [0x528053, 0x4b805e, 0x73994c, 0x859e44, 0x367062, 0x94ab54];
+  const color = colors[Math.floor(seed * colors.length)];
+  const count = phone ? 4 : 5;
+  const edge = Array.from({ length: count }, (_, i) => {
+    const angle = i * 2 * Math.PI / count + seed * 3;
+    return [x + Math.cos(angle) * r, y + Math.sin(angle) * r, base + r * (1.2 + .36 * scatter(i + x))];
+  });
+  for (let i = 0; i < count; i++) {
+    const pair = [edge[i], edge[(i + 1) % count]];
+    batch.face([...pair, [x + r * .24, y, base + r * (1.9 + seed * .53)]], color);
+    if (pair[0][0] + pair[1][0] - 2 * x > pair[0][1] + pair[1][1] - 2 * y)
+      batch.face([...pair, [x, y, base]], 0x365e40);
+  }
+  if (!phone && y < 350) batch.face(edge.map(([e, n]) => [e - r * .56, n, base + .3]), 0x597551);
+}
+
+function banks(phone: boolean) {
+  const land = new Batch();
+  const grid = data.terrain;
+  const step = phone ? 2 : 1;
+  const vertex = (i: number, j: number) => {
+    const x = i * 100 - 3500, n = j * 100 - 200;
+    const approach = n >= 1100 && n <= 1900 && x >= -200 && x <= 500;
+    return [x, n, approach ? Math.min(16, grid[j][i]) : grid[j][i]];
+  };
+  for (let j = 0; j < grid.length - step; j += step) {
+    for (let i = 0; i < grid[j].length - step; i += step) {
+      const cell = [vertex(i, j), vertex(i + step, j), vertex(i + step, j + step), vertex(i, j + step)];
+      if (cell.some(p => p[2] < 0) || cell[0][1] < 400) continue;
+      land.face(cell, cell[0][2] > 85 ? 0x5c826e : 0x91a181);
+    }
+  }
+  for (const [side, bank] of data.banks.entries()) {
+    const limit = side ? 6900 : -2200;
+    land.face([...bank, [bank[bank.length - 1][0], limit], [bank[0][0], limit]].map(p => [...p, 6]), 0x92af73);
+    for (let i = 1; i < bank.length; i++) {
+      const a = bank[i - 1], b = bank[i];
+      land.strip(a, b, 12, 8, 0xe5d4b2, 9);
+      if (a[0] < -2700 || a[0] > 1450) continue;
+      const count = Math.floor(Math.hypot(a[0] - b[0], a[1] - b[1]) / (phone ? 17 : 10));
+      for (let n = 0; n < count; n++) {
+        const seed = i * 181 + n;
+        const t = (n + scatter(seed)) / count;
+        const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
+        const offset = side ? 1 : -1;
+        if (Math.abs(x + y * .295 - 592) < 28) continue;
+        crown(land, x, y + offset * (12 + scatter(seed + 1) * 24), 6, 4 + scatter(seed + 2) * 7, phone);
+        if (scatter(seed + 3) < .55) crown(land, x + 7, y + offset * (35 + scatter(seed + 4) * 52), 6, 6 + scatter(seed + 5) * 8, phone);
+        if (n % 3 === 0) land.strip([x, y], [x + 3, y], 3, 13, 0xffcc85, 4, lamp);
+      }
+    }
+  }
+  for (const { kind, p } of data.park) {
+    if (kind === 'island') land.prism(p, -1, 6, 0x64855a, 0xa8b663);
+    else if (kind === 'pier') land.prism(p, 2, 6, 0xbfa982, 0xf6e6c9);
+    else if (kind === 'building') land.prism(p, 6, 14, 0xc99f82, 0xebe0d3, facade);
+    else land.face(p.map(v => [...v, 6.4]), kind === 'lawn' ? 0xb1c778 : kind === 'parking' ? 0x737979 : 0xc69a73);
+  }
+  for (const road of [...data.roads, ...data.streets]) {
+    for (let i = 1; i < road.length; i++) {
+      if (road[i][1] > 700 && road[i][1] < 2200) land.strip(road[i - 1], road[i], 13, 18, 0x737b80);
+    }
+  }
+  for (const [i, [a, b]] of data.paths.entries()) {
+    land.strip(a, b, 4, 7, 0xdec9a7);
+    if (i % 6 === 0) land.strip(a, [a[0] + 2, a[1]], 2, 10, 0xffc977, 2, lamp);
+    if (i % (phone ? 5 : 2) === 0 && b[0] > 120 && Math.abs(b[0] + b[1] * .295 - 592) > 25)
+      crown(land, b[0] - 6, b[1] - 8, 6, 4 + scatter(i) * 5, phone);
+  }
+  // Low distant ridges behind the western edge of the terrain tile.
+  for (let n = -4200; n < 6500; n += 115) {
+    const ridge = (y: number) => [-3900, y, Math.min(1, (6550 - y) / 2100)
+      * (185 + 47 * Math.cos(y / 420) + 26 * Math.sin(y / 166) + scatter(y) * 35)];
+    land.face([[-3900, n, -20], ridge(n), ridge(n + 115), [-3900, n + 115, -20]], 0x62868b);
+  }
+  return land.geometry();
+}
+
+const bridgeLength = Math.hypot(445, 1510);
+const at = (s: number, side = 0) => [611 + (1510 * side - 445 * s) / bridgeLength, -65 + (1510 * s + 445 * side) / bridgeLength];
+const stations = Array.from({ length: Math.ceil((bridgeLength - 75) / 30) }, (_, i) => 45 + 30 * i);
+
+export function createBridgeLights(material: Material) {
+  const fixture = new Batch(true);
+  fixture.strip([0, 0], [0, .68], .68, 29, 0x576879, 8);
+  fixture.strip([0, -1], [0, 1], 2, 29.5, 0xffedb8, 1.7, lamp);
+  const lights = new InstancedMesh(fixture.geometry(), material, stations.length * 2);
+  const matrix = new Matrix4().makeRotationY(Math.atan2(-445, 1510));
+  let index = 0;
+  for (const station of stations) {
+    for (const side of [-13, 13]) {
+      const [east, north] = at(station, side);
+      lights.setMatrixAt(index++, matrix.setPosition(east, 0, north));
+    }
+  }
+  return lights;
+}
+
+function bridge() {
+  const deck = new Batch();
+  const length = bridgeLength;
+  deck.strip(at(0), at(length), 32, 21, 0x6b7280, 4);
+  deck.strip(at(0), at(length), 1.4, 21.3, 0xffdc94);
+  deck.strip(at(length), at(length + 465), 32, 20.5, 0x636b78, 6);
+  deck.strip(at(length), at(length + 465), 1.4, 21, 0xe5bf71);
+  for (const side of [-1, 1]) {
+    deck.strip(at(length + 125), at(length + 185, side * 260), 16, 20, 0x6a717b, 5);
+    for (let s = 0; s < length; s += 24) {
+      deck.strip(at(s, side * 8), at(s + 10, side * 8), .65, 21.5, 0xf4f3e8);
+      if (scatter(s + side) > .68) {
+        const lane = side * (scatter(s) > .5 ? 5 : 11);
+        deck.strip(at(s, lane), at(s + 7, lane), 3.6, 24, scatter(s + 4) > .5 ? 0xf8f6f0 : 0xad5349, 3);
+        deck.strip(at(s, lane), at(s + .8, lane), 3.6, 24.2, side > 0 ? 0xff6245 : 0xffedcc, 1, lamp);
+      }
+    }
+  }
+  for (let s = 0; s < JAMSU.length; s += 15) {
+    const start = JAMSU.southStation + s;
+    deck.strip(at(start), at(start + 15), JAMSU.width, jamsuHeight(s), 0xc8c7b8, JAMSU.deckThickness);
+  }
+  for (const side of [-1, 1]) {
+    deck.strip(at(0, side * 16), at(length, side * 16), 2, 22, 0xffba67, 3, lamp);
+    for (const s of stations) {
+      deck.strip(at(s - 2, side * 11), at(s + 2, side * 11), 5, 17, 0xced0c8, 18);
+    }
+  }
+  const dongjak = (t: number) => [-1019.9 + 230.5 * t, -445.3 + 929.5 * t];
+  deck.strip(dongjak(0), dongjak(1), 41, 24, 0x618baa, 7);
+  for (let i = 0; i < 14; i++) {
+    const a = dongjak(i / 13), b = dongjak((i + 1) / 13);
+    deck.strip(a, dongjak((i + .11) / 13), 27, 20, 0xb8bab8, 21);
+    if (i === 13) break;
+    const arch = (t: number, offset: number) => [...dongjak((i + t) / 13), 24 + 50 * t * (1 - t) + offset];
+    for (let j = 0; j < 6; j++) {
+      const u = j / 6, v = (j + 1) / 6;
+      deck.face([arch(u, 0), arch(v, 0), arch(v, 3), arch(u, 3)], 0x5097cc, lamp);
+    }
+    deck.strip(a, b, 3, 26, 0xffc589, 3, lamp);
+  }
+  return deck.geometry();
+}
+
+function islands() {
+  const batch = new Batch();
+  batch.strip([268, 270], [276, 210], 7, 5, 0xf4e2bf, 2);
+  batch.strip([290, 272], [350, 266], 7, 5, 0xf4e2bf, 2);
+  for (const [i, ring] of data.islands.entries()) {
+    batch.prism(ring, -1, 5, 0x516372, 0xede5d7);
+    const cx = ring.reduce((sum, p) => sum + p[0], 0) / ring.length;
+    const cy = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
+    const floor = (r: number) => ring.map(([x, y]) => [cx + (x - cx) * r, cy + (y - cy) * r]);
+    for (let j = 0; j < [3, 4, 2][i]; j++) {
+      const top = 12 + j * 7;
+      batch.prism(floor(.72 + j * .04), top - 7, top, [0x50aecb, 0xab8ccc, 0x5bc6be][i], 0xe2eced, glazing);
+      batch.prism(floor(.78 + j * .04), top, top + 1.3, 0xf2e8cc);
+    }
+  }
+  return batch.geometry();
+}
+
+export function createDiorama(phone: boolean) {
+  const river = new Batch();
+  river.face(data.banks.flat().map(p => [...p, 0]), 0x4d93aa, water);
+  return {
+    'Han water': river.geometry(),
+    'Riverbanks': banks(phone),
+    'Seoul skyline': skyline(phone),
+    'Banpo and Jamsu': bridge(),
+    'Sebitseom': islands(),
+  };
+}
