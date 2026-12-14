@@ -78,6 +78,11 @@ try {
 
   const externalRequests = [];
   const decoderResponses = new Set();
+  const modelRequests = [];
+  page.on('request', request => {
+    const { pathname } = new URL(request.url());
+    if (/\.glb$/i.test(pathname) || pathname.startsWith('/vendor/draco/')) modelRequests.push(pathname);
+  });
   page.on('response', response => {
     const url = new URL(response.url());
     if (url.origin === productionPreview.origin && url.pathname.startsWith('/vendor/draco/') && response.ok()) decoderResponses.add(url.pathname);
@@ -99,6 +104,21 @@ try {
     assert.equal(response.headers()['content-security-policy'], (await fetch(fixturePreview.origin)).headers.get('content-security-policy'));
     await page.locator('.studio[data-room-ready=true]').waitFor({ state: 'attached', timeout: 120000 });
     if (path === '/') {
+      if (academic) {
+        await page.locator('.office-poster').waitFor({ state: 'hidden', timeout: 120000 });
+        assert.deepEqual(modelRequests, [], 'The academic office must reveal without requesting GLBs or Draco');
+        const [guitar, wrapper, wasm] = await Promise.all([
+          page.waitForResponse(productionPreview.origin + '/studio/lounge/stratocaster.glb'),
+          page.waitForResponse(productionPreview.origin + '/vendor/draco/draco_wasm_wrapper.js'),
+          page.waitForResponse(productionPreview.origin + '/vendor/draco/draco_decoder.wasm'),
+          page.locator('button[aria-label="Approach Fender Stratocaster"]').press('Enter'),
+        ]);
+        assert.ok(guitar.ok(), 'Fender inspection must load the guitar from the site');
+        assert.equal((await guitar.body()).toString('ascii', 0, 4), 'glTF');
+        assert.equal(await wrapper.finished(), null);
+        assert.equal(await wasm.finished(), null);
+        console.log('PASS: academic poster reveals without GLBs or Draco, then Fender inspection loads the local guitar and decoder');
+      }
       assert.ok(decoderResponses.has('/vendor/draco/draco_wasm_wrapper.js'), 'Draco wrapper must load from the site');
       assert.ok(decoderResponses.has('/vendor/draco/draco_decoder.wasm'), 'Draco WebAssembly must load from the site');
       if (!academic) {
