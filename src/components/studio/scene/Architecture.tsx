@@ -6,7 +6,7 @@ import type { Group } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { cornerSegments, usePhone } from './Device';
 import { INTERIOR, ROOM } from './config';
-import { ACADEMIC_OFFICE } from './roomEdition';
+import { RIVER_SHELL } from './roomEdition';
 import type { Point } from './config';
 import { Block } from './Primitives';
 import { WindowBay } from './WindowBay';
@@ -25,7 +25,7 @@ const WINDOW_WALLS = [
   { size: [0.08, height - windowBay.top, windowBay.width], position: [leftX, (height + windowBay.top) / 2, windowBay.centerZ] },
 ] as const;
 const centerZ = ROOM.platform.position[2];
-const LEFT_WALLS = ACADEMIC_OFFICE ? [{ size: [0.08, height, depth] as const, position: [leftX, height / 2, centerZ] as const }] : WINDOW_WALLS;
+const LEFT_WALLS = !RIVER_SHELL ? [{ size: [0.08, height, depth] as const, position: [leftX, height / 2, centerZ] as const }] : WINDOW_WALLS;
 const SHADOW_ENCLOSURE: readonly { readonly size: readonly [number, number, number]; readonly position: readonly [number, number, number] }[] = [
   FAR_WALL, ...LEFT_WALLS,
   { size: [width + 0.1, 0.08, depth + 0.1], position: [0, height + 0.06, centerZ] },
@@ -38,10 +38,11 @@ type ArchitectureProps = {
   readonly sky: readonly [string, string];
   readonly blindLift: BlindLift;
   readonly reducedMotion: boolean;
+  readonly overview: boolean;
   readonly phone?: boolean;
 };
 
-export function Architecture({ night, sky, blindLift, reducedMotion, phone = false }: ArchitectureProps) {
+export function Architecture({ overview, night, sky, blindLift, reducedMotion, phone = false }: ArchitectureProps) {
   const plaster = useMemo(() => createMineralSurface('plaster'), []);
   useEffect(() => () => Object.values(plaster).forEach(texture => texture.dispose()), [plaster]);
   return (
@@ -62,7 +63,7 @@ export function Architecture({ night, sky, blindLift, reducedMotion, phone = fal
         {LEFT_WALLS.map((wall, index) => <PlasterWall key={index} {...wall} axis="x" surface={plaster} />)}
         <Block size={[0.22, 0.075, depth]} position={[leftX + 0.05, height - 0.035, centerZ]} color={INTERIOR.ivory} radius={0.004} />
         <Block size={[0.13, 0.05, depth]} position={[leftX + 0.03, height - 0.097, centerZ]} color={INTERIOR.plaster} radius={0.004} />
-        {!ACADEMIC_OFFICE && <WindowBay night={night} sky={sky} blindLift={blindLift} reducedMotion={reducedMotion} phone={phone} />}
+        {RIVER_SHELL && <WindowBay overview={overview} night={night} sky={sky} blindLift={blindLift} reducedMotion={reducedMotion} phone={phone} />}
       </CutawayWall>
     </group>
   );

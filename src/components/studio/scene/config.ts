@@ -1,5 +1,5 @@
 import type { ExhibitId } from '../types';
-import { ACADEMIC_OFFICE, TV_WALL_SHIFT } from './roomEdition';
+import { ACADEMIC_OFFICE, RIVER_SHELL, TV_WALL_SHIFT } from './roomEdition';
 
 export const LIGHTING = {
   finish: '#30332E', reflector: '#F4EBDD', warm: '#FFD29A',
@@ -63,20 +63,23 @@ export const PERSONAL_ROOM = {
   surfboard: { position: [-2.382, 0, -3.01], rotation: Math.PI / 2 + 0.18 },
 } as const;
 
+const deskZ = RIVER_SHELL ? -1.5 : -2.45;
+const wallOffset = 3.4 + TV_WALL_SHIFT;
+
 export const ROOM = ACADEMIC_OFFICE ? {
   ...PERSONAL_ROOM,
-  platform: { ...PERSONAL_ROOM.platform, size: [6.0, 0.08, 4.2] as const, position: [0, -0.045, -2.1] as const },
-  architecture: { ...PERSONAL_ROOM.architecture, farZ: PERSONAL_ROOM.architecture.farZ + TV_WALL_SHIFT, leftX: -2.96 },
-  desk: { ...PERSONAL_ROOM.desk, position: [-0.05, 0, -2.45] as const },
-  chair: { ...PERSONAL_ROOM.chair, position: [-0.2, 0.0185, -3.54] as const },
-  monitor: { ...PERSONAL_ROOM.monitor, position: [-0.05, 0.781, -2.15] as const },
-  folio: { ...PERSONAL_ROOM.folio, position: [0.30, 0.7805, -2.45] as const,
-    stowed: { ...PERSONAL_ROOM.folio.stowed, position: [0.46, 0.7805, -2.45] as const } },
-  wardrobe: { ...PERSONAL_ROOM.wardrobe, position: [-2.858, 0.0185, -1.95] as const },
+  platform: RIVER_SHELL ? PERSONAL_ROOM.platform : { ...PERSONAL_ROOM.platform, size: [6.0, 0.08, 4.2] as const, position: [0, -0.045, -2.1] as const },
+  architecture: RIVER_SHELL ? PERSONAL_ROOM.architecture : { ...PERSONAL_ROOM.architecture, farZ: PERSONAL_ROOM.architecture.farZ + TV_WALL_SHIFT, leftX: -2.96 },
+  desk: { ...PERSONAL_ROOM.desk, position: [-0.05, 0, deskZ] as const },
+  chair: { ...PERSONAL_ROOM.chair, position: [-0.2, 0.0185, deskZ - 1.09] as const },
+  monitor: { ...PERSONAL_ROOM.monitor, position: [-0.05, 0.781, deskZ + 0.3] as const },
+  folio: { ...PERSONAL_ROOM.folio, position: [0.30, 0.7805, deskZ] as const,
+    stowed: { ...PERSONAL_ROOM.folio.stowed, position: [0.46, 0.7805, deskZ] as const } },
+  wardrobe: RIVER_SHELL ? PERSONAL_ROOM.wardrobe : { ...PERSONAL_ROOM.wardrobe, position: [-2.858, 0.0185, -1.95] as const },
   gallery: { ...PERSONAL_ROOM.gallery, position: [0, 1.82, 3.245 + TV_WALL_SHIFT] as const },
   clock: { ...PERSONAL_ROOM.clock, position: [0, 2.70, 3.20 + TV_WALL_SHIFT] as const },
   signe: { ...PERSONAL_ROOM.signe, position: [-2.63, 0.0185, 3.18 + TV_WALL_SHIFT] as const },
-  plant: { ...PERSONAL_ROOM.plant, position: [2.2, 0.0185, -2.2] as const },
+  plant: { ...PERSONAL_ROOM.plant, position: [2.2, 0.0185, RIVER_SHELL ? 0.25 : -2.2] as const },
   spine: { ...PERSONAL_ROOM.spine, position: [-0.9, 0.82, 3.11 + TV_WALL_SHIFT] as const, height: 0.30, rotation: Math.PI },
 } : PERSONAL_ROOM;
 
@@ -109,12 +112,12 @@ export const PERSONAL_TOUR: readonly [CameraPose, CameraPose, CameraPose, Camera
 ];
 
 export const TEACHING_WALL_POSE: CameraPose = {
-  position: [0, 1.55, -2.7], target: [0, 1.55, -0.28], zoom: 1,
+  position: [0, 1.55, -2.7 + wallOffset], target: [0, 1.55, -0.28 + wallOffset], zoom: 1,
 };
 
 export const TOUR: typeof PERSONAL_TOUR = ACADEMIC_OFFICE ? [
-  { position: [6.8, 4.4, -8.8], target: [0, 1.1, -1.9], zoom: 1 },
-  { position: [0, 1.7, -4.8], target: [0, 1.65, -0.15], zoom: 1 },
+  { position: [6.1, 4.1, -5.9], target: [0, 1.2, 0], zoom: 1 },
+  { position: [1.62, 1.95, -3.95], target: [-0.53, 1.38, 1.3], zoom: 1 },
   TEACHING_WALL_POSE,
   PERSONAL_TOUR[3], PERSONAL_TOUR[4],
 ] : PERSONAL_TOUR;
@@ -147,9 +150,9 @@ export const FOCUS: typeof PERSONAL_FOCUS = ACADEMIC_OFFICE ? {
   research: shiftDeskPose(PERSONAL_FOCUS.research),
   ai: shiftDeskPose(PERSONAL_FOCUS.ai),
   projects: shiftDeskPose(PERSONAL_FOCUS.projects),
-  bookshelf: { position: [1.875, 1.0, -1.05], target: [1.875, 0.963, -0.396], zoom: 1 },
-  books: { position: [1.95, 1.158, -1.53], target: [1.95, 0.768, -1.25], zoom: 1 },
-  'award-photo': { position: [1.87, 1.5, -1.1], target: [1.87, 1.42, -0.3], zoom: 1 },
+  bookshelf: { position: [1.875, 1.0, -1.05 + wallOffset], target: [1.875, 0.963, -0.396 + wallOffset], zoom: 1 },
+  books: { position: [1.95, 1.158, -1.53 + wallOffset], target: [1.95, 0.768, -1.25 + wallOffset], zoom: 1 },
+  'award-photo': { position: [1.87, 1.5, -1.1 + wallOffset], target: [1.87, 1.42, -0.3 + wallOffset], zoom: 1 },
 } : PERSONAL_FOCUS;
 
 export const PERSONAL_MOBILE_TOUR: readonly [CameraPose, CameraPose, CameraPose, CameraPose, CameraPose] = [
@@ -163,8 +166,8 @@ export const PERSONAL_MOBILE_TOUR: readonly [CameraPose, CameraPose, CameraPose,
 ];
 
 export const MOBILE_TOUR: typeof PERSONAL_MOBILE_TOUR = ACADEMIC_OFFICE ? [
-  { position: [7.6, 5.0, -9.5], target: [0, 1.1, -1.9], zoom: 1 },
-  { position: [0, 1.8, -6.4], target: [0, 1.7, -0.15], zoom: 1 },
+  { position: [8.6, 5.2, -8.9], target: [0, 1.2, 0], zoom: 1 },
+  { position: [2.85, 2.2, -5.95], target: [-0.57, 1.28, 0.95], zoom: 1 },
   TOUR[2], PERSONAL_MOBILE_TOUR[3], PERSONAL_MOBILE_TOUR[4],
 ] : PERSONAL_MOBILE_TOUR;
 

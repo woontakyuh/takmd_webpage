@@ -1,8 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useRef } from 'react';
-import { DoubleSide, MathUtils, Mesh, Vector2 } from 'three';
+import { DoubleSide, MathUtils, Mesh } from 'three';
 import { INTERIOR, PALETTE } from './config';
-import { useInteriorMaterial } from './InteriorMaterials';
 import { Block } from './Primitives';
 
 type PalladiomShadeProps = {
@@ -18,7 +17,6 @@ type PalladiomShadeProps = {
 const CORE_RADIUS = 0.016;
 const ROLL_RADIUS = 0.043;
 const HEMBAR_RADIUS = 0.011;
-const LINEN_NORMAL = new Vector2(0.035, 0.035);
 
 export function PalladiomShade({ centerZ, width, leftX, top, bottom, blindLift, bracketSides = [-1, 1] }: PalladiomShadeProps) {
   const roll = useRef<Mesh>(null);
@@ -26,7 +24,6 @@ export function PalladiomShade({ centerZ, width, leftX, top, bottom, blindLift, 
   const hembar = useRef<Mesh>(null);
   const lift = useRef(blindLift);
   const gl = useThree(state => state.gl);
-  const linen = useInteriorMaterial('linen', [1, 5]);
   const rollerX = leftX + 0.105;
   const rollerY = top;
   const drop = rollerY - bottom - HEMBAR_RADIUS;
@@ -53,7 +50,7 @@ export function PalladiomShade({ centerZ, width, leftX, top, bottom, blindLift, 
     </mesh>
     <mesh ref={roll} name="warm-greige woven fabric roll" position={[rollerX, rollerY, centerZ]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
       <cylinderGeometry args={[ROLL_RADIUS, ROLL_RADIUS, width, 28]} />
-      <meshStandardMaterial {...linen} color={INTERIOR.sand} roughness={0.9} normalScale={LINEN_NORMAL} />
+      <meshStandardMaterial color={INTERIOR.sand} roughness={0.9} />
     </mesh>
     {bracketSides.map(side => <group key={side} position={[rollerX + 0.004, rollerY, centerZ + side * (width / 2 + 0.037)]}>
       <Block size={[0.052, 0.105, 0.044]} position={[0.014, 0, 0]}
@@ -65,11 +62,11 @@ export function PalladiomShade({ centerZ, width, leftX, top, bottom, blindLift, 
     </group>)}
     <mesh ref={cloth} name="lowered woven shade fabric" rotation={[0, Math.PI / 2, 0]} castShadow receiveShadow>
       <planeGeometry args={[width, 1]} />
-      <meshStandardMaterial {...linen} color={INTERIOR.sand} roughness={0.94} normalScale={LINEN_NORMAL} side={DoubleSide} />
+      <meshStandardMaterial color={INTERIOR.sand} roughness={0.94} side={DoubleSide} />
     </mesh>
     <mesh ref={hembar} name="curved Palladiom hembar" rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
       <cylinderGeometry args={[HEMBAR_RADIUS, HEMBAR_RADIUS, width - 0.012, 20]} />
-      <meshStandardMaterial {...linen} color={INTERIOR.sand} roughness={0.78} normalScale={LINEN_NORMAL} />
+      <meshStandardMaterial color={INTERIOR.sand} roughness={0.78} />
     </mesh>
   </group>;
 }

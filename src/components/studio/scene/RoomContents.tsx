@@ -18,7 +18,7 @@ import { Movable } from './Movable';
 import { Displays } from './Displays';
 import { PERSONAL_LINKS } from '../personal';
 import { ROOM } from './config';
-import { ACADEMIC_OFFICE, TV_WALL_SHIFT } from './roomEdition';
+import { ACADEMIC_OFFICE, RIVER_SHELL, TV_WALL_SHIFT } from './roomEdition';
 import { preloadRoomAssets } from './preloadRoomAssets';
 import type { StudioSceneProps } from '../types';
 
@@ -39,13 +39,13 @@ function ShaderWarmup() {
     const idle = window.requestIdleCallback ?? ((callback: () => void) => window.setTimeout(callback, 200));
     idle(() => {
       if (cancelled) return;
-      void gl.compileAsync(scene, camera).catch(() => undefined);
+      gl.compile(scene, camera);
       const deskLights: Object3D[] = [];
       scene.traverse(object => { if (object.visible && object.name.startsWith('ScreenBar Halo 2') && (object as SpotLight).isSpotLight) deskLights.push(object); });
       if (!deskLights.length) return;
-      // compileAsync settles every program's parameters synchronously, so the lights are back before the next frame.
+      // compile settles every program's parameters synchronously, so the lights are back before the next frame.
       for (const light of deskLights) light.visible = false;
-      try { void gl.compileAsync(scene, camera).catch(() => undefined); } finally { for (const light of deskLights) light.visible = true; }
+      try { gl.compile(scene, camera); } finally { for (const light of deskLights) light.visible = true; }
     });
     return () => { cancelled = true; };
   }, [gl, scene, camera]);
@@ -60,6 +60,12 @@ function StageReady({ onReady }: { readonly onReady: () => void }) {
 
 export function RoomContents(props: StudioSceneProps & { readonly phone: boolean; readonly daylight: number }) {
   const [stage, setStage] = useState(0);
+  const [surroundings, setSurroundings] = useState(false);
+  useEffect(() => {
+    if (!props.roomReady) return;
+    const frame = requestAnimationFrame(() => setSurroundings(true));
+    return () => cancelAnimationFrame(frame);
+  }, [props.roomReady]);
   const pending = useRef<number | null>(null);
   useEffect(() => { preloadRoomAssets(props.phone); }, [props.phone]);
   useEffect(() => () => { if (pending.current !== null) cancelAnimationFrame(pending.current); }, []);
@@ -68,9 +74,13 @@ export function RoomContents(props: StudioSceneProps & { readonly phone: boolean
   }, []);
   return <group name="office-surroundings">
     <LoadProgress />
+    {surroundings && <>
+      <Suspense fallback={null}><PersonalCorner {...props} /></Suspense>
+      <Suspense fallback={null}><Movable id="plant"><Greenery reducedMotion={props.reducedMotion} /></Movable></Suspense>
+    </>}
     <Suspense fallback={null}>
-      <Architecture night={props.night} sky={props.lighting.sun.windowSky} blindLift={props.blindLift} reducedMotion={props.reducedMotion} phone={props.phone} />
-      {!ACADEMIC_OFFICE && <WindowDaylight daylight={props.daylight} blindLift={props.blindLift} />}
+      <Architecture overview={props.viewCommand.view === 0 && !props.selected} night={props.night} sky={props.lighting.sun.windowSky} blindLift={props.blindLift} reducedMotion={props.reducedMotion} phone={props.phone} />
+      {RIVER_SHELL && <WindowDaylight daylight={props.daylight} blindLift={props.blindLift} />}
       <StageReady onReady={advance} />
     </Suspense>
     {stage >= 1 && <Suspense fallback={null}>
@@ -83,13 +93,11 @@ export function RoomContents(props: StudioSceneProps & { readonly phone: boolean
     </Suspense>}
     {stage >= 2 && <Suspense fallback={null}>
       {<group position={ACADEMIC_OFFICE ? [0, -.482, TV_WALL_SHIFT] : [0, 0, 0]}><BookshelfBooks selected={props.selected} selectedBook={props.selectedBook} pageIndex={props.bookPageIndex} reducedMotion={props.reducedMotion} onBookSelect={props.onBookSelect} onBookStep={props.onBookStep} onApproach={props.onBookshelfApproach} shelfReady={props.bookshelfReady} onShelfReady={props.onBookshelfReady} /></group>}
-      <PersonalCorner {...props} />
       <CalendarClock reducedMotion={props.reducedMotion} />
       {!ACADEMIC_OFFICE && <GoldAward channelUrl={PERSONAL_LINKS.awardShort} position={ROOM.award.position} rotation={ROOM.award.rotation} focused={props.selected === 'award-photo'} reducedMotion={props.reducedMotion} onSelect={props.onAwardPhoto} />}
       <StageReady onReady={advance} />
     </Suspense>}
     {stage >= 3 && <Suspense fallback={null}>
-      <Movable id="plant"><Greenery reducedMotion={props.reducedMotion} /></Movable>
       <SpineExhibit {...props} />
       <WorkshopObjects focused={props.focused} onApproach={() => props.onSelect('spine')} />
       <StageReady onReady={props.onRoomReady} />
