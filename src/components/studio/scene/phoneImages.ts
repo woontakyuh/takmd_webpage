@@ -1,16 +1,18 @@
 import { DefaultLoadingManager } from 'three';
-import manifest from '../phone-images.manifest.json';
+import office from '../office-assets.manifest.json';
+import phone from '../phone-images.manifest.json';
+import { ACADEMIC_OFFICE } from './roomEdition';
 
-// On phones, the room's largest textures are fetched as their 1024-pixel WebP copies (scripts/build-phone-images.mjs).
-// Every loader in the room — drei's useTexture and useGLTF, three's TextureLoader and GLTFLoader — resolves its
-// addresses through the default loading manager, so one modifier covers them all; the GPU cap resizes anything
-// larger than 1024 on a phone anyway, so the picture on screen is the same.
-const variants: Record<string, string> = manifest;
-let installed = false;
-
-export function servePhoneImages(): void {
-  if (installed) return;
-  installed = true;
+// Three resolves both GLBs and textures here. DOM readers keep their original image URLs.
+export function servePhoneImages(mobile = true): void {
+  const variants: Record<string, string> = mobile ? { ...phone } : {};
+  if (ACADEMIC_OFFICE) {
+    Object.assign(variants, office);
+    // Interior materials may already have selected a phone texture before reaching Three.
+    for (const [source, phoneUrl] of Object.entries(phone)) {
+      if (Object.hasOwn(office, source)) variants[phoneUrl] = variants[source];
+    }
+  }
   DefaultLoadingManager.setURLModifier(url => {
     const query = url.indexOf('?');
     const path = query === -1 ? url : url.slice(0, query);
