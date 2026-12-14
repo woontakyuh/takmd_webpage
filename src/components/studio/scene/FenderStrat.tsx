@@ -1,3 +1,5 @@
+import { ACADEMIC_OFFICE } from './roomEdition';
+import { GUITAR_MODEL } from './loungeAssets';
 import { useGLTF } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
@@ -157,7 +159,7 @@ function prepareGeometry(source: BufferGeometry): BufferGeometry {
 
 export function FenderStrat() {
   const textureLimit = useThree(state => state.gl.capabilities.maxTextureSize);
-  const { scene } = useGLTF(textureLimit <= 1024 ? '/models/fender/stratocaster-phone.glb?v=20260922-1' : MODEL_URL);
+  const { scene } = useGLTF(ACADEMIC_OFFICE ? GUITAR_MODEL : textureLimit <= 1024 ? '/models/fender/stratocaster-phone.glb?v=20260922-1' : MODEL_URL);
   const prepared = useMemo(() => {
     const clone = scene.clone(true);
     const materials: Material[] = [];

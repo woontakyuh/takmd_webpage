@@ -1,12 +1,12 @@
+import { SOFA_MODEL } from './loungeAssets';
 import { useGLTF } from '@react-three/drei';
 import { useMemo } from 'react';
 import { Box3, Mesh, Vector3 } from 'three';
 
-const MODEL_URL = '/models/florence-knoll/relaxed-two-seater-ivory-packed.glb';
 const WIDTH = 1.6002;
 
 export function LoungeSofa() {
-  const { scene } = useGLTF(MODEL_URL);
+  const { scene } = useGLTF(SOFA_MODEL);
   const fitted = useMemo(() => {
     const model = scene.clone(true);
     const bounds = new Box3().setFromObject(model);

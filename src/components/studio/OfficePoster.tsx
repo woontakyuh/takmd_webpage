@@ -27,6 +27,7 @@ export function OfficePoster({ ready, failed, night, onHidden }: {
   }, [night, ready]);
   useEffect(() => {
     if (!ready || failed || !poster.current) return;
+    window.dispatchEvent(new Event('office:revealed'));
     let active = true;
     getComputedStyle(poster.current).opacity;
     Promise.all(poster.current.getAnimations().map(animation => animation.finished.catch(() => undefined)))

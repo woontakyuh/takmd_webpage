@@ -1,3 +1,4 @@
+import { ACADEMIC_OFFICE } from './roomEdition';
 import { HoverAccent } from './HoverAccent';
 import { Html } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
@@ -60,7 +61,7 @@ export function FenderMusicCorner({ reducedMotion = false }: { readonly reducedM
     </group>
     <group name="Approach Fender amplifier" position={[0.65, 0, 0.005]} rotation={[0, -0.035, 0]} {...amplifier.handlers}>
       <HoverAccent active={amplifier.hovered && !selected}><DeluxeReverb /></HoverAccent>
-      <ProposalMemoryFrame {...proposalMemory} reducedMotion={reducedMotion} />
+      {!ACADEMIC_OFFICE && <ProposalMemoryFrame {...proposalMemory} reducedMotion={reducedMotion} />}
       {!editing && <Html center position={[0, 0.23, 0.14]} style={{ pointerEvents: 'none' }}>
         <button type="button" className="whisky-lecture-trigger" aria-label="Approach Fender amplifier"
           onClick={event => { event.stopPropagation(); if (event.detail === 0) approach(); }} />

@@ -1,3 +1,4 @@
+import { sleeveTexture } from './loungeAssets';
 import { useTexture } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
@@ -13,7 +14,7 @@ export function BeosoundCase({ album, selected, browsing, disabled, reducedMotio
   readonly album: AlbumId; readonly selected: boolean; readonly browsing: boolean; readonly disabled: boolean;
   readonly reducedMotion: boolean; readonly onOpen: (album: AlbumId) => void;
 }) {
-  const record = BEOSOUND_ALBUMS[album], map = useTexture(record.cover), body = useRef<Group>(null);
+  const record = BEOSOUND_ALBUMS[album], map = useTexture(sleeveTexture(record.cover)), body = useRef<Group>(null);
   const invalidate = useThree(state => state.invalidate);
   map.colorSpace = SRGBColorSpace;
   const spine = useMemo(() => {

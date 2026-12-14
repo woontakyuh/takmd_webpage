@@ -1,13 +1,12 @@
+import { EAMES_MODELS } from './loungeAssets';
 import { useGLTF } from '@react-three/drei';
 import { useMemo } from 'react';
 import { Mesh } from 'three';
 
-const LOUNGE_URL = '/models/eames/lounge.glb';
-const OTTOMAN_URL = '/models/eames/ottoman.glb';
 const YAW = Math.PI - 0.32;
 
 export function EamesLounge() {
-  const [lounge, ottoman] = useGLTF([LOUNGE_URL, OTTOMAN_URL]);
+  const [lounge, ottoman] = useGLTF(EAMES_MODELS);
   const models = useMemo(() => [lounge.scene, ottoman.scene].map(scene => {
     const model = scene.clone(true);
     model.traverse(object => {

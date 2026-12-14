@@ -1,9 +1,10 @@
+import { sleeveTexture } from './loungeAssets';
 import { useTexture } from '@react-three/drei';
 import { useEffect, useMemo } from 'react';
 import { RingGeometry, SRGBColorSpace } from 'three';
 
 export function BeosoundDiscArt({ src }: { readonly src: string }) {
-  const map = useTexture(src);
+  const map = useTexture(sleeveTexture(src));
   const geometry = useMemo(() => {
     const ring = new RingGeometry(.009, .06, 96);
     const vertices = ring.getAttribute('position'), uv = ring.getAttribute('uv');

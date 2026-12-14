@@ -1,8 +1,7 @@
+import { TABLE_MODEL } from './loungeAssets';
 import { useGLTF } from '@react-three/drei';
 import { useEffect, useMemo } from 'react';
 import { FrontSide, Mesh, MeshPhysicalMaterial } from 'three';
-
-const MODEL_URL = '/models/noguchi/table-packed.glb';
 
 type NoguchiTableProps = {
   readonly position?: [number, number, number];
@@ -32,7 +31,7 @@ export function createNoguchiGlassMaterials() {
 }
 
 export function NoguchiTable({ position, rotation }: NoguchiTableProps) {
-  const { scene } = useGLTF(MODEL_URL);
+  const { scene } = useGLTF(TABLE_MODEL);
   const glass = useMemo(createNoguchiGlassMaterials, []);
   const model = useMemo(() => {
     const clone = scene.clone(true);
