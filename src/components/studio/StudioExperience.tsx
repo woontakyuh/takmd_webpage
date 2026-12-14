@@ -152,7 +152,7 @@ function OfficeExperience(content: StudioContent) {
     if (!roomReady || surroundingsReady) return;
     const reveal = () => setSurroundingsReady(true);
     // Optional downloads must not block navigation or strand visitors on a failed connection.
-    if (explored || selected || focused || details || viewCommand.sequence) {
+    if (selected || focused || details || viewCommand.sequence) {
       reveal();
       return;
     }
@@ -162,7 +162,7 @@ function OfficeExperience(content: StudioContent) {
       window.removeEventListener('office:surroundings', reveal);
       window.clearTimeout(timer);
     };
-  }, [roomReady, surroundingsReady, explored, selected, focused, details, viewCommand.sequence]);
+  }, [roomReady, surroundingsReady, selected, focused, details, viewCommand.sequence]);
   const [compact, setCompact] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [blindLift, changeBlindLift] = useBlindLift(reducedMotion);
