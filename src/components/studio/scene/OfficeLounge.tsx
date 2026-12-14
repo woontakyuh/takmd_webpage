@@ -16,7 +16,6 @@ import { BEOSOUND_ALBUMS } from './BeosoundAlbums';
 import { EAMES_MODELS, GUITAR_MODEL, SOFA_MODEL, TABLE_MODEL, sleeveTexture } from './loungeAssets';
 
 const TABLE_POSITION = [0.78, 0.0185, 1.08] as const;
-const { position: [x, y, z], height } = ROOM.credenza;
 
 // This chunk is imported only after the indoor scene's first complete draw.
 useGLTF.preload(SOFA_MODEL);
@@ -47,9 +46,7 @@ export function OfficeLounge({ reducedMotion }: { readonly reducedMotion: boolea
       </group>
     </group></Movable>
     <UsmLowboard />
-    {/* The teaching models occupy the shelf under the TV in the academic office. */}
-    <group name="Beosound 9000 shelf display" position={ACADEMIC_OFFICE ? [x, y + height, z] : [0, .82, 3.111]}
-      rotation={[0, ACADEMIC_OFFICE ? Math.PI / 2 : Math.PI, 0]}>
+    <group name="Beosound 9000 shelf display" position={[0, .82, 3.111]} rotation={[0, Math.PI, 0]}>
       <Beosound9000 reducedMotion={reducedMotion} />
     </group>
     <Beolab8000Pair />

@@ -78,7 +78,7 @@ export const ROOM = ACADEMIC_OFFICE ? {
   gallery: { ...PERSONAL_ROOM.gallery, position: [0, 1.82, 3.245 + TV_WALL_SHIFT] as const },
   clock: { ...PERSONAL_ROOM.clock, position: [0, 2.70, 3.20 + TV_WALL_SHIFT] as const },
   signe: { ...PERSONAL_ROOM.signe, position: [-2.63, 0.0185, 3.18 + TV_WALL_SHIFT] as const },
-  spine: { ...PERSONAL_ROOM.spine, position: [-0.9, 0.82, 3.11 + TV_WALL_SHIFT] as const, height: 0.30, rotation: Math.PI },
+  spine: RIVER_SHELL ? PERSONAL_ROOM.spine : { ...PERSONAL_ROOM.spine, position: [-0.9, 0.82, 3.11 + TV_WALL_SHIFT] as const, height: 0.30, rotation: Math.PI },
 } : PERSONAL_ROOM;
 
 export const FAMILY_PHOTO = {
@@ -144,7 +144,7 @@ function shiftDeskPose(pose: CameraPose): CameraPose {
 export const FOCUS: typeof PERSONAL_FOCUS = ACADEMIC_OFFICE ? {
   ...PERSONAL_FOCUS,
   education: { position: [0, 1.823, 1.02 + TV_WALL_SHIFT], target: [0, 1.823, 3.22 + TV_WALL_SHIFT], zoom: 1 },
-  spine: TOUR[2],
+  spine: RIVER_SHELL ? PERSONAL_TOUR[2] : TOUR[2],
   research: shiftDeskPose(PERSONAL_FOCUS.research),
   ai: shiftDeskPose(PERSONAL_FOCUS.ai),
   projects: shiftDeskPose(PERSONAL_FOCUS.projects),
@@ -185,7 +185,7 @@ export const PERSONAL_MOBILE_FOCUS: Readonly<Record<ExhibitId, CameraPose>> = {
 };
 
 export const MOBILE_FOCUS: typeof PERSONAL_MOBILE_FOCUS = ACADEMIC_OFFICE
-  ? { ...PERSONAL_MOBILE_FOCUS, spine: TOUR[2], research: shiftDeskPose(PERSONAL_MOBILE_FOCUS.research), projects: shiftDeskPose(PERSONAL_MOBILE_FOCUS.projects) } : PERSONAL_MOBILE_FOCUS;
+  ? { ...PERSONAL_MOBILE_FOCUS, spine: RIVER_SHELL ? PERSONAL_MOBILE_FOCUS.spine : TOUR[2], research: shiftDeskPose(PERSONAL_MOBILE_FOCUS.research), projects: shiftDeskPose(PERSONAL_MOBILE_FOCUS.projects) } : PERSONAL_MOBILE_FOCUS;
 
 export const MOTION = { camera: 4.5, object: 8, hoverLift: 0.008 } as const;
 
