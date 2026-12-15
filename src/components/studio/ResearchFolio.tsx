@@ -8,6 +8,7 @@ import { researchRoles } from './researchIndex';
 
 type Props = {
   readonly embedded?: boolean;
+  readonly exiting?: boolean;
   readonly publications: readonly Publication[];
   readonly updatedAt: string;
   readonly publication: Publication | null;
@@ -46,7 +47,7 @@ const requestCopyUrl = (publication: Publication) => {
   return `mailto:woontak.yuh@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 };
 
-export function ResearchFolio({ embedded = false, publications, updatedAt, publication, media, direction, onPaper }: Props) {
+export function ResearchFolio({ embedded = false, exiting = false, publications, updatedAt, publication, media, direction, onPaper }: Props) {
   const [archive, setArchive] = useState(false);
   const [citing, setCiting] = useState(false);
   const [copyStatus, setCopyStatus] = useState('');
@@ -69,7 +70,7 @@ export function ResearchFolio({ embedded = false, publications, updatedAt, publi
   };
   const selectPaper = (paper: Publication | undefined) => { if (paper) { setArchive(false); setFigure(false); setCiting(false); onPaper(paper.id); } };
 
-  return <div className="research-folio" data-active-paper={publication?.id} data-direction={direction} data-archive={archive}>
+  return <div className="research-folio" data-exiting={exiting || undefined} inert={exiting} aria-hidden={exiting || undefined} data-active-paper={publication?.id} data-direction={direction} data-archive={archive}>
     <div className="folio-toolbar">
       {!embedded && <nav className="folio-navigation" aria-label="Research views">
         <button aria-pressed={!archive} onClick={() => setArchive(false)}>This paper</button>

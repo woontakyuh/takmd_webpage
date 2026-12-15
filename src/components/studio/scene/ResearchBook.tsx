@@ -1,6 +1,6 @@
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { MathUtils, type Group } from 'three';
 import { ResearchFolio } from '../ResearchFolio';
 import { mediaForPaper } from '../collection';
@@ -15,7 +15,6 @@ import '../research-book.css';
 
 type Props = Pick<StudioSceneProps, 'publications' | 'publicationsUpdatedAt' | 'collection' | 'onPaper' | 'onClose' | 'selected' | 'onSelect' | 'reducedMotion' | 'compact'>;
 const PAGE_HEIGHT = Math.SQRT2;
-const TURN_MS = 720;
 // World width of the open spread: 1250 CSS px laid over 2.5 book units at the folio's quarter scale.
 const SPREAD_WIDTH = .625;
 const AUTHOR_OPTIONS: { value: AuthorFilter; label: string }[] = [
@@ -60,7 +59,6 @@ export function ResearchBook({ publications, publicationsUpdatedAt, collection, 
   const flap = useRef<Group>(null);
   const opening = useRef(0);
   const busy = useRef(false);
-  const turnTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const turnSequence = useRef(0);
   const invalidate = useThree(state => state.invalidate);
   const size = useThree(state => state.size);
@@ -90,12 +88,26 @@ export function ResearchBook({ publications, publicationsUpdatedAt, collection, 
   }, [active, invalidate]);
   useEffect(() => {
     turnSequence.current += 1;
-    if (turnTimer.current) clearTimeout(turnTimer.current);
     busy.current = false; setTurn(null);
     if (active && matching.length && !matching.some(paper => paper.id === collection.publication?.id)) onPaper(matching[0].id);
-  }, [filters, active, matching, collection.publication?.id, onPaper]);
-  useEffect(() => () => { turnSequence.current += 1; if (turnTimer.current) clearTimeout(turnTimer.current); }, []);
+  }, [filters, active, compact, matching, collection.publication?.id, onPaper]);
+  useEffect(() => () => { turnSequence.current += 1; }, []);
 
+  const watchTurn = useCallback((leaf: HTMLDivElement | null) => {
+    if (!leaf || !turn) return;
+    const sequence = turnSequence.current;
+    let attached = true;
+    const finish = () => {
+      if (!attached || sequence !== turnSequence.current) return;
+      onPaper(turn.to.id);
+      setTurn(null);
+      busy.current = false;
+    };
+    const animation = leaf.getAnimations().find(item => item instanceof CSSAnimation && item.animationName === 'research-page-turn');
+    if (animation) void animation.finished.then(finish, finish);
+    else queueMicrotask(finish);
+    return () => { attached = false; };
+  }, [turn, onPaper]);
 
   useFrame((_, delta) => {
     if (!placement.current || !cover.current || !flap.current) return;
@@ -125,7 +137,6 @@ export function ResearchBook({ publications, publicationsUpdatedAt, collection, 
     }
     if (sequence !== turnSequence.current) return;
     setTurn({ to: paper, direction: matching.indexOf(paper) > index ? 1 : -1 });
-    turnTimer.current = setTimeout(() => { onPaper(paper.id); setTurn(null); busy.current = false; }, TURN_MS);
   }
   const previewPaper = turn?.direction === 1 ? turn.to : collection.publication;
   const preview = mediaForPaper(previewPaper);
@@ -151,12 +162,12 @@ export function ResearchBook({ publications, publicationsUpdatedAt, collection, 
       <nav aria-label="Filtered papers">{groups.map(year => <section key={year}><h3>{year}<span>{matching.filter(paper => paper.year === year).length}</span></h3>{matching.filter(paper => paper.year === year).map(paper => <button key={paper.id} title={paper.title} aria-label={`${paper.date ?? paper.year} · ${paper.journal} · ${paper.title}`} aria-current={paper.id === collection.publication?.id ? 'true' : undefined} onClick={() => void choose(paper)}><time>{paper.date ? new Date(`${paper.date.slice(0,10)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }) : '—'}</time><span>{paper.journal}</span><span className="research-book-category" aria-label={`Categories: ${researchTopics(paper).join(', ')}`}>{researchTopics(paper).join(' · ')}</span><small>{researchSubject(paper)}</small></button>)}</section>)}{!matching.length && <p>No matching papers.</p>}</nav>
     </aside>
     <FittedDetails paperId={collection.publication?.id}>
-      {matching.length > 0 ? <ResearchFolio embedded publications={matching} updatedAt={publicationsUpdatedAt} publication={collection.publication} media={collection.paperMedia} direction={collection.paperDirection} onPaper={id => void choose(matching.find(paper => paper.id === id))} /> : <p>No papers match these filters.</p>}
+      {matching.length > 0 ? <ResearchFolio embedded exiting={!!turn} publications={matching} updatedAt={publicationsUpdatedAt} publication={collection.publication} media={collection.paperMedia} direction={collection.paperDirection} onPaper={id => void choose(matching.find(paper => paper.id === id))} /> : <p>No papers match these filters.</p>}
     </FittedDetails>
     <section className="research-book-preview" aria-label="Published first page">
       {matching.length > 0 && <><button className="research-book-next" aria-label="Turn page to next paper" disabled={!!turn || index < 0 || index >= matching.length - 1} onClick={() => void choose(matching[index + 1])}>{preview ? <img src={preview.pageImage} alt={`First page of ${previewPaper?.title}`} /> : <span>First-page preview unavailable.<br />{previewPaper?.title}</span>}</button><footer><span>{index + 1} / {matching.length}</span>{preview && <a href={preview.pageImage} target="_blank" rel="noreferrer">View original ↗</a>}<span>{index === matching.length - 1 ? 'Last paper' : 'Click page to turn →'}</span></footer></>}
     </section>
-    {turn && <div className="research-turn-leaf" inert data-direction={turn.direction} aria-hidden="true"><div className="research-turn-front">{(turn.direction === 1 ? collection.paperMedia : mediaForPaper(turn.to)) && <img src={(turn.direction === 1 ? collection.paperMedia : mediaForPaper(turn.to))!.pageImage} alt="" />}</div><div className="research-turn-back">{turn.direction === 1 ? <FittedDetails paperId={turn.to.id}><ResearchFolio embedded publications={matching} updatedAt={publicationsUpdatedAt} publication={turn.to} media={mediaForPaper(turn.to)} direction={1} onPaper={() => {}} /></FittedDetails> : <div className="research-turn-verso"><span>{collection.publication?.journal} / {collection.publication?.year}</span><h3>{collection.publication?.title}</h3></div>}</div></div>}
+    {turn && <div ref={watchTurn} className="research-turn-leaf" inert data-direction={turn.direction} aria-hidden="true"><div className="research-turn-front">{(turn.direction === 1 ? collection.paperMedia : mediaForPaper(turn.to)) && <img src={(turn.direction === 1 ? collection.paperMedia : mediaForPaper(turn.to))!.pageImage} alt="" />}</div><div className="research-turn-back">{turn.direction === 1 ? <FittedDetails paperId={turn.to.id}><ResearchFolio embedded publications={matching} updatedAt={publicationsUpdatedAt} publication={turn.to} media={mediaForPaper(turn.to)} direction={1} onPaper={() => {}} /></FittedDetails> : <div className="research-turn-verso"><span>{collection.publication?.journal} / {collection.publication?.year}</span><h3>{collection.publication?.title}</h3></div>}</div></div>}
   </>;
   const surface = <div className="research-book-surface" data-turning={!!turn} onPointerDown={event => event.stopPropagation()} onWheel={event => event.stopPropagation()}><div className="research-book-pages">{contents}</div></div>;
 
