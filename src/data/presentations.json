@@ -1,7 +1,45 @@
 {
-  "generatedAt": "2026-09-18T06:05:37.449Z",
-  "count": 58,
+  "generatedAt": "2026-12-15T14:20:03.505Z",
+  "count": 59,
   "presentations": [
+    {
+      "id": "3e4908af25b98169bb48d52f600856fc",
+      "date": "2027-01-14",
+      "year": 2027,
+      "name": "WUBES America 2027",
+      "place": "Orange and Huntington Beach, CA, USA",
+      "societies": [
+        "WUBES"
+      ],
+      "categories": [
+        "해외학회"
+      ],
+      "topics": [
+        "How to Best Address Endoscopic Dural Tears"
+      ],
+      "url": ""
+    },
+    {
+      "id": "401908af25b9812e9e26f64d62fa45df",
+      "date": "2026-12-05",
+      "year": 2026,
+      "name": "TSESS 2026 Annual Meeting — The KOMISS Registry",
+      "place": "National Palace Museum Southern Branch, Chiayi, Taiwan",
+      "societies": [
+        "TSESS",
+        "KOMISS"
+      ],
+      "categories": [
+        "Conference",
+        "해외학회",
+        "Spine",
+        "Lecture"
+      ],
+      "topics": [
+        "The KOMISS Registry: Building Reliable Real-World Data for Endoscopic Spine Surgery"
+      ],
+      "url": ""
+    },
     {
       "id": "3e5908af25b98180a042cca17b3cb5c7",
       "date": "2026-11-28",
@@ -116,12 +154,13 @@
       "categories": [
         "Conf",
         "AI",
-        "Lecture"
+        "Lecture",
+        "Spine"
       ],
       "topics": [
         "AI for the Spine Surgeon's Clinical Practice: Core Concepts and Current Trends"
       ],
-      "url": ""
+      "url": "https://summit.takmd.com/"
     },
     {
       "id": "2cb908af25b9809983b8fb9c1525158c",
@@ -278,21 +317,6 @@
         "Breaking Barriers: Feasibility and Safety of Endoscopic Resection for Spinal Tumors"
       ],
       "url": "https://unitedscientificgroup.org/wcmisst/about"
-    },
-    {
-      "id": "34b908af25b980b2bb93dd3427b6b2fa",
-      "date": "2026-04-29",
-      "year": 2026,
-      "name": "MediGate Key Opinion Leader Interview",
-      "place": "Davos Hospital",
-      "societies": [
-        "Neurogait"
-      ],
-      "categories": [
-        "회의"
-      ],
-      "topics": [],
-      "url": ""
     },
     {
       "id": "2c7908af25b98068a470e39388a403e4",

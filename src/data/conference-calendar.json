@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-09-22",
+  "generatedAt": "2026-12-15T14:20:03.505Z",
   "events": [
     {
       "id": "11f908af25b9803ab955ce75d0ec24dd",
@@ -220,6 +220,21 @@
       "participation": "Speaker"
     },
     {
+      "id": "3f9908af25b9816a94a4d31cc6c47ac7",
+      "title": "5th EOC Spine Conference & Training 2026",
+      "startDate": "2026-11-07",
+      "endDate": "2026-11-08",
+      "venue": "MedLab Training Institute, Dubai Science Park, Dubai, UAE",
+      "participation": "Speaker"
+    },
+    {
+      "id": "3f5908af25b98152b25bde9c65015a9c",
+      "title": "WUBE Workshop 2026 — WUBE Think Tank",
+      "startDate": "2026-11-14",
+      "venue": "Conrad Seoul, Seoul, South Korea",
+      "participation": "Speaker"
+    },
+    {
       "id": "3d1908af25b981118be9c8e11ae1851f",
       "title": "TSMISS 2026 — KOMISS Invitation Session",
       "startDate": "2026-11-21",
@@ -231,6 +246,28 @@
       "startDate": "2026-11-27",
       "venue": "Hall 4, Songdo Convensia, Incheon, South Korea",
       "participation": "Speaker"
+    },
+    {
+      "id": "3e5908af25b98180a042cca17b3cb5c7",
+      "title": "World Spinoscopy Congress (WSC) 2026 — AI & Robotics for MIS",
+      "startDate": "2026-11-28",
+      "venue": "Hall 1, Songdo Convensia, Incheon, South Korea",
+      "participation": "Speaker"
+    },
+    {
+      "id": "401908af25b9812e9e26f64d62fa45df",
+      "title": "TSESS 2026 Annual Meeting — The KOMISS Registry",
+      "startDate": "2026-12-05",
+      "venue": "National Palace Museum Southern Branch, Chiayi, Taiwan",
+      "participation": "Speaker"
+    },
+    {
+      "id": "3e4908af25b98169bb48d52f600856fc",
+      "title": "WUBES America 2027",
+      "startDate": "2027-01-14",
+      "endDate": "2027-01-16",
+      "venue": "Orange and Huntington Beach, CA, USA",
+      "participation": "Faculty"
     }
   ]
 }

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'bun:test';
-import { applyOverrides } from './schedule-overrides';
+import { applyOverrides, conferenceEvent, publicPresentation, scheduleOverride } from './schedule-overrides';
 import overrides from '../src/data/schedule-overrides.json';
 import presentations from '../src/data/presentations.json';
 import calendar from '../src/data/conference-calendar.json';
 
-const { _comment, ...englishOverrides } = overrides;
+const { _comment, _calendarEvents, ...englishOverrides } = overrides;
 
 const cases = [
+  { date: '2026-12-05', rawName: 'TSESS 2026 Annual Meeting · 강의 16:55 "The KOMISS Registry"', name: 'TSESS 2026 Annual Meeting — The KOMISS Registry' },
   { date: '2026-11-27', rawName: 'WSC 2026 발표 · KOMISS Registry', name: 'World Spinoscopy Congress (WSC) 2026 — KOMISS Registry' },
   { date: '2026-05-08', rawName: 'WCMISST', name: '8th World Congress of Minimally Invasive Spine Surgery and Techniques (WCMISST 2026)' },
 ];
@@ -47,5 +48,42 @@ describe('verified schedule names', () => {
     const output = applyOverrides(raw, englishOverrides);
     // Then no expansion or other metadata is invented.
     expect(output).toEqual(raw);
+  });
+});
+
+describe('public conference sync', () => {
+  it('publishes the December talk and only its public title, venue and topic', () => {
+    const talk = presentations.presentations.find(t => t.date === '2026-12-05');
+    expect(talk.topics).toEqual(['The KOMISS Registry: Building Reliable Real-World Data for Endoscopic Spine Surgery']);
+    expect(calendar.events.find(e => e.id === talk.id)).toEqual({
+      id: talk.id, title: talk.name, startDate: talk.date,
+      venue: 'National Palace Museum Southern Branch, Chiayi, Taiwan', participation: 'Speaker',
+    });
+    expect(calendar.generatedAt).toBe(presentations.generatedAt);
+    expect(calendar.events).toEqual(expect.arrayContaining(_calendarEvents));
+    expect(new Set(calendar.events.map(e => e.id)).size).toBe(calendar.events.length);
+    expect(JSON.stringify([calendar, presentations])).not.toMatch(/불참|회의|식사|준비 페이지|@|dropbox|gala dinner/i);
+  });
+
+  it('rejects private entries before translation, including exceptions on a shared date', () => {
+    const entry = { name: 'Annual Meeting', categories: ['Conference'] };
+    expect(publicPresentation('불참', entry)).toBe(false);
+    expect(publicPresentation(undefined, entry)).toBe(false);
+    expect(publicPresentation('발표', { ...entry, categories: ['회의', 'AI'] })).toBe(false);
+    expect(publicPresentation('발표', { ...entry, name: 'Gala Dinner' })).toBe(false);
+    const override = scheduleOverride({ id: 'notes', date: '2026-11-27' }, {
+      '2026-11-27': { name: 'Annual Meeting' }, notes: { exclude: true },
+    });
+    expect(publicPresentation('발표', entry, override)).toBe(false);
+    expect(presentations.presentations.filter(t => t.date === '2026-11-27')).toHaveLength(1);
+  });
+
+  it('omits non-conference lectures and keeps multi-day dates and roles', () => {
+    const talk = { id: 'example', date: '2027-01-14', name: 'Course', place: '', categories: ['Lecture'] };
+    expect(conferenceEvent(talk)).toBeUndefined();
+    expect(conferenceEvent({ ...talk, categories: ['Conference'] }, talk.date)).not.toHaveProperty('endDate');
+    expect(conferenceEvent(talk, '2027-01-16T12:00:00', { calendar: 'Faculty' })).toEqual({
+      id: talk.id, title: talk.name, startDate: talk.date, endDate: '2027-01-16', participation: 'Faculty',
+    });
   });
 });
