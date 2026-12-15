@@ -13,6 +13,8 @@ class Batch {
   private readonly xyz: number[] = [];
   private readonly paint: number[] = [];
   private readonly indices: number[] = [];
+  private readonly detail: number[] = [];
+  fine = false;
 
   face(points: Ring, color: number, kind = 0) {
     const beyond = (sign: number) => points.every(([x, n]) => {
@@ -22,16 +24,17 @@ class Batch {
     });
     if (!this.local && (beyond(1) || beyond(-1))) return;
     const first = this.xyz.length / 3;
+    const indices = this.fine ? this.detail : this.indices;
     for (const [east, north, up] of points) {
       this.xyz.push(east, up, north);
       this.paint.push(color >> 16, (color >> 8) & 255, color & 255, kind);
     }
     if (points.length <= 4) {
-      this.indices.push(first, first + 1, first + 2);
-      if (points.length === 4) this.indices.push(first, first + 2, first + 3);
+      indices.push(first, first + 1, first + 2);
+      if (points.length === 4) indices.push(first, first + 2, first + 3);
     } else {
       const outline = points.map(([x, y]) => new Vector2(x, y));
-      for (const [a, b, c] of ShapeUtils.triangulateShape(outline, [])) this.indices.push(first + a, first + b, first + c);
+      for (const [a, b, c] of ShapeUtils.triangulateShape(outline, [])) indices.push(first + a, first + b, first + c);
     }
   }
 
@@ -65,7 +68,8 @@ class Batch {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(this.xyz, 3));
     geometry.setAttribute('paint', new Uint8BufferAttribute(this.paint, 4));
-    geometry.setIndex(this.indices);
+    geometry.userData.motionCount = this.indices.length;
+    geometry.setIndex(this.detail.length ? this.indices.concat(this.detail) : this.indices);
     return geometry;
   }
 }
@@ -80,9 +84,12 @@ function skyline(phone: boolean, low: boolean) {
     const ring = [];
     for (let j = 2; j < building.length; j += 2) ring.push([building[j], building[j + 1]]);
     const roof = base + height;
+    city.fine = height < 40 && i % 4 !== 0;
     city.prism(ring, Math.min(8, base), roof, colors[i % colors.length], 0xf1eadc, facade);
+    city.fine = true;
     if (height > 40) city.strip([x, y], ring[1], 6, roof + 5, 0xc6c3bd, 5);
   }
+  city.fine = false;
   // N Seoul Tower, same summit and deck elevation as the full landscape.
   for (const [base, top, width] of [[236, 365, 19], [361, 384, 53], [384, 473, 7]]) {
     city.strip([-343 - width / 2, 4550], [-343 + width / 2, 4550], width, top, 0xf7e6d7, top - base, top === 384 ? lamp : 0);
@@ -144,8 +151,11 @@ function banks(phone: boolean, low: boolean) {
         const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
         const offset = side ? 1 : -1;
         if (Math.abs(x + y * .295 - 592) < 28) continue;
+        land.fine = n % 2 === 1;
         crown(land, x, y + offset * (12 + scatter(seed + 1) * 24), 6, 4 + scatter(seed + 2) * 7, phone);
+        land.fine = true;
         if (scatter(seed + 3) < .55) crown(land, x + 7, y + offset * (35 + scatter(seed + 4) * 52), 6, 6 + scatter(seed + 5) * 8, phone);
+        land.fine = false;
         if (n % 3 === 0) land.strip([x, y], [x + 3, y], 3, 13, 0xffcc85, 4, lamp);
       }
     }
@@ -268,4 +278,10 @@ export function createDiorama(phone: boolean, low = false) {
     'Banpo and Jamsu': bridge(),
     'Sebitseom': islands(),
   };
+}
+
+export function setDioramaMotion(batches: ReturnType<typeof createDiorama>, moving: boolean) {
+  for (const geometry of [batches.Riverbanks, batches['Seoul skyline']]) {
+    geometry.setDrawRange(0, moving ? geometry.userData.motionCount : Infinity);
+  }
 }

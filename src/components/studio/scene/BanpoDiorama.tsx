@@ -1,7 +1,8 @@
 import { useLayoutEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { DoubleSide, ShaderMaterial, Vector4 } from 'three';
-import { createBridgeLights, createDiorama } from './BanpoDioramaGeometry';
+import { createBridgeLights, createDiorama, setDioramaMotion } from './BanpoDioramaGeometry';
+import { cameraMoving } from './motionIdle';
 import { ROOM } from './config';
 import { useRenderTier } from './Device';
 
@@ -85,7 +86,8 @@ const fragmentShader = `
 type Props = { readonly night: boolean; readonly reducedMotion: boolean; readonly phone: boolean };
 
 export function BanpoDiorama({ night, reducedMotion, phone }: Props) {
-  const low = useRenderTier() === 'low';
+  const tier = useRenderTier();
+  const low = tier === 'low';
   const reduced = low || phone;
   const geometry = useMemo(() => {
     const start = performance.now();
@@ -115,7 +117,10 @@ export function BanpoDiorama({ night, reducedMotion, phone }: Props) {
     uniforms.night.value = Number(night);
     invalidate();
   }, [invalidate, geometry, uniforms, night]);
-  useFrame(({ clock }) => { uniforms.time.value = reducedMotion ? 0 : clock.elapsedTime; });
+  useFrame(({ clock }) => {
+    uniforms.time.value = reducedMotion ? 0 : clock.elapsedTime;
+    setDioramaMotion(geometry, cameraMoving() && (phone || tier !== 'high'));
+  });
   return <group name="Banpo diorama">
     <primitive object={lights} name="Banpo bridge lights" frustumCulled={false} raycast={() => undefined} />
     {Object.entries(geometry).map(([name, batch]) =>

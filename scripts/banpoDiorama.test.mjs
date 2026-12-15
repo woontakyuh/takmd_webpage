@@ -1,6 +1,27 @@
 import { expect, test } from 'bun:test';
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
-import { createBridgeLights, createDiorama } from '../src/components/studio/scene/BanpoDioramaGeometry';
+import { createBridgeLights, createDiorama, setDioramaMotion } from '../src/components/studio/scene/BanpoDioramaGeometry';
+
+test.each([false, true])('motion reuses uploaded buffers and keeps river landmarks (low=%s)', low => {
+  const batches = createDiorama(true, low);
+  const indices = Object.values(batches).map(g => g.index);
+  setDioramaMotion(batches, true);
+  for (const geometry of [batches.Riverbanks, batches['Seoul skyline']]) {
+    expect(geometry.drawRange.count).toBeGreaterThan(0);
+    expect(geometry.drawRange.count).toBeLessThan(geometry.index.count);
+    expect(geometry.drawRange.count % 3).toBe(0);
+  }
+  for (const key of ['Han water', 'Banpo and Jamsu', 'Sebitseom']) {
+    expect(batches[key].drawRange.count).toBe(Infinity);
+  }
+  setDioramaMotion(batches, false);
+  Object.values(batches).forEach((geometry, i) => {
+    expect(geometry.drawRange.count).toBe(Infinity);
+    expect(geometry.index).toBe(indices[i]);
+    expect(geometry.index.version).toBe(0);
+    geometry.dispose();
+  });
+});
 
 for (const phone of [false, true]) {
   test(`Banpo ${phone ? 'phone' : 'desktop'} has two distinct crossings over water, three pavilions and the mapped skyline`, () => {

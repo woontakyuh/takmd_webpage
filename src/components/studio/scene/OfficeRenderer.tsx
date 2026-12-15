@@ -1,12 +1,13 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { BasicShadowMap, Frustum, Matrix4, Mesh, MeshPhysicalMaterial, PCFShadowMap, Vector3 } from 'three';
+import { BasicShadowMap, Frustum, Matrix4, Mesh, MeshPhysicalMaterial, PCFShadowMap, Vector3, Vector4 } from 'three';
 import type { BufferGeometry } from 'three';
 import type { StudioSceneProps } from '../types';
 import { DistantGlass } from './DistantGlass';
 import { prepareAreaLightMaterial } from './AreaLightCulling';
-import { useRenderTier } from './Device';
+import { usePhone, useRenderTier } from './Device';
 import { cameraMoving } from './motionIdle';
+import { bufferDensity, tierDensity } from './renderTier';
 import { useRoomReady } from './DeferredAssets';
 import { diffusePass } from './diffusePass';
 
@@ -21,6 +22,7 @@ const interiorDepths = [1, 2.4, 3.6, 4.5, 5.3, 5.65];
 export function OfficeRenderer({ lighting, environmentIntensity, software }: Pick<StudioSceneProps, 'lighting'> & { readonly environmentIntensity: number; readonly software: boolean }) {
   const tier = useRenderTier();
   const low = tier === 'low';
+  const phone = usePhone();
   const diffuse = useMemo(diffusePass, []);
   useLayoutEffect(() => () => diffuse.dispose(), [diffuse]);
   const gl = useThree(state => state.gl);
@@ -40,7 +42,7 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
     return () => clearTimeout(timer);
   }, [ready, software, invalidateScene]);
   const compiled = useRef(false);
-  const frame = useRef(0);
+  const shadowScan = useRef(0);
   const pendingShadow = useRef(false);
   const glassCenter = useMemo(() => new Vector3(), []);
   const glass = useMemo(() => new DistantGlass(), []);
@@ -65,17 +67,18 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
 
   // Run after controls and all object animation callbacks, then render once.
   useFrame(({ scene, camera, size, invalidate }) => {
-    frame.current += 1;
-    const currentFrame = frame.current;
     const warm = low && !previousCount.current ? new Array<Mesh>() : null;
     const motion = cameraMoving();
     let count = 0;
     scene.updateMatrixWorld();
-    if (!low) frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     // A fleeting close-up can compile a second set of shaders for the entire
     // transmission pass. Let the demand loop's stationary tail restore refraction.
     const moving = motion || lastPose.elements.some((value, i) => Math.abs(value - camera.matrixWorld.elements[i]) > .00001);
     lastPose.copy(camera.matrixWorld);
+    const scanShadows = !low && (!moving || !previousCount.current);
+    if (scanShadows) shadowScan.current++;
+    const currentFrame = shadowScan.current;
+    if (!low && !moving) frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     glass.beginFrame();
     scene.traverseVisible(object => {
       if (object.userData.animating === true) invalidate();
@@ -84,7 +87,11 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
         object.frustumCulled = false;
         warm.push(object);
       }
-      if (low) {
+      if (low || moving) {
+        if (!low) {
+          if (Array.isArray(object.material)) object.material.forEach(prepareAreaLightMaterial);
+          else prepareAreaLightMaterial(object.material);
+        }
         if (object.material instanceof MeshPhysicalMaterial) glass.observe(object.material, 0);
         else if (Array.isArray(object.material)) for (const material of object.material) {
           if (material instanceof MeshPhysicalMaterial) glass.observe(material, 0);
@@ -98,7 +105,7 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
           if (sphere) {
             glassCenter.copy(sphere.center).applyMatrix4(object.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
             const radius = sphere.radius * object.matrixWorld.getMaxScaleOnAxis();
-            const pixels = !moving && glassCenter.z - radius < 0 && frustum.intersectsObject(object)
+            const pixels = glassCenter.z - radius < 0 && frustum.intersectsObject(object)
               ? radius * camera.projectionMatrix.elements[5] * size.height / Math.max(0.001, -glassCenter.z - radius) : 0;
             materials.forEach(material => {
               if (!(material instanceof MeshPhysicalMaterial)) return;
@@ -109,7 +116,7 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
       }
       if (!object.castShadow) return;
       count += 1;
-      if (low) return;
+      if (!scanShadows) return;
       const saved = snapshots.current.get(object);
       if (!saved) {
         snapshots.current.set(object, { matrix: object.matrixWorld.clone(), geometry: object.geometry, frame: currentFrame });
@@ -135,7 +142,8 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
       if (object instanceof Mesh) diffuse.apply(object);
     });
     const glassPixels = glass.detailedPixels * gl.getPixelRatio();
-    gl.transmissionResolutionScale = glassPixels > (gl.transmissionResolutionScale === 1 ? 96 : 112) ? 1 : 0.5;
+    gl.transmissionResolutionScale = !phone && tier === 'high'
+      && glassPixels > (gl.transmissionResolutionScale === 1 ? 96 : 112) ? 1 : .5;
     const autoUpdate = scene.matrixWorldAutoUpdate;
     scene.matrixWorldAutoUpdate = false;
     try {
@@ -147,11 +155,16 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
         const probe = camera.clone();
         probe.translateZ(-interiorDepths[warmStep.current++]);
         probe.updateMatrixWorld();
-        for (const scale of [.5, .75]) {
-          gl.setViewport(0, 0, size.width * scale, size.height * scale);
+        const dpr = gl.getPixelRatio();
+        const { width, height } = size;
+        const scale = bufferDensity(width, height, tierDensity(tier, width * height, dpr, true));
+        const viewport = gl.getViewport(new Vector4());
+        try {
+          gl.setViewport(0, 0, Math.floor(width * scale) / dpr, Math.floor(height * scale) / dpr);
           gl.render(scene, probe);
+        } finally {
+          gl.setViewport(viewport);
         }
-        gl.setViewport(0, 0, size.width, size.height);
         invalidate();
       }
       gl.render(scene, camera);
