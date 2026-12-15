@@ -1,9 +1,10 @@
 import { useThree } from '@react-three/fiber';
 import { useLayoutEffect, useRef } from 'react';
 import { usePhone, useRenderTier } from './Device';
+import { setCameraMotion } from './motionIdle';
 import { tierDensity, trackTier } from './renderTier';
 import type { RenderTier } from './renderTier';
-import { demandFrames, gestureWindow, motionBudget } from './frameCadence';
+import { demandFrames, gestureWindow, motionBudget, refineDensity } from './frameCadence';
 
 export function SceneFrameLoop({ active, settled, onTierChange }: {
   readonly active: boolean;
@@ -32,24 +33,45 @@ export function SceneFrameLoop({ active, settled, onTierChange }: {
     const menus = '[role="menu"]:not([hidden]), [aria-expanded="true"]' +
       (CSS.supports('selector(:popover-open)') ? ', :popover-open' : '');
     const sample = trackTier(tier);
+    const webgl = gl.getContext();
+    const context = tier === 'low' && 'fenceSync' in webgl ? webgl : null;
+    let fence: WebGLSync | null = null;
+    let skippedMs = 0;
+    let refining = false;
     const loop = demandFrames((delta, intervalMs) => {
+      if (context && fence) {
+        if (context.clientWaitSync(fence, 0, 0) === context.TIMEOUT_EXPIRED) {
+          skippedMs += intervalMs;
+          loop.wake();
+          return;
+        }
+        context.deleteSync(fence);
+        fence = null;
+      }
+      const elapsed = intervalMs + skippedMs;
+      const step = Math.min(.05, delta + skippedMs / 1000);
+      skippedMs = 0;
       const state = get();
       const { width, height } = state.size;
       const dpr = state.viewport.dpr;
-      const preserve = dpr > 1.25 || studio?.hasAttribute('data-reading') || studio?.getAttribute('data-entry') === 'capture';
-      const moving = settled && gesture.moving && !preserve;
+      const moving = settled && gesture.moving && studio?.getAttribute('data-entry') !== 'capture';
       const resting = tierDensity(tier, width * height, dpr, false);
-      const density = moving ? gesture.lock(Math.min(budget(delta, width * height, dpr), tierDensity(tier, width * height, dpr, true))) : resting;
+      const density = moving
+        ? budget(refining ? elapsed / 1000 : 0, width * height, tierDensity(tier, width * height, dpr, true))
+        : refining ? refineDensity(gl.getPixelRatio(), resting) : resting;
+      refining = density < resting;
+      setCameraMotion(moving || refining);
       if (density !== gl.getPixelRatio()) gl.setPixelRatio(density);
-      state.advance(state.clock.elapsedTime + delta);
+      state.advance(state.clock.elapsedTime + step);
+      if (context && settled) fence = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
       const changed = pose.elements.some((value, i) => Math.abs(value - camera.matrixWorld.elements[i]) > .00001)
         || !projection.equals(camera.projectionMatrix);
       pose.copy(camera.matrixWorld);
       projection.copy(camera.projectionMatrix);
-      gesture.advance(delta, changed && settled);
-      if (gesture.settling || (!gesture.busy && density !== resting)) loop.wake();
+      gesture.advance(step, changed && settled);
+      if (gesture.settling || (refining && !gesture.moving)) loop.wake();
       if (onTierChange && settled) {
-        const next = sample(intervalMs, changed, gesture.busy || !!studio?.querySelector(menus));
+        const next = sample(elapsed, changed, gesture.busy || refining || !!studio?.querySelector(menus));
         if (next !== tier) onTierChange(next);
       }
     }, window);
@@ -59,17 +81,22 @@ export function SceneFrameLoop({ active, settled, onTierChange }: {
     if (settled && onTierChange) loop.wake(2.6);
     const input = (event: Event) => {
       if (event.type === 'blur' && event.target !== window) return;
+      if (event.type === 'wheel' && event.target instanceof Element &&
+          event.target.closest('.monitor-screen-reader, .tv-screen-reader, [role="dialog"]')) return;
       const scene = event.target === gl.domElement || (event.target instanceof Element && !!event.target.closest('.studio-scene') && !event.target.closest('button, [role="dialog"]'));
       gesture.input(event.type, event instanceof PointerEvent ? event.pointerId : -1, scene);
-      loop.wake(event.type === 'pointermove' ? .15 : .8);
+      if (settled && gesture.moving) setCameraMotion(true);
+      loop.wake(gesture.moving || event.type === 'pointermove' ? .15 : .8);
     };
-    const events = ['pointerdown', 'pointerup', 'pointermove', 'pointercancel', 'keydown', 'wheel', 'toggle', 'blur'] as const;
+    const events = ['pointerdown', 'pointerup', 'pointermove', 'pointercancel', 'keydown', 'wheel', 'toggle', 'blur', 'office:motion'] as const;
     const updates = ['office:invalidate', 'resize', 'hashchange', 'popstate', 'pageshow', 'loadeddata', 'seeked'] as const;
     for (const event of events) window.addEventListener(event, input, { passive: true, capture: true });
     for (const event of updates) window.addEventListener(event, refresh, true);
     return () => {
       wake.current = null;
+      setCameraMotion(false);
       loop.stop();
+      if (context && fence) context.deleteSync(fence);
       for (const event of events) window.removeEventListener(event, input, true);
       for (const event of updates) window.removeEventListener(event, refresh, true);
     };

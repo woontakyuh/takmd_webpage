@@ -138,6 +138,9 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   }, [selected, compact, layout, size.width, size.height, reading, sheetPose, tvTeachingPath, scene, awardSubject]);
   const activeView = useRef<0 | 1 | 2 | 3 | 4>(viewCommand.view);
   const lastViewSequence = useRef(viewCommand.sequence);
+  useLayoutEffect(() => {
+    if (roomReady) gl.domElement.dispatchEvent(new Event('office:motion'));
+  }, [gl, viewCommand.sequence, inspection, selected, awardSubject, readingObject, tvTeachingPath]);
   const previousSelected = useRef(selected);
   const previousReading = useRef(reading);
   const previousAward = useRef(awardSubject);

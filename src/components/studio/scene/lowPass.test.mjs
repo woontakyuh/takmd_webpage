@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
-import { Color, Mesh, MeshStandardMaterial, PlaneGeometry, SphereGeometry, Texture } from 'three';
+import { Color, Mesh, MeshStandardMaterial, PlaneGeometry, Texture } from 'three';
 import { diffusePass } from './diffusePass';
-import { orbitGeometry } from './orbitGeometry';
+import { refineDensity } from './frameCadence';
 import { trackTier } from './renderTier';
 
 test('a full calibration window over 50 ms drops one tier', () => {
@@ -27,13 +27,13 @@ test('low pass preserves textures, emissive updates and the original material on
   pass.dispose();
 });
 
-test('motion indices stay in range without mutating the full geometry', () => {
-  const sphere = new SphereGeometry(.08, 48, 32);
-  const indices = sphere.index.array.slice();
-  const motion = orbitGeometry(sphere, 1);
-  expect(motion.index.count).toBeLessThan(indices.length);
-  expect(Math.max(...motion.index.array)).toBeLessThan(sphere.attributes.position.count);
-  expect(sphere.index.array).toEqual(indices);
-  sphere.attributes.position.normalized = true;
-  expect(orbitGeometry(sphere, 1)).toBe(sphere);
+test('one refinement step per frame reaches even fractional resting DPR without overshooting', () => {
+  for (const [resting, steps] of [[1, [.75, 1]], [1.15, [.75, 1, 1.15]], [2, [.75, 1, 1.5, 2]]]) {
+    let density = .5;
+    for (const expected of steps) {
+      density = refineDensity(density, resting);
+      expect(density).toBe(expected);
+    }
+    expect(refineDensity(density, resting)).toBe(resting);
+  }
 });

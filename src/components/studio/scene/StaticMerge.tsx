@@ -1,3 +1,4 @@
+import { cameraMoving } from './motionIdle';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { Matrix4, Mesh, MeshStandardMaterial } from 'three';
@@ -76,6 +77,7 @@ export function StaticMerge({ enabled = true }: { readonly enabled?: boolean }) 
   useEffect(() => () => { for (const group of groups.current) release(group); groups.current = []; }, []);
 
   useFrame(() => {
+    if (cameraMoving()) return;
     frames.current += 1;
     if (frames.current % SWEEP_FRAMES !== 0) return;
     // Diagnostics for the release gate: how many sweeps ran, how many groups stand, how many were taken apart.

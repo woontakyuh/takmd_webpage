@@ -71,12 +71,13 @@ test('downgrades require two slow windows, promotion waits five fast windows', (
   expect(run(79, 16)).toBe('mid');
 });
 
-test('DPR caps apply only to lower tiers and reduce further in motion', () => {
+test('motion limits pixel density without sacrificing resting detail', () => {
   for (const pixels of [815 * 440, 1280 * 720, 8e6]) {
-    expect(tierDensity('low', pixels, 1, true)).toBe(.75);
-    expect(tierDensity('mid', pixels, 1, true)).toBeGreaterThanOrEqual(.75);
+    expect(tierDensity('low', pixels, 1, true)).toBe(.5);
+    expect(tierDensity('mid', pixels, 1, true)).toBeGreaterThan(.5);
   }
-  expect(tierDensity('high', 8e6, 2, true)).toBe(2);
+  expect(tierDensity('high', 8e6, 2, false)).toBe(2);
+  expect(tierDensity('high', 8e6, 2, true)).toBe(.75);
   expect(tierDensity('mid', 360000, 2, false)).toBe(1.15);
   expect(tierDensity('low', 360000, 2, false)).toBe(1);
   for (const tier of ['mid', 'low']) {
@@ -84,21 +85,18 @@ test('DPR caps apply only to lower tiers and reduce further in motion', () => {
   }
 });
 
-test('drag and pinch retain the same density until the final pointer settles', () => {
+test('drag and pinch retain motion mode until the final pointer settles', () => {
   const gesture = gestureWindow();
   gesture.input('pointerdown', 1, true);
-  expect(gesture.lock(1.1)).toBe(1.1);
   gesture.input('pointerdown', 2, true);
   gesture.input('pointerup', 1, true);
   gesture.advance(2, false);
   expect(gesture.moving).toBe(true);
-  expect(gesture.lock(.8)).toBe(1.1);
   gesture.input('pointercancel', 2, true);
-  gesture.advance(.2, false);
+  gesture.advance(.15, false);
   expect(gesture.busy).toBe(true);
   gesture.advance(.2, false);
   expect(gesture.busy).toBe(false);
-  expect(gesture.lock(.3)).toBe(.75);
 });
 
 test('tier change waits through wheel, camera damping and open menu', () => {

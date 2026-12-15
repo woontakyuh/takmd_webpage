@@ -85,7 +85,8 @@ export function trackTier(initial: RenderTier) {
 }
 
 export function tierDensity(tier: RenderTier, pixels: number, dpr: number, moving: boolean) {
+  if (moving) return Math.min(dpr, tier === 'low' ? .5 : tier === 'mid' ? .625 : .75);
   if (tier === 'high') return Math.max(.75, dpr);
-  if (tier === 'low') return moving ? .75 : Math.max(.75, Math.min(1, dpr));
-  return Math.max(.75, Math.min(dpr, 1.15, Math.sqrt((moving ? 620_000 : 1_400_000) / pixels)));
+  if (tier === 'low') return Math.max(.75, Math.min(1, dpr));
+  return Math.max(.75, Math.min(dpr, 1.15, Math.sqrt(1_400_000 / pixels)));
 }

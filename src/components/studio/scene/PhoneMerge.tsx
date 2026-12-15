@@ -1,3 +1,4 @@
+import { cameraMoving } from './motionIdle';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { useRenderTier } from './Device';
@@ -89,7 +90,7 @@ export function PhoneMerge() {
       release(group);
       return false;
     });
-    if (frames.current % SWEEP_FRAMES !== 0 && !(low && frames.current === 1)) return;
+    if (cameraMoving() || (frames.current % SWEEP_FRAMES !== 0 && !(low && frames.current === 1))) return;
 
     groups.current = groups.current.filter(group => {
       if (group.merged.parent === group.anchor && group.anchor.parent === scene) return true;

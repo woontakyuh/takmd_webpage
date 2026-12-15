@@ -6,7 +6,7 @@ import type { StudioSceneProps } from '../types';
 import { DistantGlass } from './DistantGlass';
 import { prepareAreaLightMaterial } from './AreaLightCulling';
 import { useRenderTier } from './Device';
-import { orbitGeometry } from './orbitGeometry';
+import { cameraMoving } from './motionIdle';
 import { diffusePass } from './diffusePass';
 
 type ShadowSnapshot = {
@@ -25,15 +25,9 @@ export function OfficeRenderer({ lighting, environmentIntensity }: Pick<StudioSc
   useLayoutEffect(() => { scene.environmentIntensity = environmentIntensity; }, [scene, environmentIntensity]);
   const snapshots = useRef(new WeakMap<Mesh, ShadowSnapshot>());
   const previousCount = useRef(0);
-  const lod = useMemo(() => new Map<BufferGeometry, BufferGeometry>(), []);
-  useLayoutEffect(() => () => {
-    for (const [source, simplified] of lod) if (source !== simplified) simplified.dispose();
-    lod.clear();
-    previousCount.current = 0;
-  }, [lod, low]);
+  const compiled = useRef(false);
   const frame = useRef(0);
   const pendingShadow = useRef(false);
-  const stillFor = useRef(0);
   const glassCenter = useMemo(() => new Vector3(), []);
   const glass = useMemo(() => new DistantGlass(), []);
   const frustum = useMemo(() => new Frustum(), []);
@@ -56,18 +50,17 @@ export function OfficeRenderer({ lighting, environmentIntensity }: Pick<StudioSc
   }, [gl, lighting, tier, low]);
 
   // Run after controls and all object animation callbacks, then render once.
-  useFrame(({ scene, camera, size, invalidate }, delta) => {
+  useFrame(({ scene, camera, size, invalidate }) => {
     frame.current += 1;
     const currentFrame = frame.current;
     const warm = low && !previousCount.current ? new Array<Mesh>() : null;
-    const restore = new Map<Mesh, BufferGeometry>();
-    const orbit = low && !warm && gl.getPixelRatio() < .9;
+    const motion = cameraMoving();
     let count = 0;
     scene.updateMatrixWorld();
     if (!low) frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     // A fleeting close-up can compile a second set of shaders for the entire
     // transmission pass. Let the demand loop's stationary tail restore refraction.
-    const moving = lastPose.elements.some((value, i) => Math.abs(value - camera.matrixWorld.elements[i]) > .00001);
+    const moving = motion || lastPose.elements.some((value, i) => Math.abs(value - camera.matrixWorld.elements[i]) > .00001);
     lastPose.copy(camera.matrixWorld);
     glass.beginFrame();
     scene.traverseVisible(object => {
@@ -78,15 +71,6 @@ export function OfficeRenderer({ lighting, environmentIntensity }: Pick<StudioSc
         warm.push(object);
       }
       if (low) {
-        if (warm || orbit) {
-          const source = object.geometry;
-          if (warm && !lod.has(source)) lod.set(source, orbitGeometry(source, object.matrixWorld.getMaxScaleOnAxis()));
-          const simplified = lod.get(source);
-          if (orbit && simplified && simplified !== source) {
-            restore.set(object, source);
-            object.geometry = simplified;
-          }
-        }
         if (object.material instanceof MeshPhysicalMaterial) glass.observe(object.material, 0);
         else if (Array.isArray(object.material)) for (const material of object.material) {
           if (material instanceof MeshPhysicalMaterial) glass.observe(material, 0);
@@ -127,14 +111,10 @@ export function OfficeRenderer({ lighting, environmentIntensity }: Pick<StudioSc
       saved.frame = currentFrame;
     });
     if (count !== previousCount.current) gl.shadowMap.needsUpdate = true;
-    if (low) {
-      stillFor.current = moving ? 0 : stillFor.current + delta;
-      pendingShadow.current ||= gl.shadowMap.needsUpdate;
-      gl.shadowMap.autoUpdate = false;
-      gl.shadowMap.needsUpdate = pendingShadow.current && (previousCount.current === 0 || stillFor.current >= .09);
-      if (gl.shadowMap.needsUpdate) pendingShadow.current = false;
-      else if (pendingShadow.current && !moving) invalidate();
-    }
+    pendingShadow.current ||= gl.shadowMap.needsUpdate;
+    gl.shadowMap.needsUpdate = pendingShadow.current && (!previousCount.current || !moving);
+    if (gl.shadowMap.needsUpdate) pendingShadow.current = false;
+    else if (pendingShadow.current && !motion) invalidate();
     previousCount.current = count;
     glass.update(true);
     if (low) scene.traverseVisible(object => {
@@ -144,11 +124,16 @@ export function OfficeRenderer({ lighting, environmentIntensity }: Pick<StudioSc
     gl.transmissionResolutionScale = glassPixels > (gl.transmissionResolutionScale === 1 ? 96 : 112) ? 1 : 0.5;
     const autoUpdate = scene.matrixWorldAutoUpdate;
     scene.matrixWorldAutoUpdate = false;
-    try { gl.render(scene, camera); }
+    try {
+      if (!compiled.current) {
+        compiled.current = true;
+        void gl.compileAsync(scene, camera);
+      }
+      gl.render(scene, camera);
+    }
     finally {
       scene.matrixWorldAutoUpdate = autoUpdate;
       if (low) diffuse.restore();
-      for (const [mesh, source] of restore) mesh.geometry = source;
       if (warm) for (const mesh of warm) mesh.frustumCulled = true;
     }
   }, 1);
