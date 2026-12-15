@@ -22,6 +22,8 @@
 .studio :focus-visible { outline: 2px solid var(--studio-teal); outline-offset: 4px; }
 .studio-stage { position: relative; height: 100svh; min-height: min(560px, 100svh); overflow: hidden; transform: translateZ(0); color: var(--studio-ink); background: var(--studio-paper); transition: background var(--studio-panel); }
 .studio-scene { position: absolute; inset: 0; z-index: 1; touch-action: none; }
+/* Offscreen Html focus targets must not scroll the canvas away from the camera. */
+.studio-scene > div:has(canvas), .studio-scene > div > div:has(> canvas) { overflow: clip !important; }
 .studio-scene canvas { touch-action: none; }
 .studio[data-reading='ai'] .studio-scene { touch-action: pan-y pinch-zoom; }
 /* A pinch or double-tap that starts on the tabs, title or any overlay zoomed the whole page in iOS Safari: the 3D view
