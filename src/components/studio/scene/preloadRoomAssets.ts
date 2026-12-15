@@ -5,7 +5,6 @@ import { profileImage } from '../../../data/cv';
 import { preloadLounge } from './OfficeLounge';
 import { preloadGuitar } from './FenderStrat';
 import { preloadEames } from './EamesLounge';
-import { BEOSOUND_ALBUMS } from './BeosoundAlbums';
 import { STICKERS_TEXTURES } from './MacMiniStickers';
 import { HALLYM_PLAQUE_TEXTURES } from './HallymPlaque';
 import { SNUH_AWARD_TEXTURES } from './SnuhAward';
@@ -43,7 +42,6 @@ export function preloadRoomAssets(phone: boolean, _night: boolean): void {
     return;
   }
   useGLTF.setDecoderPath('/vendor/draco/');
-  Object.values(BEOSOUND_ALBUMS).forEach(album => useTexture.preload(album.cover));
   const models = [
     '/models/surfboard-packed.glb?v=20260925',
     phone ? '/models/garments/control-gi-phone-packed.glb?v=20260925' : '/models/garments/control-gi.glb?v=20260918-meshopt',

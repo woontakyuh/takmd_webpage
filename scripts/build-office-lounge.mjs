@@ -1,7 +1,7 @@
 // Use Node 22 with @gltf-transform/{core,extensions,functions} 4.5.1 and draco3dgltf
 // installed under NODE_PATH, as for build-office-assets.mjs.
 import { createRequire } from 'node:module';
-import { mkdir, stat, readFile } from 'node:fs/promises';
+import { mkdir, stat } from 'node:fs/promises';
 import { MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
 
 const require = createRequire(import.meta.url);
@@ -47,10 +47,4 @@ for (const [source, name, ratio] of [
     .reduce((total, primitive) => total + primitive.getIndices().getCount() / 3, 0);
   if (!triangles) throw new Error('No geometry in ' + name);
   console.log(name, (await stat(input)).size, '->', (await stat(target)).size, 'bytes', triangles, 'triangles');
-}
-const catalog = await readFile('src/components/studio/scene/BeosoundAlbums.ts', 'utf8');
-for (const [, file] of catalog.matchAll(/cover: ["']\/models\/audio\/([^"']+)["']/g)) {
-  const target = output + '/' + file.replace(/\.jpg$/, '.webp');
-  await sharp('public/models/audio/' + file).resize(112, 112, { fit: 'inside' })
-    .webp({ quality: 72, effort: 5 }).toFile(target);
 }

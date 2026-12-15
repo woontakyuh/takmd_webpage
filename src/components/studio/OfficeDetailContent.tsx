@@ -24,8 +24,8 @@ export function CreditsDetails() {
     </section>)}
     <section className="studio-editorial-note"><span>Original adaptations</span><h3>Office objects.</h3>
       <p>The Florence Knoll Relaxed two-seater and Logitech MX Master 4 are original visual models made from reference photographs. They are not official manufacturer CAD models.</p>
-      <p>The Beosound 9000 is an original reference-based model in classic silver and black, using the manufacturer’s dimensions and near-upright shelf mounting arrangement.</p>
-      <div className="office-detail-links"><SourceLink href="/models/beosound-9000/PROVENANCE.md">Source and adaptation details</SourceLink></div>
+      <p>The stereo pairs an Acoustic Research AR-XA turntable with a Fisher 500-TX receiver and two AR-3a loudspeakers. Each model was built from reference photographs.</p>
+      <div className="office-detail-links"><SourceLink href="https://holthill.com/products/acoustic-research-ar-xa-turntable">AR-XA turntable</SourceLink><SourceLink href="https://hifi-wiki.com/index.php/Fisher_500-TX">Fisher 500-TX receiver</SourceLink></div>
       <p>The whisky collection uses bottle geometry traced from product silhouettes, with surface and label references from product photographs.</p>
       <div className="office-detail-links"><SourceLink href="/models/whisky/SOURCE.md">Product references and image sources</SourceLink></div>
     </section>

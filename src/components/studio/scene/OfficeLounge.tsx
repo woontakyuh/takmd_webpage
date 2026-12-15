@@ -1,4 +1,3 @@
-import { useTexture } from '@react-three/drei';
 import { useLoader } from '@react-three/fiber';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { FenderMusicCorner, FENDER_MUSIC_CORNER_BOUNDS } from './FenderMusicCorner';
@@ -6,18 +5,15 @@ import { Movable } from './Movable';
 import { LoungeSofa } from './LoungeSofa';
 import { EamesLounge } from './EamesLounge';
 import { NoguchiTable } from './NoguchiTable';
-import { Beosound9000 } from './Beosound9000';
+import { StereoPlayer } from './StereoPlayer';
 import { AR3aPair } from './AR3a';
 import { UsmLowboard } from './UsmLowboard';
 import { ROOM } from './config';
-import { BEOSOUND_ALBUMS } from './BeosoundAlbums';
-import { sleeveTexture } from './loungeAssets';
 
 const TABLE_POSITION = [0.78, 0.0185, 1.08] as const;
 
 export function preloadLounge() {
   useLoader.preload(SVGLoader, '/models/fender/fender-logo.svg');
-  for (const album of Object.values(BEOSOUND_ALBUMS)) useTexture.preload(sleeveTexture(album.cover));
 }
 
 export function OfficeLounge({ reducedMotion }: { readonly reducedMotion: boolean }) {
@@ -31,9 +27,7 @@ export function OfficeLounge({ reducedMotion }: { readonly reducedMotion: boolea
       </group>
     </group></Movable>
     <UsmLowboard />
-    <group name="Beosound 9000 shelf display" position={[0, .82, 3.111]} rotation={[0, Math.PI, 0]}>
-      <Beosound9000 reducedMotion={reducedMotion} />
-    </group>
+    <StereoPlayer />
     <AR3aPair />
   </group>;
 }

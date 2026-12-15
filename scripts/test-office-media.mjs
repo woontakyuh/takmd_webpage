@@ -1,3 +1,4 @@
+import { checkOfficeStereo } from './check-office-stereo.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
@@ -10,7 +11,6 @@ await mkdir(evidence, { recursive: true });
 const preview = process.env.OFFICE_TEST_URL ? null : await startPublicPreview(build);
 const base = process.env.OFFICE_TEST_URL ?? preview.origin;
 const log = [];
-const pressAccessible = async locator => { await locator.focus(); await locator.press('Enter'); };
 async function clickProjectedGroup(page, name, local = [0, 0, .0056]) {
   const point = await page.evaluate(({ targetName, localPoint }) => {
     const state = window.officeTestScene(), target = state.scene.getObjectByName(targetName);
@@ -27,30 +27,6 @@ async function clickProjectedGroup(page, name, local = [0, 0, .0056]) {
     return { x, y, targetHit, canvas: document.elementFromPoint(x, y) === state.gl.domElement };
   }, { targetName: name, localPoint: local });
   assert.ok(point.canvas && point.targetHit, `${name} is exposed to a real canvas pointer: ${JSON.stringify(point)}`);
-  await page.mouse.click(point.x, point.y);
-  return point;
-}
-async function clickVisibleAlbumCase(page) {
-  const point = await page.evaluate(() => {
-    const state = window.officeTestScene(), targets = [];
-    state.scene.traverse(object => { if (/^Album case \d+:/.test(object.name)) targets.push(object); });
-    for (const target of targets) {
-      const center = target.position.clone().set(0, 0, .0056);
-      target.localToWorld(center).project(state.camera);
-      const x = (center.x + 1) * innerWidth / 2, y = (1 - center.y) * innerHeight / 2;
-      if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
-      state.raycaster.setFromCamera(state.pointer.clone().set(center.x, center.y), state.camera);
-      const hit = state.raycaster.intersectObjects(state.scene.children, true).find(item => {
-        for (let object = item.object; object; object = object.parent) if (!object.visible) return false;
-        return true;
-      });
-      let exact = false;
-      for (let object = hit?.object; object; object = object.parent) if (object === target) exact = true;
-      if (exact && document.elementFromPoint(x, y) === state.gl.domElement) return { x, y, name: target.name };
-    }
-    return null;
-  });
-  assert.ok(point, 'at least one displayed physical CD case can be reached by a canvas pointer');
   await page.mouse.click(point.x, point.y);
   return point;
 }
@@ -102,7 +78,7 @@ try {
   });
   const response = await page.goto(base, { waitUntil: 'domcontentloaded' });
   assert.equal(response?.status(), 200, 'built office responds successfully');
-  await page.getByRole('button', { name: 'Inspect Beosound 9000 CD system', exact: true }).waitFor({ timeout: 90000 });
+  await page.getByRole('button', { name: 'Inspect vintage stereo', exact: true }).waitFor({ timeout: 90000 });
   await page.waitForFunction(() => window.officeTestScene()?.gl.domElement && document.querySelector('#office-music-control button'));
   await page.screenshot({ path: join(evidence, 'office-entry-reader.png'), fullPage: true });
   log.push(`Surface: Chromium desktop ${await page.evaluate(() => `${innerWidth}x${innerHeight}`)} at ${base}`);
@@ -112,145 +88,14 @@ try {
   await page.getByRole('button', { name: 'Play music', exact: true }).waitFor({ timeout: 30000 });
   await page.screenshot({ path: join(evidence, 'office-desktop.png'), fullPage: true });
 
-  // Start the default CD from the real player control, then record actual media progress.
-  await page.getByRole('button', { name: 'Inspect Beosound 9000 CD system', exact: true }).click();
-  await page.getByRole('group', { name: 'Beosound physical buttons' }).waitFor();
-  await page.screenshot({ path: join(evidence, 'cd-system-focused.png'), fullPage: true });
-  const controls = page.getByRole('group', { name: 'Beosound physical buttons' });
-  await pressAccessible(controls.getByRole('button', { name: 'Play selected CD', exact: true }));
-  await page.waitForFunction(() => {
-    const audio = document.querySelector('audio[data-active="true"]');
-    return audio && !audio.paused && audio.currentTime > .3;
-  }, null, { timeout: 60000 });
-  const firstAudio = await page.evaluate(() => {
-    const audio = document.querySelector('audio[data-active="true"]');
-    return { src: new URL(audio.currentSrc).pathname, time: audio.currentTime, paused: audio.paused };
-  });
-  assert.equal(firstAudio.src, '/audio/two-ton-shoe-paper-bag.m4a');
-  await page.screenshot({ path: join(evidence, 'cd-playing-before-swap.png'), fullPage: true });
-  log.push(`CD playback started: ${JSON.stringify(firstAudio)}`);
-
-  const albumHit = await clickVisibleAlbumCase(page);
-  await page.getByRole('region', { name: 'CD collection' }).waitFor();
-  const catalogBefore = await page.locator('button[data-cd-album]').evaluateAll(buttons => buttons.map(button => button.getAttribute('data-cd-album')));
-  assert.equal(catalogBefore.length, 10, 'all ten albums remain in the cover flow');
-  const coverFlowPosition = page.locator('.cd-cover-flow-position');
-  let albumIndex = Number((await coverFlowPosition.textContent())?.split('/')[0]?.trim());
-  while (albumIndex !== 8) {
-    const previousPosition = (await coverFlowPosition.textContent())?.trim();
-    const next = albumIndex < 8;
-    await page.getByRole('button', { name: next ? 'Next album' : 'Previous album', exact: true }).click();
-    await page.waitForFunction(previous => document.querySelector('.cd-cover-flow-position')?.textContent?.trim() !== previous, previousPosition);
-    albumIndex = Number((await coverFlowPosition.textContent())?.split('/')[0]?.trim());
-  }
-  await page.getByRole('button', { name: 'Browse Maroon 5 — Songs About Jane [Special Repackage]', exact: true }).waitFor();
-  assert.equal((await coverFlowPosition.textContent())?.trim(), '08 / 10', 'the actual cover-flow controls reach catalog position 8');
-  await page.screenshot({ path: join(evidence, 'cd-coverflow-browsed.png'), fullPage: true });
-  await page.getByRole('button', { name: 'Place in player', exact: true }).click();
-  await page.locator('button.cd-physical-slot[data-slot="1"]').waitFor({ state: 'visible', timeout: 15000 });
-  const inventoryBefore = await page.locator('button.cd-physical-slot').evaluateAll(buttons => buttons.map(button => ({
-    slot: Number(button.dataset.slot), label: button.getAttribute('aria-label'),
-    contents: document.getElementById(button.getAttribute('aria-describedby'))?.textContent?.trim(),
-  })));
-  assert.equal(inventoryBefore.length, 6, 'physical picker exposes all six slots');
-  assert.ok(inventoryBefore.every(slot => slot.contents), 'all initial slot contents are described');
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await page.getByRole('button', { name: 'Place in player', exact: true }).click();
-  await page.getByRole('button', { name: 'Place Songs About Jane [Special Repackage] in CD 2', exact: true }).click();
-  await page.getByText('Changing disc…', { exact: true }).waitFor({ timeout: 10000 });
-  const duringExchange = await page.evaluate(() => {
-    const audio = document.querySelector('audio[data-active="true"]');
-    return { src: new URL(audio.currentSrc).pathname, time: audio.currentTime, paused: audio.paused };
-  });
-  assert.equal(duringExchange.src, firstAudio.src, 'the current physical CD keeps its audio source during an unrelated exchange');
-  assert.equal(duringExchange.paused, false, 'the current CD keeps playing through the physical exchange');
-  await page.getByText('Changing disc…', { exact: true }).waitFor({ state: 'detached', timeout: 60000 });
-  await page.screenshot({ path: join(evidence, 'cd-exchange-settled.png'), fullPage: true });
-  log.push(`Exchange while CD 1 was playing: ${JSON.stringify(duringExchange)}`);
-
-  // Check that slot 2 changed, the displaced unmounted album was not silently added to another slot, and all others stay fixed.
-  await page.getByRole('button', { name: 'Move disc', exact: true }).click();
-  await page.locator('button.cd-physical-slot[data-slot="1"]').waitFor({ state: 'visible', timeout: 15000 });
-  const inventoryAfter = await page.locator('button.cd-physical-slot').evaluateAll(buttons => buttons.map(button => ({
-    slot: Number(button.dataset.slot), label: button.getAttribute('aria-label'),
-    contents: document.getElementById(button.getAttribute('aria-describedby'))?.textContent?.trim(),
-  })));
-  const contentsBefore = inventoryBefore.map(slot => slot.contents);
-  const contentsAfter = inventoryAfter.map(slot => slot.contents);
-  assert.match(contentsAfter[1] ?? '', /CD 2Maroon 5 · Songs About Jane \[Special Repackage\]/, 'the selected album occupies CD 2');
-  const sourceSlot = inventoryBefore.findIndex(slot => /Maroon 5 · Songs About Jane/.test(slot.contents ?? ''));
-  for (const index of inventoryBefore.map((_slot, index) => index)) {
-    if (index === 1) continue;
-    if (index === sourceSlot) assert.match(contentsAfter[index] ?? '', new RegExp(`CD ${index + 1}Empty slot`), 'the prior album source becomes empty');
-    else assert.equal(contentsAfter[index], contentsBefore[index], `unrelated CD ${index + 1} retains its exact album position`);
-  }
-  const catalogAfter = await page.locator('button[data-cd-album]').evaluateAll(buttons => buttons.map(button => button.getAttribute('data-cd-album')));
-  assert.deepEqual(catalogAfter, catalogBefore, 'physical placement does not reorder the cover-flow catalog');
-  await page.screenshot({ path: join(evidence, 'cd-slot-order-after-swap.png'), fullPage: true });
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Close CD collection', exact: true }).click();
-  await page.getByRole('region', { name: 'CD collection' }).waitFor({ state: 'detached' });
-  log.push(`Physical slot contents before: ${JSON.stringify(inventoryBefore.map(slot => slot.contents))}`);
-  log.push(`Physical slot contents after: ${JSON.stringify(inventoryAfter.map(slot => slot.contents))}`);
-  log.push(`Cover-flow album IDs before/after swap: ${JSON.stringify(catalogBefore)} / ${JSON.stringify(catalogAfter)}; physical CD case pointer ${JSON.stringify(albumHit)}`);
-
-  // Real player controls select the moved CD, advance an available track, and pause/resume its media element.
-  await pressAccessible(controls.getByRole('button', { name: 'Select CD 2', exact: true }));
-  await page.waitForFunction(() => {
-    const audio = document.querySelector('audio[data-active="true"]');
-    return audio && !audio.paused && audio.currentTime > .2 && new URL(audio.currentSrc).pathname === '/audio/collection/album-08-track-01.m4a';
-  }, null, { timeout: 60000 });
-  const movedTrack = await page.evaluate(() => {
-    const audio = document.querySelector('audio[data-active="true"]');
-    return { src: new URL(audio.currentSrc).pathname, time: audio.currentTime, paused: audio.paused };
-  });
-  await pressAccessible(controls.getByRole('button', { name: 'Next track', exact: true }));
-  await page.waitForFunction(() => {
-    const audio = document.querySelector('audio[data-active="true"]');
-    return audio && !audio.paused && audio.currentTime > .2 && new URL(audio.currentSrc).pathname === '/audio/collection/album-08-track-02.m4a';
-  }, null, { timeout: 60000 });
-  await page.waitForFunction(() => {
-    const audio = document.querySelector('audio[data-active="true"]');
-    const gains = window.__officeAudioGains.map(gain => gain.gain.value);
-    return audio && !audio.paused && gains.some(gain => gain > .35);
-  }, null, { timeout: 30000 });
-  const nextTrack = await page.evaluate(() => {
-    const audio = document.querySelector('audio[data-active="true"]');
-    return { src: new URL(audio.currentSrc).pathname, time: audio.currentTime, paused: audio.paused };
-  });
-  const gainsBefore = await page.evaluate(() => window.__officeAudioGains.map(gain => gain.gain.value));
-  const volumeBefore = Math.round(Math.max(...gainsBefore) * 90);
-  let settledGain = Math.max(...gainsBefore);
-  for (let step = 0; step < 2; step++) {
-    const previousGain = settledGain;
-    await pressAccessible(controls.getByRole('button', { name: 'Increase volume', exact: true }));
-    await page.waitForFunction(previous => Math.max(...window.__officeAudioGains.map(gain => gain.gain.value)) > previous + .005, previousGain, { timeout: 5000 });
-    settledGain = await page.evaluate(() => Math.max(...window.__officeAudioGains.map(gain => gain.gain.value)));
-  }
-  const gains = await page.evaluate(() => window.__officeAudioGains.map(gain => gain.gain.value));
-  const volumeAfter = Math.round(Math.max(...gains) * 90);
-  assert.equal(volumeAfter, volumeBefore + 2, 'the two physical volume-key presses raise Web Audio gain by two steps');
-  assert.ok(gains.some(value => Math.abs(value - volumeAfter / 90) < .002), `an active Web Audio gain follows the physical control (${gains.join(', ')})`);
-  await page.screenshot({ path: join(evidence, 'cd-volume-raised.png'), fullPage: true });
-  await pressAccessible(controls.getByRole('button', { name: 'Pause CD', exact: true }));
-  await page.waitForFunction(() => document.querySelector('audio[data-active="true"]')?.paused === true);
-  const pausedAt = await page.evaluate(() => document.querySelector('audio[data-active="true"]')?.currentTime ?? -1);
-  await page.waitForTimeout(750);
-  const heldAt = await page.evaluate(() => document.querySelector('audio[data-active="true"]')?.currentTime ?? -1);
-  assert.ok(Math.abs(heldAt - pausedAt) < .015, 'paused playback time remains stationary');
-  await pressAccessible(controls.getByRole('button', { name: 'Play selected CD', exact: true }));
-  await page.waitForFunction(previous => {
-    const audio = document.querySelector('audio[data-active="true"]');
-    return audio && !audio.paused && audio.currentTime > previous + .2;
-  }, pausedAt, { timeout: 30000 });
-  log.push(`Moved disc playback: ${JSON.stringify(movedTrack)}; next track: ${JSON.stringify(nextTrack)}`);
-  log.push(`Volume ${volumeBefore} → ${volumeAfter}; Web Audio gains: ${JSON.stringify(gains)}`);
-  log.push(`Pause held media at ${pausedAt.toFixed(3)}s → ${heldAt.toFixed(3)}s; resume advanced it.`);
-
-  // Cabinet approach/open and bottle selection use the visible 3D objects and real canvas pointer clicks.
-  await page.getByRole('button', { name: 'Return from Beosound 9000', exact: true }).click();
-  await page.screenshot({ path: join(evidence, 'office-after-cd-return.png'), fullPage: true });
-  await page.waitForFunction(() => window.officeTestScene()?.scene.getObjectByName('Bang & Olufsen Beosound 9000')?.userData.active === false, null, { timeout: 10000 });
+  await checkOfficeStereo(page, evidence);
+  const gain = await page.evaluate(() => window.__officeAudioGains.at(-1).gain.value);
+  assert.ok(Math.abs(gain - 33 / 90) < .001);
+  if (process.env.STEREO_ONLY === '1') {
+    assert.deepEqual(errors, []);
+    assert.deepEqual(failed, []);
+    console.log('PASS stereo playback, track selection, gain, pause, resume and return');
+  } else {
   await page.getByRole('button', { name: 'Return to the overview', exact: true }).click();
   await page.evaluate(() => { window.officeLastCamera = null; window.officeStableCameraFrames = 0; });
   await page.waitForFunction(() => {
@@ -374,7 +219,7 @@ try {
   log.push(`Opened cabinet with ${bottles.length} loaded bottle objects: ${JSON.stringify(bottles)}`);
   log.push(`Canvas click opened cabinet at ${JSON.stringify(cabinetPoint)}; click projected onto ${bottlePoint.bottle}: ${JSON.stringify(bottlePoint)}; bottle presented and returned to its open cabinet.`);
   const activeAudio = await page.evaluate(() => {
-    const audio = document.querySelector('audio[data-active="true"]');
+    const audio = document.querySelector('audio[data-office-music="true"]');
     return audio && { time: audio.currentTime, paused: audio.paused, error: audio.error?.message ?? null };
   });
   assert.ok(activeAudio && !activeAudio.paused && activeAudio.time > 1 && activeAudio.error === null, 'audio keeps playing during the cabinet journey');
@@ -385,6 +230,7 @@ try {
   await writeFile(join(evidence, 'run.log'), `${log.join('\n')}\n`, 'utf8');
   console.log(`PASS office media journey; evidence ${evidence}`);
   console.log(log.join('\n'));
+  }
   await context.close();
 } catch (error) {
   await writeFile(join(evidence, 'run.log'), `${log.join('\n')}\nFAIL: ${error.stack ?? error}\n`, 'utf8');

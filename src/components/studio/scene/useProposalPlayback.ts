@@ -64,7 +64,7 @@ export function useProposalPlayback({ src, hlsSrc }: { readonly src: string | nu
       const error = () => setState(previous => ({ ...previous, playing: false, message: 'This recording could not load. Press Play to try again.' }));
       const fullscreen = () => video.setAttribute('aria-hidden', String(document.fullscreenElement !== video));
       const otherMusic = (event: Event) => {
-        if (event.target instanceof HTMLAudioElement && event.target.dataset.beosound === '9000') video.pause();
+        if (event.target instanceof HTMLAudioElement && event.target.dataset.officeMusic === 'true') video.pause();
       };
       const syncEvents = ['pause', 'ended', 'timeupdate', 'durationchange', 'volumechange'] as const;
       for (const event of syncEvents) video.addEventListener(event, sync);

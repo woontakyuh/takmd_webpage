@@ -1,0 +1,58 @@
+.stereo-panel {
+  position: absolute;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  color: #302c25;
+  background: #f8f6f0f5;
+  box-shadow: 0 4px 16px #221a111a;
+  pointer-events: auto;
+}
+.stereo-panel select {
+  width: clamp(105px, calc(100vw - 238px), 288px);
+  height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: 14px var(--studio-sans);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.stereo-panel button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.stereo-panel .office-music-volume { order: 1; }
+.stereo-panel .office-music-volume-popup {
+  top: auto;
+  bottom: calc(100% + 10px);
+  background: #f8f6f0;
+  padding: 10px 0;
+  border-radius: 8px;
+  --studio-muted: #454038;
+  --studio-line: #c7bfae;
+  --studio-light: #f8f6f0;
+}
+.stereo-error {
+  position: absolute;
+  top: calc(100% + 4px);
+  width: max-content;
+  padding: 6px 10px;
+  color: #302c25;
+  background: #f8f6f0;
+  font: 13px var(--studio-sans);
+}
+.stereo-panel .stereo-error { top: auto; bottom: 100%; }

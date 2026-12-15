@@ -1,5 +1,5 @@
-import { BEOSOUND_ALBUMS } from './BeosoundAlbums';
-import type { AlbumId } from './BeosoundAlbums';
+import { MUSIC_ALBUMS } from './MusicAlbums';
+import type { AlbumId } from './MusicAlbums';
 
 // Keys are stable album IDs and the release's printed track number.
 // Add a supplied file here to enable that track without changing catalog metadata.
@@ -33,8 +33,8 @@ export const TRACK_AUDIO: Readonly<Record<string, string>> = {
   '10:5': '/audio/collection/album-10-track-05.m4a',
 };
 export function trackAudio(album: AlbumId, track: number): string | undefined {
-  return BEOSOUND_ALBUMS[album]?.tracks.some(item => item.number === track) ? TRACK_AUDIO[`${album}:${track}`] : undefined;
+  return MUSIC_ALBUMS[album]?.tracks.some(item => item.number === track) ? TRACK_AUDIO[`${album}:${track}`] : undefined;
 }
 export function firstPlayableTrack(album: AlbumId | null | undefined): number | undefined {
-  return album ? BEOSOUND_ALBUMS[album]?.tracks.find(item => trackAudio(album, item.number))?.number : undefined;
+  return album ? MUSIC_ALBUMS[album]?.tracks.find(item => trackAudio(album, item.number))?.number : undefined;
 }

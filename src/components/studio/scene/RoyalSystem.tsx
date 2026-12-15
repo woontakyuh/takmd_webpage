@@ -28,6 +28,7 @@ const RAIL_WIDTH = 0.034;
 const CENTER_SHELF_WIDTH = 1.35;
 const SIDE_BAY_WIDTH = 1.05;
 const SHELF_DEPTH = 0.3;
+const STEREO_SHELF_DEPTH = 0.4;
 const SHELF_THICKNESS = 0.019;
 const LOWER_SHELF_TOP = 0.82;
 const CABINET_WIDTH = SIDE_BAY_WIDTH;
@@ -168,9 +169,10 @@ function WallRail({ x, centerY, height, wood }: {
 }
 
 function Shelf({ centerX, top, width = SIDE_BAY_WIDTH, wood }: ShelfProps) {
-  const centerZ = WALL_FACE_Z - MOUNTING_STANDOFF - RAIL_DEPTH - SHELF_DEPTH / 2;
+  const depth = width === CENTER_SHELF_WIDTH ? STEREO_SHELF_DEPTH : SHELF_DEPTH;
+  const centerZ = WALL_FACE_Z - MOUNTING_STANDOFF - RAIL_DEPTH - depth / 2;
   return <group name={`royal-inspired-${width}m-shelf-top-${top}`}>
-    <Block size={[width - 0.006, SHELF_THICKNESS, SHELF_DEPTH]}
+    <Block size={[width - 0.006, SHELF_THICKNESS, depth]}
       position={[centerX, top - SHELF_THICKNESS / 2, centerZ]}
       color={WOOD_COLOR} texture={wood} radius={0.004} roughness={0.5} />
   </group>;
@@ -190,10 +192,11 @@ function SteelHangers() {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     const railFrontZ = WALL_FACE_Z - MOUNTING_STANDOFF - RAIL_DEPTH;
-    const backZ = railFrontZ - 0.006, frontZ = railFrontZ - SHELF_DEPTH + 0.025;
+    const backZ = railFrontZ - 0.006;
     const transform = new Object3D(), start = new Vector3(), end = new Vector3(), direction = new Vector3(), up = new Vector3(0, 1, 0);
     let index = 0;
     for (const { x, top } of hangers) {
+      const frontZ = railFrontZ - (top === LOWER_SHELF_TOP ? STEREO_SHELF_DEPTH : SHELF_DEPTH) + 0.025;
       const underside = top - SHELF_THICKNESS - 0.004;
       const rods = [
         [underside, backZ, underside, frontZ, 0.0045],

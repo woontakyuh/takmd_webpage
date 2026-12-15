@@ -55,6 +55,7 @@ export const PERSONAL_ROOM = {
   clock: { position: [0.91, 0.9628, 3.104], rotation: Math.PI, scale: 0.6 },
   gallery: { position: [0, 1.94, 3.245], rotation: Math.PI },
   chair: { position: [-0.2, 0.0185, -2.59], rotation: Math.PI - 0.23 },
+  stereo: { position: [0, 0.82, 3.061], rotation: Math.PI },
   credenza: { position: [-2.42, 0.0185, 0.55], width: 3.023, depth: 0.373, height: 0.55 },
   music: { position: [2.47, 0.0185, -1.48], rotation: -Math.PI / 2 },
   signe: { position: [-2.63, 0.0185, 3.18], radius: .0555 },
@@ -156,7 +157,7 @@ export const FOCUS: typeof PERSONAL_FOCUS = ACADEMIC_OFFICE ? {
 export const PERSONAL_MOBILE_TOUR: readonly [CameraPose, CameraPose, CameraPose, CameraPose, CameraPose] = [
   { position: [6, 3.5, -6.5], target: [0.1, 0.85, -0.1], zoom: 1 },
   // Talks along the wall from the far right: the certificates, the award photo and the gold plaque on the left, the
-  // whole television, the clock and the Beosound below; the books bay only peeks in at the edge (owner's reference).
+  // whole television, the clock and the stereo below; the books bay only peeks in at the edge (owner's reference).
   { position: [3.6, 1.6, -1.0], target: [0.6, 1.5, 3.36], zoom: 1 },
   { position: [1.45, 2.3, 0.6], target: [-2.42, 0.867, 0.6], zoom: 1 },
   { position: [-0.95, 1.7, -4.8], target: [2.4, 0.7, -2.15], zoom: 1 },

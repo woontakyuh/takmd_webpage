@@ -1,13 +1,12 @@
 export const ALBUM_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 export type AlbumId = typeof ALBUM_IDS[number];
 export type AlbumTrack = { readonly number: number; readonly title: string };
-export type BeosoundAlbum = {
+export type MusicAlbum = {
  readonly artist: string; readonly album: string; readonly year: number;
  readonly cover: string; readonly source: string; readonly tracks: readonly AlbumTrack[];
 };
 
-// Release-specific catalog metadata; audio availability is owned by BeosoundTracks.
-export const BEOSOUND_ALBUMS: Record<AlbumId, BeosoundAlbum> = {
+export const MUSIC_ALBUMS: Record<AlbumId, MusicAlbum> = {
   1: {
     artist: "Two Ton Shoe", album: "Resoled", year: 2002,
     cover: "/models/audio/two-ton-shoe-resoled-cover.webp", source: "https://music.apple.com/us/album/resoled/30626614?uo=4",

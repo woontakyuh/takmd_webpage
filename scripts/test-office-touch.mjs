@@ -1,3 +1,4 @@
+import { checkOfficeStereo } from './check-office-stereo.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
@@ -57,28 +58,11 @@ try {
       return {x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};
     },{name,local});
   }
-  await page.getByRole('button',{name:'Inspect Beosound 9000 CD system',exact:true}).focus();
-  await page.getByRole('button',{name:'Inspect Beosound 9000 CD system',exact:true}).press('Enter');
-  await page.getByRole('group',{name:'Beosound physical buttons'}).waitFor();
-  await page.waitForTimeout(3000);
-  // Touch the extra region outside the old 39mm-wide plane.
-  const extra=await page.evaluate(()=>{
-    const s=window.officeTestScene(),o=s.scene.getObjectByName('Beosound touch Play selected CD'),old=s.scene.getObjectByName('Beosound native Play selected CD');
-    const p=o.position.clone().set(o.geometry.parameters.width*.44,0,0);o.localToWorld(p);
-    const oldLocal=old.worldToLocal(p.clone());p.project(s.camera);
-    const r=s.gl.domElement.getBoundingClientRect();
-    return {outsideOld:Math.abs(oldLocal.x)>.0195,x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};
-  });
-  assert(extra.outsideOld);
-  await page.screenshot({path:join(evidence,'phone-cd-before.png')});
-  await page.touchscreen.tap(extra.x,extra.y);
-  await page.waitForFunction(()=>{const a=document.querySelector('audio[data-active="true"]');return a&&!a.paused&&a.currentTime>.2;},null,{timeout:60000});
-  records.push({scenario:'expanded native play target',...extra,result:'playing'});
-  await page.screenshot({path:join(evidence,'phone-cd-playing.png')});
-  const pause=await point('Beosound native Pause CD');await page.touchscreen.tap(pause.x,pause.y);
-  await page.waitForFunction(()=>document.querySelector('audio[data-active="true"]')?.paused);
-  await page.screenshot({path:join(evidence,'phone-cd-paused.png')});
-  await page.getByRole('button',{name:'Return from Beosound 9000',exact:true}).click();
+  await checkOfficeStereo(page, evidence, true);
+  records.push({scenario:'touch playback, track selection, gain, pause, resume and return',result:'passed'});
+  if (process.env.STEREO_ONLY === '1') {
+    assert.deepEqual(errors, []);
+  } else {
   await page.getByRole('button',{name:'UBE & Teaching',exact:true}).click();
   await page.waitForTimeout(2800);
   const instrument=await point('Workshop /ube',[0,.035,0]);
@@ -138,5 +122,6 @@ try {
   assert(listenerResult.result.value<10);
   records.push({scenario:'idle listeners after interactions',count:listenerResult.result.value});
   assert.deepEqual(errors,[]);
+  }
   console.log(JSON.stringify(records,null,2));
 } finally {await writeFile(join(evidence,'touch-results.json'),JSON.stringify(records,null,2));await browser.close();await preview?.close();}
