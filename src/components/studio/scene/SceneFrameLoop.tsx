@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { usePhone, useRenderTier } from './Device';
 import { tierDensity, trackTier } from './renderTier';
 import type { RenderTier } from './renderTier';
-import { demandFrames, motionBudget } from './frameCadence';
+import { demandFrames, gestureWindow, motionBudget } from './frameCadence';
 
 export function SceneFrameLoop({ active, settled, onTierChange }: {
   readonly active: boolean;
@@ -28,27 +28,28 @@ export function SceneFrameLoop({ active, settled, onTierChange }: {
     const pose = camera.matrixWorld.clone();
     const projection = camera.projectionMatrix.clone();
     const budget = motionBudget(phone);
-    let motionTail = 0;
+    const gesture = gestureWindow();
+    const menus = '[role="menu"]:not([hidden]), [aria-expanded="true"]' +
+      (CSS.supports('selector(:popover-open)') ? ', :popover-open' : '');
     const sample = trackTier(tier);
     const loop = demandFrames((delta, intervalMs) => {
       const state = get();
       const { width, height } = state.size;
       const dpr = state.viewport.dpr;
       const preserve = dpr > 1.25 || studio?.hasAttribute('data-reading') || studio?.getAttribute('data-entry') === 'capture';
-      const moving = settled && motionTail > 0 && !preserve;
+      const moving = settled && gesture.moving && !preserve;
       const resting = tierDensity(tier, width * height, dpr, false);
-      const density = moving ? Math.min(budget(delta, width * height, dpr), tierDensity(tier, width * height, dpr, true)) : resting;
+      const density = moving ? gesture.lock(Math.min(budget(delta, width * height, dpr), tierDensity(tier, width * height, dpr, true))) : resting;
       if (density !== gl.getPixelRatio()) gl.setPixelRatio(density);
       state.advance(state.clock.elapsedTime + delta);
       const changed = pose.elements.some((value, i) => Math.abs(value - camera.matrixWorld.elements[i]) > .00001)
         || !projection.equals(camera.projectionMatrix);
       pose.copy(camera.matrixWorld);
       projection.copy(camera.projectionMatrix);
-      // Avoid reallocating the drawing buffer on a single quiet frame mid-drag.
-      motionTail = changed && settled ? .1 : Math.max(0, motionTail - delta);
-      if (motionTail > 0 || density !== resting) loop.wake();
+      gesture.advance(delta, changed && settled);
+      if (gesture.settling || (!gesture.busy && density !== resting)) loop.wake();
       if (onTierChange && settled) {
-        const next = sample(intervalMs, changed);
+        const next = sample(intervalMs, changed, gesture.busy || !!studio?.querySelector(menus));
         if (next !== tier) onTierChange(next);
       }
     }, window);
@@ -57,11 +58,12 @@ export function SceneFrameLoop({ active, settled, onTierChange }: {
     wake.current = loop.wake;
     if (settled && onTierChange) loop.wake(2.6);
     const input = (event: Event) => {
-      if (event.target instanceof Element && event.target.closest('.studio-dialog')) return;
-      if (tier !== 'high' && (event.type === 'wheel' || (event instanceof PointerEvent && event.buttons))) motionTail = .14;
+      if (event.type === 'blur' && event.target !== window) return;
+      const scene = event.target === gl.domElement || (event.target instanceof Element && !!event.target.closest('.studio-scene') && !event.target.closest('button, [role="dialog"]'));
+      gesture.input(event.type, event instanceof PointerEvent ? event.pointerId : -1, scene);
       loop.wake(event.type === 'pointermove' ? .15 : .8);
     };
-    const events = ['pointerdown', 'pointerup', 'pointermove', 'pointercancel', 'keydown', 'wheel'] as const;
+    const events = ['pointerdown', 'pointerup', 'pointermove', 'pointercancel', 'keydown', 'wheel', 'toggle', 'blur'] as const;
     const updates = ['office:invalidate', 'resize', 'hashchange', 'popstate', 'pageshow', 'loadeddata', 'seeked'] as const;
     for (const event of events) window.addEventListener(event, input, { passive: true, capture: true });
     for (const event of updates) window.addEventListener(event, refresh, true);

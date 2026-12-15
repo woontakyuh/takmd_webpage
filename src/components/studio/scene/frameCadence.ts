@@ -39,3 +39,36 @@ export function motionBudget(phone: boolean) {
     return Math.min(dpr, Math.sqrt((phone ? 400_000 : 1_600_000) / pixels)) * scale;
   };
 }
+
+export function gestureWindow() {
+  const pointers = new Set<number>();
+  let tail = 0;
+  let moving = false;
+  let density: number | undefined;
+  return {
+    input(type: string, id: number, scene: boolean) {
+      if (type === 'pointerdown') pointers.add(id);
+      if (type === 'pointerup' || type === 'pointercancel') pointers.delete(id);
+      if (type === 'blur') pointers.clear();
+      if (type === 'pointermove' && !pointers.has(id)) return;
+      if (scene && (type === 'pointerdown' || type === 'wheel' || type === 'pointermove')) moving = true;
+      tail = .32;
+    },
+    advance(delta: number, changed: boolean) {
+      if (changed) {
+        moving = true;
+        tail = .32;
+      } else if (!pointers.size) {
+        tail = Math.max(0, tail - delta);
+        if (!tail) {
+          moving = false;
+          density = undefined;
+        }
+      }
+    },
+    get busy() { return pointers.size > 0 || tail > 0; },
+    get settling() { return !pointers.size && tail > 0; },
+    get moving() { return moving; },
+    lock(candidate: number) { return density ??= Math.max(.75, candidate); },
+  };
+}

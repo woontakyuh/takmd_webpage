@@ -16,17 +16,29 @@ export function selectTier({ renderer, cores, memory, pixels, touch }: Capabilit
   return 'high';
 }
 
+let cachedRenderer: string | undefined;
+
+function rendererName() {
+  if (cachedRenderer !== undefined) return cachedRenderer;
+  const options: WebGLContextAttributes = { powerPreference: 'high-performance' };
+  let context: WebGL2RenderingContext | null = null;
+  if (typeof OffscreenCanvas === 'function') {
+    try {
+      context = new OffscreenCanvas(1, 1).getContext('webgl2', options);
+    } catch {
+      context = null;
+    }
+  }
+  context ??= document.createElement('canvas').getContext('webgl2', options);
+  const info = context?.getExtension('WEBGL_debug_renderer_info');
+  cachedRenderer = context && info ? String(context.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+  return cachedRenderer;
+}
+
 export function detectTier() {
   const param = new URLSearchParams(location.search).get('tier');
   const forced = param === 'low' || param === 'mid' || param === 'high';
-  let renderer = '';
-  if (!forced) {
-    const probe = document.createElement('canvas');
-    const context = probe.getContext('webgl2', { powerPreference: 'high-performance' });
-    const info = context?.getExtension('WEBGL_debug_renderer_info');
-    if (context && info) renderer = String(context.getParameter(info.UNMASKED_RENDERER_WEBGL));
-    context?.getExtension('WEBGL_lose_context')?.loseContext();
-  }
+  const renderer = forced ? '' : rendererName();
   const memory = 'deviceMemory' in navigator && typeof navigator.deviceMemory === 'number' ? navigator.deviceMemory : undefined;
   const tier: RenderTier = forced ? param : selectTier({
     renderer, cores: navigator.hardwareConcurrency, memory,
@@ -38,10 +50,18 @@ export function detectTier() {
 
 export function trackTier(initial: RenderTier) {
   let current = initial;
+  let pending: RenderTier | undefined;
   let warmup = true;
   let fast = 0, slow = 0, elapsed = 0;
   const times: number[] = [];
-  return (ms: number, moving: boolean) => {
+  return (ms: number, moving: boolean, busy = false) => {
+    if (pending) {
+      if (!busy) {
+        current = pending;
+        pending = undefined;
+      }
+      return current;
+    }
     if ((!warmup && !moving) || ms <= 0) return current;
     elapsed += ms;
     times.push(ms);
@@ -52,7 +72,9 @@ export function trackTier(initial: RenderTier) {
     slow = over ? slow + (warmup && p90 > 50 ? 2 : 1) : 0;
     fast = p90 < 18 && !warmup ? fast + 1 : 0;
     if (slow >= 2 || fast >= 5) {
-      current = slow >= 2 ? (current === 'high' ? 'mid' : 'low') : (current === 'low' ? 'mid' : 'high');
+      const next = slow >= 2 ? (current === 'high' ? 'mid' : 'low') : (current === 'low' ? 'mid' : 'high');
+      if (busy && next !== current) pending = next;
+      else current = next;
       slow = fast = 0;
     }
     warmup = false;
@@ -63,7 +85,7 @@ export function trackTier(initial: RenderTier) {
 }
 
 export function tierDensity(tier: RenderTier, pixels: number, dpr: number, moving: boolean) {
-  if (tier === 'high') return dpr;
-  const budget = tier === 'low' ? (moving ? 96_000 : Infinity) : (moving ? 620_000 : 1_400_000);
-  return Math.min(dpr, tier === 'low' ? 1 : 1.15, Math.sqrt(budget / pixels));
+  if (tier === 'high') return Math.max(.75, dpr);
+  if (tier === 'low') return moving ? .75 : Math.max(.75, Math.min(1, dpr));
+  return Math.max(.75, Math.min(dpr, 1.15, Math.sqrt((moving ? 620_000 : 1_400_000) / pixels)));
 }
