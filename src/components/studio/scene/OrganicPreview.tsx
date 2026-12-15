@@ -51,15 +51,15 @@ export function OrganicPreview({ item, focused = false, children }: PreviewProps
   const nearFor = useRef(0);
   const [requested, request] = useState(false);
   const [failed, fail] = useState(false);
-  const loadDetail = useIdleDetail(requested && !failed);
+  const loadDetail = useIdleDetail((focused || requested) && !failed);
   const geometry = useMemo(() => miniatureGeometry(item, ROOM.spine.height), [item]);
   useLayoutEffect(() => () => geometry.dispose(), [geometry]);
   useFrame(({ camera, invalidate }, delta) => {
+    if (focused && !requested) return request(true);
     if (!ready || requested || !anchor.current) return;
     if (!geometry.boundingSphere) geometry.computeBoundingSphere();
     if (!geometry.boundingSphere) return;
     anchor.current.localToWorld(center.copy(geometry.boundingSphere.center));
-    if (focused) return request(true);
     if (item === 'gi' || item === 'coat') return;
     if (!nearMiniature(camera, center, item)) {
       nearFor.current = 0;

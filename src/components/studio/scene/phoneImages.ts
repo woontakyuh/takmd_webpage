@@ -25,5 +25,8 @@ export function servePhoneImages(mobile = true): void {
       if (Object.hasOwn(office, source)) variants[phoneUrl] = variants[source];
     }
   }
+  // Garment GLBs only mount on inspection. Keep the full embroidery mesh and phone-specific texture.
+  delete variants['/models/garments/physician-coat-2k.glb'];
+  delete variants['/models/garments/physician-coat-phone.glb'];
   DefaultLoadingManager.setURLModifier(url => resolveVariant(url, variants));
 }
