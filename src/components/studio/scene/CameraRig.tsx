@@ -160,8 +160,8 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       : selected === 'research' && reading ? folioReadingView(size.width, size.height).fov
       : selected === 'award-photo' ? awardPairReadingFov(size.width, size.height)
       : !selected && !inspection && viewCommand.view === 0 ? (compact ? 79 : 58)
-      : !inspection && !selected && !compact && viewCommand?.view === 1
-        ? Math.max(42, 2 * Math.atan(5.6 * size.height / (8 * size.width)) * 180 / Math.PI)
+      : !inspection && !selected && viewCommand?.view === 1
+        ? (compact ? 72 : 60)
         : focusFov(selected, compact, size.width, size.height);
   const targetFov = useRef(desiredFov);
   const initialPose = useRef(entry === 'seated' || entry === 'capture'

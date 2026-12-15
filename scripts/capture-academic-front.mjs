@@ -43,15 +43,25 @@ try {
       const width = device === 'desktop' ? 1600 : profile.viewport.width * 2;
       const image = sharp(frame).resize({ width });
       const budget = device === 'desktop'
-        ? (light === 'day' ? 70000 : 83000)
-        : (light === 'day' ? 40000 : 44500);
-      let quality = 92;
-      let bytes = await image.webp({ quality, effort: 6 }).toBuffer();
-      while (bytes.length > budget && quality > 68) {
-        quality -= 2;
-        bytes = await image.webp({ quality, effort: 6 }).toBuffer();
+        ? (light === 'day' ? 68970 : 78198)
+        : (light === 'day' ? 39198 : 43560);
+      async function encode(budget, render) {
+        let lo = 28, hi = 92, quality = 0, bytes;
+        while (lo <= hi) {
+          const q = (lo + hi) >> 1;
+          const candidate = await render(q);
+          if (candidate.length > budget) hi = q - 1;
+          else { quality = q; bytes = candidate; lo = q + 1; }
+        }
+        assert.ok(bytes && bytes.length <= budget, `${name} exceeds the loading budget`);
+        return { bytes, quality };
       }
-      assert.ok(bytes.length <= budget, `${name} exceeds the loading budget`);
+      if (device === 'desktop' && light === 'day') {
+        const share = sharp(frame).resize(1200, 630, { fit: 'cover' });
+        const result = await encode(59354, quality => share.jpeg({ quality, mozjpeg: true }).toBuffer());
+        posters.set('academic-office-share-20261216-e2.jpg', result.bytes);
+      }
+      const { quality, bytes } = await encode(budget, quality => image.webp({ quality, effort: 6 }).toBuffer());
       const { height } = await sharp(bytes).metadata();
       console.log({ name, hour, viewport: profile.viewport, width, height, quality, bytes: bytes.length });
       posters.set(name, bytes);
