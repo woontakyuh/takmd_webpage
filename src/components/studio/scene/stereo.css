@@ -14,7 +14,7 @@
   pointer-events: auto;
 }
 .stereo-panel select {
-  width: clamp(105px, calc(100vw - 238px), 288px);
+  width: clamp(58px, calc(100vw - 266px), 288px);
   height: 44px;
   padding: 0 6px;
   border: 0;
@@ -30,6 +30,7 @@
   width: 44px;
   height: 44px;
   padding: 0;
+  font: 600 14px var(--studio-sans);
   border: 0;
   background: transparent;
   color: inherit;

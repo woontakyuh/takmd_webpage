@@ -1,9 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { BoxGeometry, CanvasTexture, Color, CylinderGeometry, Float32BufferAttribute, MathUtils, SRGBColorSpace } from 'three';
-import type { BufferGeometry, Group } from 'three';
+import { BoxGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, MathUtils, SRGBColorSpace } from 'three';
+import type { BufferGeometry, Group, Mesh } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { useRenderTier } from './Device';
+import { RACK_CENTER } from './LpRack';
+import { MUSIC_ALBUMS } from './MusicAlbums';
+import type { AlbumId } from './MusicAlbums';
 
 const nickel = '#dbd6c9', steel = '#928d82', black = '#262422', trim = '#544e42';
 const controls = [-157, -121, -84, -46, -8, 30, 85];
@@ -102,20 +105,25 @@ function receiverFace(on: boolean) {
   });
 }
 
-function vinyl() {
-  return surface(768, 768, c => {
+function vinyl(album: AlbumId) {
+  const info = MUSIC_ALBUMS[album];
+  const texture = surface(768, 768, c => {
     c.translate(384, 384);
     c.fillStyle = '#141518'; c.fillRect(-384, -384, 768, 768);
     for (let i = 138; i < 380; i += 2) {
       c.beginPath(); c.arc(0, 0, i, 0, Math.PI * 2);
       c.strokeStyle = i % 48 < 4 ? '#494a4d' : '#26272a'; c.lineWidth = .8; c.stroke();
     }
-    c.fillStyle = '#a03321'; c.beginPath(); c.arc(0, 0, 124, 0, Math.PI * 2); c.fill();
+    c.fillStyle = ['#a03321', '#723d4b', '#235976', '#326553', '#995e24'][(album - 1) % 5];
+    c.beginPath(); c.arc(0, 0, 124, 0, Math.PI * 2); c.fill();
     c.strokeStyle = '#f8bc75'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 117, 0, Math.PI * 2); c.stroke();
-    c.fillStyle = '#ffe2ac'; c.textAlign = 'center'; c.font = 'bold 26px Georgia'; c.fillText('STEREO', 0, -55);
+    c.fillStyle = '#ffe2ac'; c.textAlign = 'center'; c.font = 'bold 25px Georgia'; c.fillText(info.artist, 0, -50, 182);
     c.font = '13px Arial'; c.fillText('SIDE A', -71, 6); c.fillText('33⅓ RPM', 69, 6);
-    for (let i = 0; i < 5; i++) c.fillRect(-55 + i * 4, 46 + i * 8, 110 - i * 8, 3);
+    c.fillText(info.album, 0, 46, 178);
+    c.fillText(String(info.year), 0, 72);
   });
+  texture.name = info.album;
+  return texture;
 }
 
 function parts() {
@@ -213,13 +221,20 @@ function tonearm() {
   return p.finish();
 }
 
-export function VintageStereo({ playing }: { readonly playing: boolean }) {
+type StereoProps = {
+  readonly playing: boolean; readonly transfer: number; readonly album: AlbumId; readonly reducedMotion: boolean;
+};
+
+export function VintageStereo({ playing, transfer, album, reducedMotion }: StereoProps) {
   const low = useRenderTier() === 'low';
   const invalidate = useThree(state => state.invalidate);
   const arm = useRef<Group>(null), record = useRef<Group>(null);
-  const motion = useRef({ previous: 0, travel: 0 });
+  const disc = useRef<Mesh>(null);
+  const motion = useRef({ previous: 0, travel: 0, transfer, departure: -Infinity });
+  const label = useMemo(() => vinyl(album), [album]);
+  useEffect(() => () => label.dispose(), [label]);
   const assets = useMemo(() => ({
-    wood: walnut(), panel: receiver(), deck: turntable(), platter: platter(), arm: tonearm(), record: vinyl(),
+    wood: walnut(), panel: receiver(), deck: turntable(), platter: platter(), arm: tonearm(),
     unlit: receiverFace(false), lit: receiverFace(true),
     badge: surface(96, 72, c => {
       c.fillStyle = '#cfb279'; c.fillRect(0, 0, 96, 72);
@@ -229,20 +244,45 @@ export function VintageStereo({ playing }: { readonly playing: boolean }) {
   }), []);
   useEffect(() => () => Object.values(assets).forEach(asset => asset.dispose()), [assets]);
   useLayoutEffect(() => {
-    motion.current.previous = performance.now();
+    const state = motion.current;
+    state.previous = performance.now();
+    if (transfer !== state.transfer) {
+      state.transfer = transfer;
+      state.travel = 0;
+      state.departure = state.previous;
+      if (record.current) record.current.rotation.y = 0;
+    }
+    if (reducedMotion) state.departure = -Infinity;
     invalidate();
-  }, [playing, low, invalidate]);
+  }, [playing, transfer, reducedMotion, low, label, invalidate]);
   useFrame(() => {
-    if (!arm.current || !record.current) return;
+    if (!arm.current || !record.current || !disc.current) return;
     const state = motion.current;
     const now = performance.now();
     const seconds = (now - state.previous) / 1000;
     state.previous = now;
-    if (playing) {
+    const progress = Math.min(1, (now - state.departure) / 1250);
+    const flying = progress < 1;
+    if (flying) {
+      const across = MathUtils.smootherstep(progress, .2, .87);
+      const down = MathUtils.smootherstep(progress, .58, 1);
+      const lift = MathUtils.smootherstep(progress, 0, .32);
+      disc.current.position.set(
+        MathUtils.lerp(1000 * RACK_CENTER[0] - 250, -49, across),
+        290 + 200 * lift - 390.4 * down,
+        (1000 * RACK_CENTER[2] + 51 - album * 11) * (1 - across) + 94 * Math.sin(progress * Math.PI),
+      );
+      disc.current.rotation.set(-.05 - (Math.PI / 2 - .05) * MathUtils.smootherstep(progress, .22, .86), 0, 0);
+      invalidate();
+    } else if (playing && !reducedMotion) {
       record.current.rotation.y = (record.current.rotation.y - seconds * Math.PI * 10 / 9) % (Math.PI * 2);
       invalidate();
     }
-    state.travel = low || !playing ? 0 : Math.min(1, state.travel + seconds / 1.2);
+    if (!flying) {
+      disc.current.position.set(-49, 99.6, 0);
+      disc.current.rotation.set(-Math.PI / 2, record.current.rotation.y, 0, 'YXZ');
+    }
+    state.travel = !playing || flying ? 0 : low || reducedMotion ? 1 : Math.min(1, state.travel + seconds / 1.2);
     const t = state.travel;
     arm.current.rotation.y = -.53 * MathUtils.smoothstep(t, .1, .77);
     arm.current.rotation.x = .023 - .081 * MathUtils.smoothstep(t, 0, .14) + .116 * MathUtils.smoothstep(t, .76, 1);
@@ -277,11 +317,11 @@ export function VintageStereo({ playing }: { readonly playing: boolean }) {
         <mesh name="AR-XA aluminium platter and rubber mat" geometry={assets.platter}>
           <meshStandardMaterial vertexColors roughness={.35} metalness={.47} />
         </mesh>
-        <mesh name="AR-XA vinyl" position={[0, 99.6, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[149, 80]} />
-          <meshStandardMaterial map={assets.record} roughness={.32} metalness={.16} />
-        </mesh>
       </group>
+      <mesh name="AR-XA vinyl" ref={disc} position={[-49, 99.6, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[149, 80]} />
+        <meshStandardMaterial map={label} side={DoubleSide} roughness={.32} metalness={.16} />
+      </mesh>
       <group name="AR-XA tonearm" ref={arm} position={[168, 123, -94]}>
         <mesh geometry={assets.arm}>
           <meshStandardMaterial vertexColors roughness={.31} metalness={.6} />

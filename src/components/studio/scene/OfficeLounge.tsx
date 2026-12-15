@@ -27,7 +27,7 @@ export function OfficeLounge({ reducedMotion }: { readonly reducedMotion: boolea
       </group>
     </group></Movable>
     <UsmLowboard />
-    <StereoPlayer />
+    <StereoPlayer reducedMotion={reducedMotion} />
     <AR3aPair />
   </group>;
 }

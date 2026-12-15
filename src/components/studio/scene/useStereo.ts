@@ -6,7 +6,7 @@ export const stereoTracks = ALBUM_IDS.flatMap(id => {
   const album = MUSIC_ALBUMS[id];
   return album.tracks.flatMap(track => {
     const src = trackAudio(id, track.number);
-    return src ? [{ src, title: track.title, artist: album.artist, album: album.album }] : [];
+    return src ? [{ src, albumId: id, number: track.number, title: track.title, artist: album.artist, album: album.album }] : [];
   });
 });
 

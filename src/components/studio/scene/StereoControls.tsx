@@ -55,7 +55,8 @@ function Transport({ player }: { readonly player: Player }) {
   </>;
 }
 
-export function StereoControls({ player, focused, close }: {
+export function StereoControls({ player, focused, close, browse }: {
+  readonly browse: () => void;
   readonly player: Player; readonly focused: boolean; readonly close: () => void;
 }) {
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -68,6 +69,7 @@ export function StereoControls({ player, focused, close }: {
     <button className="whisky-lecture-close" type="button" aria-label="Close stereo" onClick={close}><OfficeIcon name="close" /></button>
     <div className="stereo-panel" role="group" aria-label="Vintage stereo" onPointerDown={event => event.stopPropagation()}
       onPointerUp={event => event.stopPropagation()} onClick={event => event.stopPropagation()}>
+      <button type="button" aria-label="Browse LPs" title="Browse LPs" onClick={browse}>LPs</button>
       <select aria-label="Choose track" value={player.index} onChange={event => player.play(Number(event.currentTarget.value))}>
         {stereoTracks.map((item, index) => <option key={item.src} value={index}>{item.title} · {item.artist}</option>)}
       </select>
