@@ -42,13 +42,16 @@ try {
 
       const width = device === 'desktop' ? 1600 : profile.viewport.width * 2;
       const image = sharp(frame).resize({ width });
+      const budget = device === 'desktop'
+        ? (light === 'day' ? 123000 : 146000)
+        : (light === 'day' ? 51000 : 59000);
       let quality = 92;
       let bytes = await image.webp({ quality, effort: 6 }).toBuffer();
-      while (bytes.length > 150000 && quality > 76) {
+      while (bytes.length > budget && quality > 76) {
         quality -= 2;
         bytes = await image.webp({ quality, effort: 6 }).toBuffer();
       }
-      assert.ok(bytes.length <= 150000, `${name} exceeds the loading budget`);
+      assert.ok(bytes.length <= budget, `${name} exceeds the loading budget`);
       const { height } = await sharp(bytes).metadata();
       console.log({ name, hour, viewport: profile.viewport, width, height, quality, bytes: bytes.length });
       posters.set(name, bytes);
