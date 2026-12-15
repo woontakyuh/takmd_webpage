@@ -1,7 +1,7 @@
 import { useTexture } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
-import { Suspense, useEffect, useRef, useState } from 'react';
-import { BasicShadowMap, MathUtils, PCFShadowMap } from 'three';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { BasicShadowMap, MathUtils, PCFShadowMap, type WebGLRenderer } from 'three';
 import { OfficeRenderer } from './scene/OfficeRenderer';
 import { SceneFrameLoop } from './scene/SceneFrameLoop';
 import { GuidedViewProvider } from './scene/GuidedView';
@@ -25,7 +25,17 @@ export function prepareOffice(mobile: boolean, night: boolean) {
   preloadRoomAssets(mobile, night);
 }
 
-export function StudioScene(props: StudioSceneProps & { readonly onContextLost: () => void }) {
+function limitTextures(gl: WebGLRenderer, software: boolean, mobile: boolean) {
+  if (software) gl.capabilities.getMaxAnisotropy = () => 1;
+  gl.capabilities.maxTextureSize = Math.min(gl.capabilities.maxTextureSize, mobile ? 1024 : 2048);
+}
+
+export function StudioScene(props: StudioSceneProps & {
+  readonly generation: number;
+  readonly contextLost: boolean;
+  readonly onContextLost: (event: Event) => void;
+  readonly onContextRestored: () => void;
+}) {
   const [hardware] = useState(detectTier);
   const [tier, setTier] = useState<RenderTier>(hardware.tier);
   useEffect(() => {
@@ -34,6 +44,7 @@ export function StudioScene(props: StudioSceneProps & { readonly onContextLost: 
     return () => { delete document.documentElement.dataset.tier; };
   }, [hardware, tier]);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const renderer = useRef<WebGLRenderer | null>(null);
   const [visible, setVisible] = useState(true);
   const [coarsePointer, setCoarsePointer] = useState(() => window.matchMedia('(pointer: coarse)').matches);
   useEffect(() => {
@@ -44,6 +55,10 @@ export function StudioScene(props: StudioSceneProps & { readonly onContextLost: 
     return () => query.removeEventListener('change', update);
   }, []);
   const mobile = props.compact || coarsePointer;
+  // Three replaces its capabilities object on context restoration.
+  useLayoutEffect(() => {
+    if (renderer.current) limitTextures(renderer.current, hardware.software, mobile);
+  }, [props.generation, hardware.software, mobile]);
   useEffect(() => {
     let inViewport = true;
     const update = () => setVisible(inViewport && !document.hidden);
@@ -56,11 +71,16 @@ export function StudioScene(props: StudioSceneProps & { readonly onContextLost: 
     update();
     return () => { observer.disconnect(); document.removeEventListener('visibilitychange', update); };
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = canvas.current;
-    element?.addEventListener('webglcontextlost', props.onContextLost);
-    return () => element?.removeEventListener('webglcontextlost', props.onContextLost);
-  }, [props.onContextLost]);
+    if (!element) return;
+    element.addEventListener('webglcontextlost', props.onContextLost);
+    element.addEventListener('webglcontextrestored', props.onContextRestored);
+    return () => {
+      element.removeEventListener('webglcontextlost', props.onContextLost);
+      element.removeEventListener('webglcontextrestored', props.onContextRestored);
+    };
+  }, [props.onContextLost, props.onContextRestored]);
   const { sun } = props.lighting;
   const skyFill = MathUtils.smoothstep(sun.altitude, -6, 32);
   const windowOpen = (props.blindLift[0] + props.blindLift[1]) / 2;
@@ -72,18 +92,18 @@ export function StudioScene(props: StudioSceneProps & { readonly onContextLost: 
       // A phone's web process is killed near 1.5 GB and the room held 858 MB of textures alone, fifteen of them 2048².
       // Three resizes any image above this limit on a canvas before upload, so capping it here caps every loader at once.
       onCreated={({ gl }) => {
-        if (hardware.software) gl.capabilities.getMaxAnisotropy = () => 1;
-        gl.capabilities.maxTextureSize = Math.min(gl.capabilities.maxTextureSize, mobile ? 1024 : 2048);
+        renderer.current = gl;
+        limitTextures(gl, hardware.software, mobile);
         if (ACADEMIC_OFFICE || mobile) servePhoneImages(mobile);
         useTexture.preload(props.familyPhotoSrc);
         preloadTvProgram(props);
       }}
       style={{ touchAction: props.selected === 'ai' ? 'pan-y pinch-zoom' : 'none' }}>
-      <DeviceProvider phone={mobile}>
+      <DeviceProvider key={props.generation} phone={mobile}>
       <RenderTierContext.Provider value={tier}>
       <RoomReadyProvider ready={props.roomReady}>
       <GuidedViewProvider section={props.guidedSection ?? null}>
-      <SceneFrameLoop active={visible && (!props.paused || !props.roomReady)} settled={props.roomReady && (props.entry === 'complete' || props.entry === 'reading')}
+      <SceneFrameLoop active={!props.contextLost && visible && (!props.paused || !props.roomReady)} settled={props.roomReady && (props.entry === 'complete' || props.entry === 'reading')}
         onTierChange={hardware.forced || hardware.software ? undefined : setTier} />
       <Suspense fallback={null}>
         {RIVER_SHELL && <RiverView night={props.night} sky={sun.windowSky} overview={props.viewCommand.view === 0 && !props.selected} reducedMotion={props.reducedMotion} />}

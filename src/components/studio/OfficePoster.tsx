@@ -1,4 +1,4 @@
-import { Component, useEffect, useRef, useLayoutEffect, type ReactNode } from 'react';
+import { Component, useRef, useLayoutEffect, type ReactNode } from 'react';
 import { OFFICE_POSTER_MANIFEST } from './officePosterConfig';
 import './office-poster.css';
 import { setOfficePoster } from './officeBoot';
@@ -25,7 +25,7 @@ export function OfficePoster({ ready, failed, night, onHidden }: {
   useLayoutEffect(() => {
     if (picture.current && night !== null && !ready) setOfficePoster(picture.current, night);
   }, [night, ready]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!ready || failed || !poster.current) return;
     window.dispatchEvent(new Event('office:revealed'));
     let active = true;
