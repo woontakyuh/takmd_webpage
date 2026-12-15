@@ -109,7 +109,7 @@ export function StudioScene(props: StudioSceneProps & {
         {RIVER_SHELL && <RiverView night={props.night} sky={sun.windowSky} overview={props.viewCommand.view === 0 && !props.selected} reducedMotion={props.reducedMotion} />}
         <OfficeDetails {...props} phone={mobile} daylight={skyFill} />
         <CameraRig {...props} reading={props.selected !== null} selected={props.focused ?? props.selected} />
-        <OfficeRenderer lighting={props.lighting} environmentIntensity={0.12 + skyFill * (0.2 + windowOpen * 0.38)} />
+        <OfficeRenderer software={hardware.software} lighting={props.lighting} environmentIntensity={0.12 + skyFill * (0.2 + windowOpen * 0.38)} />
       </Suspense>
       </GuidedViewProvider>
       </RoomReadyProvider>

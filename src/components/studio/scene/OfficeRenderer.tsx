@@ -7,6 +7,7 @@ import { DistantGlass } from './DistantGlass';
 import { prepareAreaLightMaterial } from './AreaLightCulling';
 import { useRenderTier } from './Device';
 import { cameraMoving } from './motionIdle';
+import { useRoomReady } from './DeferredAssets';
 import { diffusePass } from './diffusePass';
 
 type ShadowSnapshot = {
@@ -15,7 +16,9 @@ type ShadowSnapshot = {
   frame: number;
 };
 
-export function OfficeRenderer({ lighting, environmentIntensity }: Pick<StudioSceneProps, 'lighting'> & { readonly environmentIntensity: number }) {
+const interiorDepths = [1, 2.4, 3.6, 4.5, 5.3, 5.65];
+
+export function OfficeRenderer({ lighting, environmentIntensity, software }: Pick<StudioSceneProps, 'lighting'> & { readonly environmentIntensity: number; readonly software: boolean }) {
   const tier = useRenderTier();
   const low = tier === 'low';
   const diffuse = useMemo(diffusePass, []);
@@ -25,6 +28,17 @@ export function OfficeRenderer({ lighting, environmentIntensity }: Pick<StudioSc
   useLayoutEffect(() => { scene.environmentIntensity = environmentIntensity; }, [scene, environmentIntensity]);
   const snapshots = useRef(new WeakMap<Mesh, ShadowSnapshot>());
   const previousCount = useRef(0);
+  const ready = useRoomReady();
+  const invalidateScene = useThree(state => state.invalidate);
+  const warmStep = useRef(-1);
+  useLayoutEffect(() => {
+    if (!software || !ready || warmStep.current !== -1) return;
+    const timer = window.setTimeout(() => {
+      warmStep.current = 0;
+      invalidateScene();
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [ready, software, invalidateScene]);
   const compiled = useRef(false);
   const frame = useRef(0);
   const pendingShadow = useRef(false);
@@ -128,6 +142,17 @@ export function OfficeRenderer({ lighting, environmentIntensity }: Pick<StudioSc
       if (!compiled.current) {
         compiled.current = true;
         void gl.compileAsync(scene, camera);
+      }
+      if (low && ready && !moving && warmStep.current >= 0 && warmStep.current < interiorDepths.length) {
+        const probe = camera.clone();
+        probe.translateZ(-interiorDepths[warmStep.current++]);
+        probe.updateMatrixWorld();
+        for (const scale of [.5, .75]) {
+          gl.setViewport(0, 0, size.width * scale, size.height * scale);
+          gl.render(scene, probe);
+        }
+        gl.setViewport(0, 0, size.width, size.height);
+        invalidate();
       }
       gl.render(scene, camera);
     }

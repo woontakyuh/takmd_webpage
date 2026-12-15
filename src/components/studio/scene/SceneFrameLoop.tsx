@@ -36,13 +36,16 @@ export function SceneFrameLoop({ active, settled, onTierChange }: {
     const webgl = gl.getContext();
     const context = tier === 'low' && 'fenceSync' in webgl ? webgl : null;
     const pending: WebGLSync[] = [];
+    let advancing = false;
     let skippedMs = 0;
+    const crop = tier === 'low' && CSS.supports('object-view-box', 'inset(50% 50% 0 0)');
+    let previousDensity = gl.getPixelRatio();
     let refining = false;
     const loop = demandFrames((delta, intervalMs) => {
       while (context && pending.length) {
         const fence = pending[0];
         if (context.clientWaitSync(fence, 0, 0) === context.TIMEOUT_EXPIRED) {
-          if (pending.length === 1 && gesture.moving && refining) break;
+          if (pending.length === 1 && advancing && gesture.moving && refining) break;
           skippedMs += intervalMs;
           loop.wake();
           return;
@@ -60,10 +63,19 @@ export function SceneFrameLoop({ active, settled, onTierChange }: {
       const resting = tierDensity(tier, width * height, dpr, false);
       const density = moving
         ? budget(refining ? elapsed / 1000 : 0, width * height, tierDensity(tier, width * height, dpr, true))
-        : refining ? refineDensity(gl.getPixelRatio(), resting) : resting;
+        : refining ? refineDensity(previousDensity, resting) : resting;
       refining = density < resting;
       setCameraMotion(moving || refining);
-      if (density !== gl.getPixelRatio()) gl.setPixelRatio(density);
+      previousDensity = density;
+      const ratio = crop ? resting : density;
+      if (ratio !== gl.getPixelRatio()) gl.setPixelRatio(ratio);
+      if (crop) {
+        const canvas = gl.domElement;
+        const w = Math.floor(width * density), h = Math.floor(height * density);
+        gl.setViewport(0, 0, w / ratio, h / ratio);
+        const inset = refining ? `inset(${100 * (1 - h / canvas.height)}% ${100 * (1 - w / canvas.width)}% 0 0)` : '';
+        canvas.style.setProperty('object-view-box', inset);
+      }
       state.advance(state.clock.elapsedTime + step);
       if (context && settled) {
         const fence = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -73,6 +85,7 @@ export function SceneFrameLoop({ active, settled, onTierChange }: {
         || !projection.equals(camera.projectionMatrix);
       pose.copy(camera.matrixWorld);
       projection.copy(camera.projectionMatrix);
+      advancing = changed;
       gesture.advance(step, changed && settled);
       if (gesture.settling || (refining && !gesture.moving)) loop.wake();
       if (onTierChange && settled) {
@@ -101,6 +114,10 @@ export function SceneFrameLoop({ active, settled, onTierChange }: {
       wake.current = null;
       setCameraMotion(false);
       loop.stop();
+      if (crop) {
+        gl.domElement.style.removeProperty('object-view-box');
+        gl.setViewport(0, 0, get().size.width, get().size.height);
+      }
       for (const fence of pending) context?.deleteSync(fence);
       for (const event of events) window.removeEventListener(event, input, true);
       for (const event of updates) window.removeEventListener(event, refresh, true);
