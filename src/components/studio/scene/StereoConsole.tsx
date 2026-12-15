@@ -1,3 +1,4 @@
+import { finishOption } from './officeFinishes';
 import { useEffect, useMemo } from 'react';
 import { BoxGeometry, Color, CylinderGeometry, Float32BufferAttribute } from 'three';
 import type { BufferGeometry, Texture } from 'three';
@@ -7,7 +8,8 @@ import type { Point } from './config';
 
 function consoleGeometry() {
   const parts: BufferGeometry[] = [];
-  const timber = new Color('#76503e');
+  const tones = { A: '#aa7856', B: '#be946b' };
+  const timber = new Color(tones[finishOption('credenza', tones, 'A')]);
   function add(piece: BufferGeometry, shade: number, vertical = false) {
     const geometry = piece.index ? piece.toNonIndexed() : piece;
     const { uv } = geometry.attributes;

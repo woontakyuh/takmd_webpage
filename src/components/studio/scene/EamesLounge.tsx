@@ -1,3 +1,4 @@
+import { finishOption, loungeLeather } from './officeFinishes';
 import { ROOM } from './config';
 import { useGLTF } from '@react-three/drei';
 import { useEffect, useLayoutEffect, useMemo } from 'react';
@@ -13,7 +14,7 @@ export function eamesFinish(ottoman: boolean) {
   const maps = leatherMaps();
   const repeatsFor16cmTile = ottoman ? 36.6 : 24;
   for (const map of Object.values(maps)) map.repeat.setScalar(repeatsFor16cmTile);
-  const cushion = new MeshStandardMaterial({ ...maps, ...chocolate, side: DoubleSide, emissiveIntensity: 0 });
+  const cushion = new MeshStandardMaterial({ ...maps, ...chocolate, ...loungeLeather[finishOption('leather', loungeLeather, 'B')], side: DoubleSide, emissiveIntensity: 0 });
   cushion.onBeforeCompile = leatherRim;
   const veneer = new MeshStandardMaterial({ color: '#765f59', roughness: .44, side: DoubleSide });
   return {

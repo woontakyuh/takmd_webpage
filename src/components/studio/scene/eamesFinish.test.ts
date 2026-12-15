@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Mesh, MeshStandardMaterial, Texture } from 'three';
 import { eamesFinish } from './EamesLounge';
-import { chocolate, leatherRim } from './sofaFinish';
+import { leatherRim } from './sofaFinish';
 
 for (const ottoman of [false, true]) {
   test((ottoman ? 'ottoman' : 'lounge') + ' uses leather and walnut without mutating shared GLB materials', () => {
@@ -23,7 +23,7 @@ for (const ottoman of [false, true]) {
     assert.equal(shell.map, oak.map);
     assert.equal(shell.color.getHexString(), '765f59');
     assert.equal(pad, finish.cushion);
-    assert.equal('#' + pad.color.getHexString(), chocolate.color);
+    assert.equal('#' + pad.color.getHexString(), '#c38a60');
     assert.equal(pad.onBeforeCompile, leatherRim);
     assert.ok(pad.map && pad.normalMap);
     assert.equal(fabric.map, null);
