@@ -60,7 +60,7 @@ const posterScript = officeEntry || Astro.url.pathname === '/' ? await build({
     <meta name="twitter:image" content="https://takmd.com/studio/academic-office-share-20261127.jpg" />
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="stylesheet" href="/legacy.css" />
+    {Astro.url.pathname !== '/' && <link rel="stylesheet" href="/legacy.css" />}
 
     <script>
       if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('inspect')) {
