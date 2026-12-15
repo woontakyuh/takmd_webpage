@@ -36,6 +36,7 @@ export function setOfficePoster(picture: HTMLPictureElement, night: boolean) {
   const source = picture.querySelector('source');
   const image = picture.querySelector('img');
   if (!source || !image) return;
+  if (!image.hasAttribute('elementtiming')) image.setAttribute('elementtiming', 'office-poster');
   const urls = posterUrls(night);
   if (source.srcset !== urls.mobile) source.srcset = urls.mobile;
   if (image.getAttribute('src') !== urls.desktop) image.src = urls.desktop;
@@ -49,14 +50,31 @@ function localNight() {
   return officeLight(new Date(), localZone(), 'local').sun.daylight < .35;
 }
 
-function loadScene() {
-  return import('./StudioScene').then(
-    module => {
-      module.prepareOffice(window.matchMedia('(max-width: 759px), (pointer: coarse)').matches, localNight());
-      return { default: module.StudioScene };
-    },
-    (error: unknown) => ({ error }),
-  );
+// Give the decoded poster a compositor frame before creating a WebGL context.
+// Imports and texture requests run concurrently. Missing artwork cannot block the scene.
+function posterPaint() {
+  const image = document.querySelector<HTMLImageElement>('.office-poster-academic img');
+  if (!image?.src || document.hidden) return;
+  return new Promise<void>(resolve => {
+    const deadline = window.setTimeout(resolve, 450);
+    const finish = () => {
+      window.clearTimeout(deadline);
+      resolve();
+    };
+    image.decode().then(() => requestAnimationFrame(() => requestAnimationFrame(finish)), finish);
+  });
+}
+
+async function loadScene() {
+  const paint = posterPaint();
+  try {
+    const module = await import('./StudioScene');
+    module.prepareOffice(window.matchMedia('(max-width: 759px), (pointer: coarse)').matches, localNight());
+    await paint;
+    return { default: module.StudioScene };
+  } catch (error) {
+    return { error };
+  }
 }
 let pendingScene: ReturnType<typeof loadScene> | undefined;
 export async function officeScene() {

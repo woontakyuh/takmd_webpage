@@ -1,11 +1,9 @@
-import { lazy, Suspense } from 'react';
-import { SceneBoundary } from '../OfficePoster';
-import { useRoomReady } from './DeferredAssets';
+import { lazy } from 'react';
+import { BanpoDiorama } from './BanpoDiorama';
 import { usePhone } from './Device';
 import { ROOM } from './config';
 
 const { leftX, window: { bottom, top, width, centerZ } } = ROOM.architecture;
-const Diorama = lazy(() => import('./BanpoDiorama').then(module => ({ default: module.BanpoDiorama })));
 const FullRiver = lazy(() => import('./WindowSky').then(module => ({ default: module.WindowSky })));
 type RiverProps = {
   readonly night: boolean;
@@ -15,7 +13,6 @@ type RiverProps = {
 };
 
 export function RiverView({ night, sky, overview, reducedMotion }: RiverProps) {
-  const ready = useRoomReady();
   const phone = usePhone();
   const mode = new URLSearchParams(window.location.search).get('river3d');
   const full = overview && !phone && !reducedMotion && (mode === '' || mode === '1');
@@ -39,9 +36,7 @@ export function RiverView({ night, sky, overview, reducedMotion }: RiverProps) {
             gl_FragColor = vec4(mix(day, dusk, night), 1.);
           }`} />
     </mesh>
-    {ready && <SceneBoundary onError={() => console.warn('River geometry unavailable.')}><Suspense fallback={null}>
-      {full ? <FullRiver colors={sky} reducedMotion={reducedMotion} />
-        : <Diorama phone={phone} night={night} reducedMotion={reducedMotion} />}
-    </Suspense></SceneBoundary>}
+    {full ? <FullRiver colors={sky} reducedMotion={reducedMotion} />
+      : <BanpoDiorama phone={phone} night={night} reducedMotion={reducedMotion} />}
   </>;
 }

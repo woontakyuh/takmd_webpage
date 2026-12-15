@@ -38,7 +38,7 @@ export function OfficePoster({ ready, failed, night, onHidden }: {
   if (ACADEMIC_OFFICE) return <div ref={poster} className="office-poster office-poster-academic" data-ready={ready && !failed} data-failed={failed} aria-hidden={ready && !failed}>
     <picture ref={picture} className="studio-boot-poster" aria-hidden="true">
       <source media="(max-width: 759px) and (orientation: portrait)" suppressHydrationWarning />
-      <img alt="" width="1440" height="900" fetchPriority="high" decoding="async" suppressHydrationWarning />
+      <img alt="" width="1440" height="900" fetchPriority="high" decoding="sync" suppressHydrationWarning />
     </picture>
     {failed ? <span role="alert">The office couldn’t open.
       <button className="office-poster-retry" type="button" onClick={() => window.location.reload()}>Try again</button>

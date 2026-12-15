@@ -1,3 +1,4 @@
+import { afterOfficeFrame } from './firstOfficeFrame';
 import { ACADEMIC_OFFICE } from './roomEdition';
 import { Movable } from './Movable';
 import { useFrame } from '@react-three/fiber';
@@ -64,11 +65,14 @@ export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready,
   const invalidate = useThree(state => state.invalidate);
   useLayoutEffect(() => { invalidate(); }, [invalidate]);
   // Priority 2 runs after OfficeRenderer's explicit gl.render at priority 1.
-  const reported = useRef(false);
+  const pendingFrame = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => () => {
+    pendingFrame.current?.();
+    pendingFrame.current = null;
+  }, []);
   useFrame(({ gl }) => {
-    if (reported.current || gl.getContext().isContextLost()) return;
-    reported.current = true;
-    onRoomReady();
+    if (ready || pendingFrame.current || gl.getContext().isContextLost()) return;
+    pendingFrame.current = afterOfficeFrame(gl.getContext(), onRoomReady);
   }, 2);
   const teachingTopic = tvTeachingTopic(tvTeachingPath ?? null);
   const teachingCover = useDocumentTexture({ image: null, title: teachingTopic?.title ?? 'UBE & Teaching', eyebrow: 'Clinical practice · Teaching', detail: 'Explore the clinical and teaching portfolio', dark: true });

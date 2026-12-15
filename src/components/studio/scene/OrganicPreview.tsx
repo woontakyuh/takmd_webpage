@@ -44,19 +44,30 @@ export function OrganicPreview({ item, focused = false, children }: PreviewProps
   const ready = useRoomReady();
   const anchor = useRef<Group>(null);
   const center = useMemo(() => new Vector3(), []);
+  const lastEye = useMemo(() => new Vector3(), []);
+  const nearFor = useRef(0);
   const [requested, request] = useState(false);
   const [failed, fail] = useState(false);
   const geometry = useMemo(() => miniatureGeometry(item, ROOM.spine.height), [item]);
   useLayoutEffect(() => () => geometry.dispose(), [geometry]);
-  useFrame(({ camera }) => {
+  useFrame(({ camera, invalidate }, delta) => {
     if (!ready || requested || !anchor.current) return;
     if (!geometry.boundingSphere) geometry.computeBoundingSphere();
     if (!geometry.boundingSphere) return;
     anchor.current.localToWorld(center.copy(geometry.boundingSphere.center));
-    if (focused || nearMiniature(camera, center, item)) request(true);
+    if (focused) return request(true);
+    if (!nearMiniature(camera, center, item)) {
+      nearFor.current = 0;
+      return;
+    }
+    nearFor.current = lastEye.distanceToSquared(camera.position) < 1e-6
+      ? nearFor.current + Math.min(delta, .05) : 0;
+    lastEye.copy(camera.position);
+    if (nearFor.current >= .18) request(true);
+    else invalidate();
   });
   const preview = <mesh name={names[item]} geometry={geometry} visible castShadow receiveShadow>
-    {item === 'coat' && <Suspense fallback={null}><PocketLogo /></Suspense>}
+    {item === 'coat' && <PocketLogo />}
     <meshStandardMaterial vertexColors side={DoubleSide} roughness={item === 'scope' ? .32 : .74}
       metalness={item === 'scope' ? .52 : 0} />
   </mesh>;
