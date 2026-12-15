@@ -1,6 +1,8 @@
-import { useLayoutEffect, useMemo } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { DoubleSide, ShaderMaterial, Vector4 } from 'three';
+import { Box3, DoubleSide, Frustum, Matrix4, PerspectiveCamera, ShaderMaterial, Vector3, Vector4 } from 'three';
+import type { Group, WebGLRenderer } from 'three';
+import { createWindowRegionProjector } from './WindowRenderRegion';
 import { createBridgeLights, createDiorama, setDioramaMotion } from './BanpoDioramaGeometry';
 import { useSceneInspection } from './SceneInspection';
 import { cameraMoving } from './motionIdle';
@@ -9,6 +11,42 @@ import { useRenderTier } from './Device';
 import { createBanpoTraffic } from './BanpoTraffic';
 
 const { leftX, window: opening } = ROOM.architecture;
+const aperture = new Box3(
+  new Vector3(leftX - .04, opening.bottom, opening.centerZ - opening.width / 2),
+  new Vector3(leftX - .04, opening.top, opening.centerZ + opening.width / 2),
+);
+
+function windowClip() {
+  const project = createWindowRegionProjector(aperture);
+  const frustum = new Frustum(), matrix = new Matrix4();
+  const viewport = new Vector4(), saved = new Vector4(), clip = new Vector4();
+  let applied = false;
+  return {
+    update(camera: PerspectiveCamera, gl: WebGLRenderer) {
+      camera.updateMatrixWorld();
+      frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      if (!frustum.intersectsBox(aperture)) return false;
+      gl.getViewport(viewport);
+      const area = project(camera, viewport.z, viewport.w);
+      clip.set(viewport.x + area.x, viewport.y + viewport.w - area.y - area.height, area.width, area.height);
+      return true;
+    },
+    onBeforeRender(gl: WebGLRenderer) {
+      if (gl.getRenderTarget() || gl.getScissorTest()) return;
+      gl.getScissor(saved);
+      gl.setScissor(clip);
+      gl.setScissorTest(true);
+      applied = true;
+    },
+    onAfterRender(gl: WebGLRenderer) {
+      if (!applied) return;
+      gl.setScissorTest(false);
+      gl.setScissor(saved);
+      applied = false;
+    },
+  };
+}
+
 const vertexShader = `
   attribute vec4 paint;
   uniform vec4 aperture;
@@ -122,15 +160,19 @@ export function BanpoDiorama({ night, ambient, phone }: Props) {
     uniforms.night.value = Number(night);
     invalidate();
   }, [invalidate, geometry, uniforms, night]);
-  useFrame(({ camera }) => {
+  const group = useRef<Group>(null);
+  const clip = useMemo(windowClip, []);
+  const bounds = low ? { onBeforeRender: clip.onBeforeRender, onAfterRender: clip.onAfterRender } : {};
+  useFrame(({ camera, gl }) => {
+    if (group.current) group.current.visible = !low || !(camera instanceof PerspectiveCamera) || clip.update(camera, gl);
     if (ambient) uniforms.time.value = performance.now() / 1000;
     setDioramaMotion(geometry, cameraMoving() && (phone || tier !== 'high'), close && camera.position.x < leftX + .75);
-  });
-  return <group name="Banpo diorama">
-    <primitive object={traffic.mesh} />
-    <primitive object={lights} name="Banpo bridge lights" frustumCulled={false} raycast={() => undefined} />
+  }, .5);
+  return <group ref={group} name="Banpo diorama">
+    <primitive {...bounds} object={traffic.mesh} />
+    <primitive {...bounds} object={lights} name="Banpo bridge lights" frustumCulled={false} raycast={() => undefined} />
     {Object.entries(geometry).map(([name, batch]) =>
-      <mesh key={name} name={name} geometry={batch} material={material}
+      <mesh {...bounds} key={name} name={name} geometry={batch} material={material}
         frustumCulled={false} raycast={() => undefined} />)}
   </group>;
 }

@@ -75,6 +75,11 @@ async function check(mode, origin) {
     await page.locator('.studio[data-room-ready=true]').waitFor({ timeout: 90000 });
     await page.locator('.office-poster').waitFor({ state: 'hidden' });
     await page.waitForTimeout(1500);
+    console.log(mode, 'renderer', await page.evaluate(() => {
+      const gl = window.office().gl.getContext();
+      const info = gl.getExtension('WEBGL_debug_renderer_info');
+      return info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL);
+    }));
     const initial = await programs();
     await button('Inspect vintage stereo').press('Enter');
     await dial('bass').waitFor();
@@ -145,10 +150,10 @@ async function check(mode, origin) {
           window.receiverRequestId = requestAnimationFrame(record);
         };
         window.receiverTasks = [];
-        window.receiverObserver = new PerformanceObserver(list => {
+        window.dialTaskMonitor = new PerformanceObserver(list => {
           for (const e of list.getEntries()) window.receiverTasks.push(e.duration);
         });
-        window.receiverObserver.observe({ type: 'longtask' });
+        window.dialTaskMonitor.observe({ type: 'longtask' });
         window.framesForDial = [];
         window.receiverRequestId = requestAnimationFrame(record);
       });
@@ -158,7 +163,7 @@ async function check(mode, origin) {
       }
       await page.mouse.up();
       const gaps = await page.evaluate(() => {
-        window.receiverObserver.disconnect();
+        window.dialTaskMonitor.disconnect();
         cancelAnimationFrame(window.receiverRequestId);
         return framesForDial.slice(1).map((t, i) => t - framesForDial[i]).sort((a, b) => a - b);
       });
@@ -214,6 +219,7 @@ async function check(mode, origin) {
     await page.locator('.office-poster').waitFor({ state: 'hidden' });
     await button('Inspect vintage stereo').press('Enter', { timeout: 90000 });
     await button('Receiver EQ').click();
+    await page.getByRole('slider', { name: 'Volume', exact: true }).waitFor();
     assert.deepEqual(await page.locator('.receiver-eq input').evaluateAll(els => els.map(e => e.valueAsNumber)), [10, 10, -100, 89]);
     console.log(mode, 'PASS');
   } finally {

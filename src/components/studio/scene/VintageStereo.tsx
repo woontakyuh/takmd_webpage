@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { BoxGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, MathUtils, SRGBColorSpace } from 'three';
+import { BoxGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, Frustum, MathUtils, Matrix4, SRGBColorSpace } from 'three';
 import type { BufferGeometry, Group, Mesh } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { useRenderTier } from './Device';
@@ -252,7 +252,8 @@ export function VintageStereo({ player, focused, album, reducedMotion }: StereoP
   const invalidate = useThree(state => state.invalidate);
   const arm = useRef<Group>(null), record = useRef<Group>(null);
   const disc = useRef<Mesh>(null);
-  const motion = useRef({ previous: 0, start: 0, landed: 0, low, reducedMotion });
+  const motion = useRef({ previous: 0, start: 0, landed: 0, low, reducedMotion, resting: false });
+  const view = useMemo(() => ({ frustum: new Frustum(), matrix: new Matrix4() }), []);
   const label = useMemo(() => vinyl(album), [album]);
   useEffect(() => () => label.dispose(), [label]);
   const assets = useMemo(() => ({
@@ -269,14 +270,16 @@ export function VintageStereo({ player, focused, album, reducedMotion }: StereoP
     const state = motion.current;
     state.previous = performance.now();
     state.start = state.previous;
+    state.resting = false;
     state.low = low;
     state.reducedMotion = reducedMotion;
     if (active && cue.transfer) record.current?.rotation.set(0, 0, 0);
     invalidate();
   }, [active, cue, invalidate]);
-  useFrame(() => {
-    if (!arm.current || !record.current || !disc.current) return;
+  useFrame(({ camera }) => {
     const state = motion.current;
+    if (state.resting || !arm.current || !record.current || !disc.current) return;
+    state.resting = !active;
     const now = performance.now();
     const seconds = (now - state.previous) / 1000;
     state.previous = now;
@@ -301,7 +304,8 @@ export function VintageStereo({ player, focused, album, reducedMotion }: StereoP
     } else if (active && !state.reducedMotion) {
       const speed = MathUtils.smoothstep(elapsed - flight, 0, spin) * Math.PI * 10 / 9;
       record.current.rotation.y = (record.current.rotation.y - seconds * speed) % (Math.PI * 2);
-      invalidate();
+      const projected = view.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      if (state.landed !== cue.id || view.frustum.setFromProjectionMatrix(projected).intersectsObject(disc.current)) invalidate();
     }
     if (!flying) {
       disc.current.position.set(-49, 99.6, 0);

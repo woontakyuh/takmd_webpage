@@ -1,7 +1,7 @@
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
-import { Vector3, type Group } from 'three';
+import { Matrix4, Vector3, type Group } from 'three';
 import { dialNames, dials, dialText, type Dial } from './receiver';
 import type { useStereo } from './useStereo';
 
@@ -15,7 +15,9 @@ export function ReceiverTargets({ player }: { player: Player }) {
   const lastTap = useRef({ name: '', at: 0 });
   const [tip, setTip] = useState<typeof targets[number] | null>(null);
   const timer = useRef<number>(0);
-  const [point] = useState(() => new Vector3());
+  const [projection] = useState(() => ({
+    point: new Vector3(), current: new Matrix4(), last: new Matrix4(), width: 0, height: 0, root: null as HTMLDivElement | null,
+  }));
   const show = (name: typeof targets[number]) => {
     setTip(name);
     window.clearTimeout(timer.current);
@@ -42,11 +44,18 @@ export function ReceiverTargets({ player }: { player: Player }) {
     const base = anchor.current;
     if (!root || !base) return;
     base.updateWorldMatrix(true, false);
+    const { point, current, last } = projection;
+    current.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(base.matrixWorld);
+    if (projection.root === root && projection.width === size.width && projection.height === size.height && current.equals(last)) return;
+    projection.root = root;
+    projection.width = size.width;
+    projection.height = size.height;
+    last.copy(current);
     let previous = 0;
     targets.forEach((name, i) => {
       const el = root.children[i] as HTMLElement;
       const x = name === 'loudness' ? 115 : dials[name].x;
-      point.set(x, 38, name === 'loudness' ? 194 : 202).applyMatrix4(base.matrixWorld).project(camera);
+      point.set(x, 38, name === 'loudness' ? 194 : 202).applyMatrix4(current);
       const left = (1 + point.x) * size.width / 2;
       const top = (1 - point.y) * size.height / 2;
       const transform = 'translate(' + left.toFixed(1) + 'px,' + top.toFixed(1) + 'px) translate(-50%,-50%)';
