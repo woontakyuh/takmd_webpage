@@ -2,6 +2,8 @@ import { useEffect, useMemo } from 'react';
 import { CanvasTexture, Color, CylinderGeometry, Float32BufferAttribute, SRGBColorSpace, Vector2 } from 'three';
 import type { BufferGeometry } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { bulbOffset, lampAngle, lampPosition } from './BankersLamp';
+import { useRenderTier } from './Device';
 import { ROOM, type Point } from './config';
 import { DESKER as D } from './motionDeskLayout';
 import { join, useDisposeGeometry } from './SeatingGeometry';
@@ -104,7 +106,27 @@ function panelTexture() {
   return map;
 }
 
-export function MotionDesk() {
+function lampPool() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 96;
+  const ctx = canvas.getContext('2d')!;
+  const scale = canvas.width / D.width;
+  const x = canvas.width / 2 + (lampPosition[0] + Math.sin(lampAngle) * bulbOffset) * scale;
+  const y = canvas.height / 2 - (lampPosition[2] - D.centerZ + Math.cos(lampAngle) * bulbOffset) * scale;
+  const glow = ctx.createRadialGradient(x, y, 0, x, y, .52 * scale);
+  glow.addColorStop(0, 'white');
+  glow.addColorStop(.4, '#666');
+  glow.addColorStop(.72, '#191919');
+  glow.addColorStop(1, 'black');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  return new CanvasTexture(canvas);
+}
+
+export function MotionDesk({ night }: { night: boolean }) {
+  const low = useRenderTier() === 'low';
+  const pool = useMemo(() => low ? lampPool() : null, [low]);
+  useEffect(() => () => pool?.dispose(), [pool]);
   const geometry = useMemo(motionDeskGeometry, []);
   useDisposeGeometry(geometry);
   const panel = useMemo(panelTexture, []);
@@ -115,7 +137,8 @@ export function MotionDesk() {
   const normalScale = new Vector2(.035, .035);
   return <group name="DESKER DSDDM1808 · 1800 × 800" position={[0, D.floor, D.centerZ]}>
     <mesh name="28 mm continuous laminate" geometry={geometry.top} castShadow receiveShadow>
-      <meshStandardMaterial map={grain.map} color={color}
+      <meshStandardMaterial key={pool?.uuid ?? 'lit'} map={grain.map} color={color}
+        emissiveMap={pool} emissive="#88512a" emissiveIntensity={pool && night ? 1 : 0}
         normalMap={grain.normalMap} normalScale={normalScale} roughness={.59} />
     </mesh>
     <mesh name="Powder-coated telescoping columns, twin motors and T-feet" geometry={geometry.frame} castShadow receiveShadow>

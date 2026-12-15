@@ -2,10 +2,14 @@ import { useMemo } from 'react';
 import {
   BufferGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, LatheGeometry, SphereGeometry, Vector2,
 } from 'three';
+import { useRenderTier } from './Device';
 import { ROOM } from './config';
 import { block, join, rail, useDisposeGeometry } from './SeatingGeometry';
 
 export const lampPosition = [-.69, ROOM.desk.height + .0185, -.33] as const;
+
+export const lampAngle = .16;
+export const bulbOffset = .094;
 
 export function bankersLampGeometry() {
   const profile = [[0,0],[.091,0],[.093,.004],[.093,.009],[.087,.014],[.085,.018],[.079,.019],
@@ -47,11 +51,12 @@ export function bankersLampGeometry() {
 }
 
 export default function BankersLamp({ night }: { night: boolean }) {
+  const low = useRenderTier() === 'low';
   const model = useMemo(bankersLampGeometry, []);
   useDisposeGeometry(model);
-  return <group name="Green glass banker's lamp" position={lampPosition} rotation={[0,.16,0]}>
+  return <group name="Green glass banker's lamp" position={lampPosition} rotation={[0,lampAngle,0]}>
     <mesh geometry={model.brass} castShadow receiveShadow>
-      <meshStandardMaterial color="#be9251" metalness={.73} roughness={.29} />
+      <meshStandardMaterial color="#be9251" emissive="#854714" emissiveIntensity={night && low ? .65 : 0} metalness={.73} roughness={.29} />
     </mesh>
     <mesh geometry={model.glass} castShadow>
       <meshPhysicalMaterial vertexColors side={DoubleSide} color="#126344" roughness={.24}
@@ -64,6 +69,6 @@ export default function BankersLamp({ night }: { night: boolean }) {
     <mesh geometry={model.lining}>
       <meshStandardMaterial color="#f2e8cd" emissive="#ffcf87" emissiveIntensity={night ? 2.2 : .08} />
     </mesh>
-    {night && <pointLight position={[0,.25,.094]} color="#ffcd88" intensity={.19} distance={.64} decay={2} />}
+    {night && !low && <pointLight position={[0,.25,bulbOffset]} color="#ffcd88" intensity={.19} distance={.64} decay={2} />}
   </group>;
 }

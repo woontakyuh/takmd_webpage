@@ -11,17 +11,28 @@ test('a full calibration window over 50 ms drops one tier', () => {
 });
 
 test('low pass preserves textures, emissive updates and the original material on return', () => {
-  const source = new MeshStandardMaterial({ map: new Texture(), transparent: true, opacity: .8 });
+  const source = new MeshStandardMaterial({
+    map: new Texture(), aoMap: new Texture(), emissiveMap: new Texture(), transparent: true, opacity: .8,
+  });
   const mesh = new Mesh(new PlaneGeometry(), source);
   const pass = diffusePass();
   pass.apply(mesh);
   expect(mesh.material.map).toBe(source.map);
+  expect(mesh.material.aoMap).toBe(source.aoMap);
+  expect(mesh.material.emissiveMap).toBe(source.emissiveMap);
+  const shader = { fragmentShader: '#include <aomap_fragment>' };
+  mesh.material.onBeforeCompile(shader);
+  expect(shader.fragmentShader).toBe('#include <aomap_fragment>');
+  const tint = mesh.material.color.clone();
+  expect(tint.r).toBeGreaterThan(tint.b);
   expect(mesh.material.opacity).toBe(.8);
   pass.restore();
   expect(mesh.material).toBe(source);
   source.emissive = new Color('red');
   pass.apply(mesh);
   expect(mesh.material.emissive.equals(source.emissive)).toBe(true);
+  expect(mesh.material.color.equals(tint)).toBe(true);
+  expect(source.color.getHex()).toBe(0xffffff);
   pass.restore();
   source.dispose();
   pass.dispose();

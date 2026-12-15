@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { Frustum, Matrix4, Mesh, MeshPhysicalMaterial, PCFShadowMap, SpotLight, Vector3, Vector4 } from 'three';
+import { Frustum, Matrix4, Mesh, MeshPhysicalMaterial, SpotLight, Vector3, Vector4 } from 'three';
 import type { BufferGeometry } from 'three';
 import type { StudioSceneProps } from '../types';
 import { DistantGlass } from './DistantGlass';
@@ -62,7 +62,6 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
     };
   }, [gl]);
   useLayoutEffect(() => {
-    gl.shadowMap.type = PCFShadowMap;
     gl.shadowMap.needsUpdate = true;
   }, [gl, lighting.position, tier]);
 

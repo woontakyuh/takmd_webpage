@@ -1,9 +1,10 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import {
   BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, DoubleSide, Euler, Float32BufferAttribute, LatheGeometry,
-  Matrix4, Quaternion, Vector2, Vector3, type InstancedMesh,
+  Matrix3, Matrix4, Quaternion, Vector2, Vector3, type InstancedMesh,
 } from 'three';
 import { join, useDisposeGeometry } from './SeatingGeometry';
+import { useRenderTier } from './Device';
 import { planters } from './interiorTone';
 
 type Leaf = { matrix: Matrix4; color: Color };
@@ -16,9 +17,11 @@ function paint(piece: BufferGeometry, hex: string) {
   return piece.setAttribute('color', rgb);
 }
 
-function blade(fig: boolean) {
-  const rows = fig ? 21 : 4;
-  const columns = fig ? [-1, -.77, -.43, -.023, 0, .023, .43, .77, 1] : [-1, 0, 1];
+function blade(fig: boolean, low: boolean) {
+  const rows = low ? (fig ? 9 : 3) : (fig ? 21 : 4);
+  const columns = low
+    ? (fig ? [-1, -.04, 0, .04, 1] : [-1, 1])
+    : (fig ? [-1, -.77, -.43, -.023, 0, .023, .43, .77, 1] : [-1, 0, 1]);
   const positions = [], colors = [], indices = [];
   for (let row = 0; row <= rows; row++) {
     const t = row / rows;
@@ -34,7 +37,8 @@ function blade(fig: boolean) {
       positions.push(width * x, y, t + (fig ? edge * .075 * span : 0));
       if (row > 0 && x !== -1) {
         const i = positions.length / 3 - 1, j = i - columns.length;
-        indices.push(j - 1, i - 1, i, j - 1, i, j);
+        if (!low || row < rows) indices.push(j - 1, i - 1, i);
+        if (!low || row > 1) indices.push(j - 1, i, j);
       }
     }
   }
@@ -46,7 +50,33 @@ function blade(fig: boolean) {
   return shape;
 }
 
-export function botanicalModel() {
+function bakeLeaves(shape: BufferGeometry, items: Leaf[]) {
+  const { position, normal, color } = shape.attributes;
+  const count = items.length * position.count;
+  const positions = new Float32BufferAttribute(new Float32Array(count * 3), 3);
+  const normals = new Float32BufferAttribute(new Float32Array(count * 3), 3);
+  const colors = new Float32BufferAttribute(new Float32Array(count * 3), 3);
+  const indices: number[] = [];
+  const v = new Vector3(), transform = new Matrix3();
+  const index = shape.getIndex()!;
+  let offset = 0;
+  for (const leaf of items) {
+    transform.getNormalMatrix(leaf.matrix);
+    for (let i = 0; i < position.count; i++) {
+      v.fromBufferAttribute(position, i).applyMatrix4(leaf.matrix);
+      positions.setXYZ(offset + i, v.x, v.y, v.z);
+      v.fromBufferAttribute(normal, i).applyNormalMatrix(transform);
+      normals.setXYZ(offset + i, v.x, v.y, v.z);
+      colors.setXYZ(offset + i, color.getX(i) * leaf.color.r, color.getY(i) * leaf.color.g, color.getZ(i) * leaf.color.b);
+    }
+    for (let i = 0; i < index.count; i++) indices.push(offset + index.getX(i));
+    offset += position.count;
+  }
+  return new BufferGeometry().setIndex(indices).setAttribute('position', positions)
+    .setAttribute('normal', normals).setAttribute('color', colors);
+}
+
+export function botanicalModel(low = false) {
   let seed = 788;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const solids: BufferGeometry[] = [];
@@ -122,13 +152,19 @@ export function botanicalModel() {
       leaf(fig, q, yaw, -.37 + t * 1.43 + .12 * random(), .24 + random()*.081, .094 + random()*.042);
     }
   }
-  return { geometry: { solids: join(solids), olive: blade(false), fig: blade(true) }, olive, fig };
+  function foliage(items: Leaf[]) {
+    const shape = blade(items === fig, low);
+    return low ? bakeLeaves(shape, items) : shape;
+  }
+  return { geometry: { solids: join(solids), olive: foliage(olive), fig: foliage(fig) }, olive, fig };
 }
 
 function Leaves({ items, shape }: { items: Leaf[]; shape: BufferGeometry }) {
+  const low = useRenderTier() === 'low';
   const ref = useRef<InstancedMesh>(null);
   useLayoutEffect(() => {
-    const mesh = ref.current!;
+    const mesh = ref.current;
+    if (!mesh) return;
     items.forEach(({matrix, color}, index) => {
       mesh.setMatrixAt(index, matrix);
       mesh.setColorAt(index, color);
@@ -137,16 +173,17 @@ function Leaves({ items, shape }: { items: Leaf[]; shape: BufferGeometry }) {
     mesh.instanceColor!.needsUpdate = true;
     mesh.computeBoundingSphere();
   }, [items]);
-  return <instancedMesh ref={ref} args={[shape, undefined, items.length]} castShadow receiveShadow>
-    <meshStandardMaterial vertexColors side={DoubleSide} roughness={.71} />
-  </instancedMesh>;
+  const material = <meshStandardMaterial vertexColors side={DoubleSide} roughness={.71} />;
+  return low ? <mesh geometry={shape} receiveShadow>{material}</mesh>
+    : <instancedMesh ref={ref} args={[shape, undefined, items.length]} castShadow receiveShadow>{material}</instancedMesh>;
 }
 
 export default function IndoorPlants() {
-  const { geometry, olive, fig } = useMemo(botanicalModel, []);
+  const low = useRenderTier() === 'low';
+  const { geometry, olive, fig } = useMemo(() => botanicalModel(low), [low]);
   useDisposeGeometry(geometry);
   return <group name="Olive tree and fiddle-leaf fig">
-    <mesh geometry={geometry.solids} castShadow receiveShadow><meshStandardMaterial vertexColors roughness={.89} /></mesh>
+    <mesh geometry={geometry.solids} castShadow={!low} receiveShadow><meshStandardMaterial vertexColors roughness={.89} /></mesh>
     <Leaves items={olive} shape={geometry.olive} />
     <Leaves items={fig} shape={geometry.fig} />
   </group>;

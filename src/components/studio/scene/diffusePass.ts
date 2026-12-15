@@ -1,6 +1,7 @@
-import { MeshLambertMaterial, MeshStandardMaterial } from 'three';
+import { Color, MeshLambertMaterial, MeshStandardMaterial } from 'three';
 import type { Material, Mesh } from 'three';
-import { roomLighting } from './interiorTone';
+
+const averageBounce = new Color(1.018, .995, .951).multiplyScalar(1 - .21 / 2);
 
 export function diffusePass() {
   const cache = new Map<MeshStandardMaterial, MeshLambertMaterial>();
@@ -19,7 +20,6 @@ export function diffusePass() {
         polygonOffsetUnits: source.polygonOffsetUnits,
       });
       target.aoMap = source.aoMap;
-      target.onBeforeCompile = shader => { shader.fragmentShader = roomLighting(shader.fragmentShader); };
       cache.set(source, target);
       source.addEventListener('dispose', function release() {
         source.removeEventListener('dispose', release);
@@ -27,7 +27,7 @@ export function diffusePass() {
         cache.delete(source);
       });
     }
-    target.color.copy(source.color).multiplyScalar(1 - .44 * source.metalness);
+    target.color.copy(source.color).multiply(averageBounce).multiplyScalar(1 - .44 * source.metalness);
     target.emissive.copy(source.emissive);
     target.emissiveIntensity = source.emissiveIntensity;
     target.visible = source.visible;

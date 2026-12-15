@@ -4,7 +4,7 @@ import { Vector3 } from 'three';
 import { planters } from './interiorTone';
 import { ROOM } from './config';
 import { botanicalModel } from './IndoorPlants';
-import { bankersLampGeometry, lampPosition } from './BankersLamp';
+import { bankersLampGeometry, lampAngle, lampPosition } from './BankersLamp';
 import { DESKER } from './motionDeskLayout';
 
 test('potted plants stay at the perimeter with clear gaps to the desk, window cabinet and sofa', () => {
@@ -34,10 +34,30 @@ test('potted plants stay at the perimeter with clear gaps to the desk, window ca
   }
 });
 
+test('low foliage batches the same leaves in world space with their individual colors', () => {
+  const full = botanicalModel();
+  const low = botanicalModel(true);
+  const point = new Vector3();
+  for (const key of ['olive', 'fig'] as const) {
+    const leaves = full[key];
+    const { position, color, normal } = low.geometry[key].attributes;
+    const stride = position.count / leaves.length;
+    assert.ok(Number.isInteger(stride) && stride < full.geometry[key].attributes.position.count);
+    assert.ok(normal.array.every(Number.isFinite));
+    leaves.forEach(({ matrix, color: tint }, index) => {
+      const start = index * stride;
+      point.fromBufferAttribute(position, start);
+      assert.ok(point.distanceTo(new Vector3().setFromMatrixPosition(matrix)) < 1e-6);
+      assert.ok(Math.abs(color.getX(start) - full.geometry[key].attributes.color.getX(0) * tint.r) < 1e-6);
+    });
+  }
+  for (const model of [full, low]) for (const part of Object.values(model.geometry)) part.dispose();
+});
+
 test('lamp stays on the 1800 desk behind the folio and clear of the monitor', () => {
   const lamp = bankersLampGeometry();
   for (const part of Object.values(lamp)) {
-    part.rotateY(.16).translate(...lampPosition);
+    part.rotateY(lampAngle).translate(...lampPosition);
     part.computeBoundingBox();
     const box = part.boundingBox;
     assert.ok(box);

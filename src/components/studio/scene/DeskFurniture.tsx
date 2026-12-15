@@ -10,7 +10,7 @@ export function DeskFurniture(props: StudioSceneProps) {
   return <>
     <IndoorPlants />
     <Movable id="desk"><group position={[...ROOM.desk.position]} rotation={[0, ROOM.desk.rotation, 0]}>
-      <MotionDesk />
+      <MotionDesk night={props.night} />
       <DeskAccessories {...props} />
       <BankersLamp night={props.night} />
     </group></Movable>
