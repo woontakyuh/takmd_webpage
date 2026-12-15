@@ -11,7 +11,6 @@ import { drawTvEventRecord, eventRecord } from './tvEventRecordModel';
 
 type Props = {
   readonly compact: boolean;
-  readonly focused: boolean;
   readonly cover: string | null;
   readonly talk: Presentation | null;
   readonly presentations: readonly Presentation[];
@@ -142,7 +141,7 @@ function drawLectureTree(context: CanvasRenderingContext2D, talk: Presentation |
   context.restore();
 }
 
-export function useTvPresentationTexture({ compact, focused, cover, talk, presentations, treeScrollOffset = 0 }: Props) {
+export function useTvPresentationTexture({ compact, cover, talk, presentations, treeScrollOffset = 0 }: Props) {
   // Only the initial TV page blocks the scene. Later slide changes stay interactive.
   const [initialUrls] = useState(() => programImages({ talk, cover }));
   const [previews] = useState(() => previewImages({ talk, cover }));
@@ -178,7 +177,7 @@ export function useTvPresentationTexture({ compact, focused, cover, talk, presen
     const publish = () => {
       texture.needsUpdate = true;
       // The DOM reader hides this mesh. Upload while idle so closing it needs no transfer.
-      if (painted.current === texture && focused) gl.initTexture(texture);
+      if (painted.current === texture) gl.initTexture(texture);
       invalidate();
     };
     let cancelled = false;
@@ -208,10 +207,9 @@ export function useTvPresentationTexture({ compact, focused, cover, talk, presen
       const index = initialUrls.indexOf(src);
       const initial = initialImages[index];
       if (initial) {
-        const upgrade = focused && previews[index] !== src;
         clearPage();
-        draw(initial, upgrade);
-        if (!upgrade) return;
+        draw(initial, previews[index] !== src);
+        return;
       }
       const image = new Image(); images.push(image);
       image.decoding = 'async';
@@ -276,7 +274,7 @@ export function useTvPresentationTexture({ compact, focused, cover, talk, presen
       jobs.forEach(cancel => cancel());
       images.forEach(image => { image.onload = null; });
     };
-  }, [texture, cover, talk, presentations, treeScrollOffset, treeWidth, compact, invalidate, initialImages, initialUrls, previews, focused, gl]);
+  }, [texture, cover, talk, presentations, treeScrollOffset, treeWidth, compact, invalidate, initialImages, initialUrls, previews, gl]);
   useLayoutEffect(() => {
     if (painted.current !== texture) {
       const dispose = paint();

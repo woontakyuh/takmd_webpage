@@ -56,12 +56,21 @@
 .tv-screen-reader[data-small='true'] .tv-screen-details h2 { font-size: 18px; }
 .studio[data-selected='education'] .studio-header { visibility: hidden; pointer-events: none; }
 .studio[data-selected='education'] .studio-stage { min-height: 0; height: 100dvh; }
-.studio .tv-screen-content { filter: brightness(.86); transition: filter 180ms ease; }
-.studio[data-night='true'] .tv-screen-content { filter: brightness(.46); }
-.studio .tv-screen-reader:is([data-active='true'], [data-hovered='true']) .tv-screen-content { filter: brightness(1); }
-.studio[data-night='true'] .tv-screen-reader:is([data-active='true'], [data-hovered='true']) .tv-screen-content { filter: brightness(.86); }
+.studio .tv-screen-content::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background: #000;
+  opacity: .14;
+  transition: opacity 180ms ease;
+}
+.studio[data-night='true'] .tv-screen-content::after { opacity: .54; }
+.studio .tv-screen-reader:is([data-active='true'], [data-hovered='true']) .tv-screen-content::after { opacity: 0; }
+.studio[data-night='true'] .tv-screen-reader:is([data-active='true'], [data-hovered='true']) .tv-screen-content::after { opacity: .14; }
 .tv-screen-reader[data-active='false'] { pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .studio .tv-screen-content { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .studio .tv-screen-content::after { transition: none; } }
 
 /* The physical texture and live reader share a 1600 × 900 content board. */
 .tv-screen-reader .tv-screen-content { inset: auto; grid-template-columns: 480px minmax(0, 1fr); font: 17px/23px var(--studio-sans, sans-serif); letter-spacing: 0; }

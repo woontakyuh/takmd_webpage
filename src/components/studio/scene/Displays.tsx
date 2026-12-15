@@ -28,7 +28,7 @@ import { isScreenFocusSettled } from './screenFocus';
 type DisplaysProps = Pick<StudioSceneProps, 'tvTeachingPath' | 'guidedSection' | 'entry' | 'compact' | 'ready' | 'selected' | 'onSelect' | 'reducedMotion' | 'halo' | 'presentations' | 'collection' | 'onTalk' | 'onTalkSlide' | 'onClose' | 'monitorScroll' | 'onRoomReady'>;
 
 export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready, selected, onSelect, reducedMotion, halo, presentations, collection, onTalk, onTalkSlide, onClose, monitorScroll, onRoomReady }: DisplaysProps) {
-  const showMonitor = !tvTeachingPath && !(ACADEMIC_OFFICE && (guidedSection === 2 || selected === 'education'));
+  const showMonitor = !tvTeachingPath && !(ACADEMIC_OFFICE && guidedSection === 2);
   const entryReader = ready && !selected && (entry === 'capture' || (!compact && entry === 'seated'));
   const camera = useThree(state => state.camera);
   const { layout } = useArrangement();
@@ -62,7 +62,7 @@ export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready,
   });
   const monitor = useWorkstationTexture();
   const { talk, cover } = tvProgram({ collection, presentations });
-  const board = useTvPresentationTexture({ compact, focused: selected === 'education', cover, talk, presentations, treeScrollOffset: tvTreeScrollOffset });
+  const board = useTvPresentationTexture({ compact, cover, talk, presentations, treeScrollOffset: tvTreeScrollOffset });
   const invalidate = useThree(state => state.invalidate);
   useLayoutEffect(() => { invalidate(); }, [invalidate]);
   // Priority 2 runs after OfficeRenderer's explicit gl.render at priority 1.

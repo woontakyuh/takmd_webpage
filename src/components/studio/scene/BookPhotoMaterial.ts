@@ -10,19 +10,19 @@ export function bookPhotoMaterial(surface: BookSurface): Compile {
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvBookPageUv = pageUv;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vBookPageUv;');
     const photo = surface.photo;
-    if (!photo) return;
-    const [top, bottom] = photo.paper;
+    const [top, bottom] = photo?.paper ?? [.92, .92];
+    shader.uniforms.pageGlow = { value: photo ? .24 : 0 };
+    shader.uniforms.margin = { value: photo?.clearMargin ?? [-1, 0, 0] };
     shader.uniforms.bookPaperTop = { value: top };
     shader.uniforms.bookPaperBottom = { value: bottom };
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float bookPaperTop;\nuniform float bookPaperBottom;');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * .24;');
-    const clear = photo.clearMargin;
-    const margin = clear ? `
-      float blank = (1.0 - smoothstep(${clear[0] - .002}, ${clear[0]}, vBookPageUv.x))
-        * smoothstep(${clear[1] - .002}, ${clear[1]}, 1.0-vBookPageUv.y)
-        * (1.0-smoothstep(${clear[2]}, ${clear[2] + .002}, 1.0-vBookPageUv.y));
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float pageGlow; uniform vec3 margin; uniform float bookPaperTop;\nuniform float bookPaperBottom;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * pageGlow;');
+    const margin = `
+      float blank = (1.0 - smoothstep(margin.x - .002, margin.x, vBookPageUv.x))
+        * smoothstep(margin.y - .002, margin.y, 1.0-vBookPageUv.y)
+        * (1.0-smoothstep(margin.z, margin.z + .002, 1.0-vBookPageUv.y));
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.94, .925, .895), blank);
-    ` : '';
+    `;
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       float illumination = mix(bookPaperBottom, bookPaperTop, vBookPageUv.y);
       diffuseColor.rgb = min(diffuseColor.rgb / illumination * .92, vec3(1.0));

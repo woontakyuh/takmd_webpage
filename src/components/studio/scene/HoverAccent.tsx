@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Color, Group, Object3D, Material, Mesh, MeshStandardMaterial, MathUtils } from 'three';
+import { Color, Group, Object3D, type Material, Mesh, MeshStandardMaterial, MathUtils } from 'three';
 import { MOTION } from './config';
 
 type Accent = { originals: Map<Mesh, Material | Material[]>; copies: Map<MeshStandardMaterial, MeshStandardMaterial> };
@@ -26,7 +26,6 @@ export function useMaterialAccent(group: RefObject<Object3D | null>, active: boo
       const copy = source.clone();
       copy.onBeforeCompile = source.onBeforeCompile;
       copy.customProgramCacheKey = source.customProgramCacheKey.bind(source);
-      if (!source.emissiveMap && source.emissive.getHex() === 0) copy.emissiveMap = source.map;
       copies.set(source, copy);
       return copy;
     };
@@ -42,6 +41,10 @@ export function useMaterialAccent(group: RefObject<Object3D | null>, active: boo
     if (!current) return;
     strength.current = MathUtils.damp(strength.current, active ? .045 : 0, MOTION.object, delta);
     current.copies.forEach((copy, source) => {
+      if (source.map && !source.emissiveMap && source.emissive.getHex() === 0) {
+        copy.color.copy(source.color).multiplyScalar(1 + strength.current);
+        return;
+      }
       copy.emissive.copy(source.color).lerp(white.current, .1).multiplyScalar(strength.current)
         .add(base.current.copy(source.emissive).multiplyScalar(source.emissiveIntensity));
       copy.emissiveIntensity = 1;

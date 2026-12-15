@@ -148,7 +148,7 @@ export function FramedCredential({ credential, texture }: FramedCredentialProps)
     <mesh name={`${credential.id}-physical-glazing`} position={[0, credential.height / 2, FRAME.depth / 2 + 0.00082]}>
       <planeGeometry args={[credential.width - FRAME.face * 2 - 0.0008, credential.height - FRAME.face * 2 - 0.0008]} />
       <meshPhysicalMaterial color="#edf3ef" transparent opacity={0.055} roughness={0.14} metalness={0}
-        transmission={0.06} thickness={0.0015} ior={1.5} depthWrite={false} />
+        ior={1.5} depthWrite={false} />
     </mesh>
     </group>
     <mesh name={`${credential.id}-folding-fiberboard-prop`}

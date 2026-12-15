@@ -6,6 +6,7 @@ import { usePhone, useRenderTier } from './Device';
 import { setCameraMotion } from './motionIdle';
 import { bufferDensity, tierDensity, trackTier } from './renderTier';
 import type { RenderTier } from './renderTier';
+import { motionSurface } from './motionSurface';
 import { demandFrames, gestureWindow, motionBudget } from './frameCadence';
 
 export function SceneFrameLoop({ active, settled, riverLift, minimumTier, onTierChange }: {
@@ -20,6 +21,11 @@ export function SceneFrameLoop({ active, settled, riverLift, minimumTier, onTier
   const phone = usePhone();
   const sample = useMemo(() => trackTier(tier, minimumTier), [tier, minimumTier]);
   const warmed = useRef<typeof sample | null>(null);
+  const motion = useRef<ReturnType<typeof motionSurface> | undefined>(undefined);
+  useLayoutEffect(() => () => {
+    motion.current?.dispose();
+    motion.current = undefined;
+  }, [get]);
   const wasActive = useRef(active);
   const lift = useRef(riverLift);
   useLayoutEffect(() => { lift.current = riverLift; }, [riverLift]);
@@ -53,7 +59,7 @@ export function SceneFrameLoop({ active, settled, riverLift, minimumTier, onTier
     const webgl = gl.getContext();
     const context = tier === 'low' && 'fenceSync' in webgl ? webgl : null;
     const pending: WebGLSync[] = [];
-    let advancing = false;
+    let surface = motion.current;
     let skippedMs = 0;
     let renderedInMotion = false;
     const loop = demandFrames((delta, intervalMs) => {
@@ -63,7 +69,7 @@ export function SceneFrameLoop({ active, settled, riverLift, minimumTier, onTier
         const fence = pending[0];
         if (context.clientWaitSync(fence, 0, 0) === context.TIMEOUT_EXPIRED) {
           // Submit the final sharp frame even when a slow GPU still has the drag frame queued.
-          if (renderedInMotion && (!gesture.moving || (pending.length === 1 && advancing))) break;
+          if (renderedInMotion && !gesture.moving) break;
           // A slow software GPU can skip a river update instead of polling at display rate.
           if (idleFrame && canAnimate()) return ambient.schedule(true);
           skippedMs += intervalMs;
@@ -84,9 +90,20 @@ export function SceneFrameLoop({ active, settled, riverLift, minimumTier, onTier
       const density = moving ? budget(renderedInMotion ? elapsed / 1000 : 0, width * height, cap) : cap;
       setCameraMotion(moving);
       renderedInMotion = moving;
-      const ratio = bufferDensity(width, height, density);
+      const ratio = bufferDensity(width, height, tierDensity(tier, width * height, dpr, false));
       if (ratio !== gl.getPixelRatio()) gl.setPixelRatio(ratio);
+      const limit = tierDensity(tier, width * height, dpr, true);
+      if (surface && (surface.width !== width || surface.height !== height || surface.cap !== limit)) {
+        surface.dispose();
+        motion.current = surface = undefined;
+      }
+      if (!surface && ratio > Math.min(limit, 1.25) && width && height) {
+        motion.current = surface = motionSurface(gl, width, height, limit);
+      }
+      const reduced = moving && density < ratio ? surface : undefined;
+      reduced?.begin(density);
       state.advance(state.clock.elapsedTime + step);
+      reduced?.present();
       if (context) {
         const fence = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
         if (fence) pending.push(fence);
@@ -95,7 +112,6 @@ export function SceneFrameLoop({ active, settled, riverLift, minimumTier, onTier
         || !projection.equals(camera.projectionMatrix);
       pose.copy(camera.matrixWorld);
       projection.copy(camera.projectionMatrix);
-      advancing = changed;
       gesture.advance(changed && settled);
       ambient.schedule(!moving && canAnimate());
       if (moving || gesture.busy) loop.wake();

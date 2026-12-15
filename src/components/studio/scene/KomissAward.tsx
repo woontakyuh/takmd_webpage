@@ -100,8 +100,7 @@ export function KomissAward() {
     </mesh>)}
     <mesh name="KOMISS diagonal clear glass band" geometry={geometry.band} receiveShadow>
       <meshPhysicalMaterial color={KOMISS.cutGlass} metalness={0} roughness={0.065}
-        transmission={0.94} thickness={KOMISS.depth} ior={1.5} attenuationColor="#dbe8e3"
-        attenuationDistance={0.7} clearcoat={1} clearcoatRoughness={0.05} envMapIntensity={1.05} />
+        transparent opacity={0.2} depthWrite={false} ior={1.5} clearcoat={1} clearcoatRoughness={0.05} envMapIntensity={1.05} />
     </mesh>
     <Artwork texture={textures[0]} center={[0.00125, 0.0971]} size={[0.1005, 0.1278]} />
     <Artwork texture={textures[1]} center={[0.001, 0.2455]} size={[0.06, 0.061]} />

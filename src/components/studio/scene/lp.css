@@ -64,7 +64,6 @@
   color: #f8f6f0;
   background: rgb(19 27 24 / 88%);
   line-height: 1.12;
-  box-shadow: 0 2px 7px #0002;
 }
 .lp-index button[aria-current] > span {
   background: #f8f6f0;
@@ -79,7 +78,7 @@
 .lp-index strong { font-size: clamp(11px, 1vw, 14px); font-weight: 700; }
 .lp-index small { font-size: clamp(10px, .88vw, 12px); margin-top: 2px; font-weight: 400; }
 @media (prefers-reduced-motion: no-preference) {
-  .lp-index button > span, .lp-index canvas { animation: lp-labels 520ms ease-out; }
+  .lp-index { animation: lp-labels 520ms ease-out; }
   @keyframes lp-labels { 0%, 72% { opacity: 0; } 100% { opacity: 1; } }
 }
 @media (orientation: portrait) {
@@ -243,8 +242,8 @@ html[data-tier="low"] .lp-rack :is(button, .lp-strip, .lp-booklet, .lp-cover, .l
   border-radius: 0;
 }
 html[data-tier="low"] .lp-rack[data-selected="false"] { background: none; }
+html[data-tier="low"] .lp-index { animation: none; }
 html[data-tier="low"] .lp-index button > span {
-  animation: none;
   background: #17211e;
 }
 html[data-tier="low"] .lp-index button[aria-current] > span { background: #f8f6f0; }

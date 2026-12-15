@@ -116,11 +116,11 @@ export function SnuhAward() {
       </mesh>
       <mesh position={[0, 0.0305, 0]} castShadow receiveShadow>
         <boxGeometry args={[0.09, 0.005, 0.031]} />
-        <meshPhysicalMaterial color="#f4dda1" metalness={0.45} roughness={0.08} transmission={0.25} thickness={0.005} ior={1.5} />
+        <meshPhysicalMaterial color="#f4dda1" metalness={0.45} roughness={0.08} ior={1.5} />
       </mesh>
       <mesh geometry={geometry.clearSlab} receiveShadow>
-        <meshPhysicalMaterial color={SNUH.glass} metalness={0} roughness={0.065} transmission={0.95}
-          thickness={0.011} ior={1.52} attenuationColor="#b8d1b3" attenuationDistance={0.45} envMapIntensity={1.05} />
+        <meshPhysicalMaterial color={SNUH.glass} metalness={0} roughness={0.065} transparent opacity={0.2}
+          depthWrite={false} ior={1.52} envMapIntensity={1.05} />
       </mesh>
       <mesh geometry={geometry.plaque} castShadow receiveShadow>
         <meshPhysicalMaterial color={SNUH.black} roughness={0.13} metalness={0.12} clearcoat={1}
