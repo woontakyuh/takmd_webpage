@@ -59,7 +59,7 @@ async function run(phone, hour) {
     await inspect('Roller blinds wall switch');
     const tvSight = await page.evaluate(() => window.deskSight());
     rows.push(tvSight);
-    if (tvSight.blocked.length) errors.push(JSON.stringify(tvSight));
+    if (tvSight.blocked.length || tvSight.centerError > .001 || tvSight.clearance < .012) errors.push(JSON.stringify(tvSight));
     await button('Overview').click();
     await page.waitForTimeout(750);
     const overview = await checkView('Overview');

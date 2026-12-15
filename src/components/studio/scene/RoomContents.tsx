@@ -1,3 +1,4 @@
+import { Movable } from './Movable';
 import { library } from './officePlan';
 import { FamilyPhoto } from './FamilyPhoto';
 import { Architecture } from './Architecture';
@@ -19,7 +20,7 @@ import type { StudioSceneProps } from '../types';
 export function RoomContents(props: StudioSceneProps & { readonly phone: boolean; readonly daylight: number }) {
   return <group name="office-surroundings">
     <group rotation={[0, Math.PI / 2, 0]} position={[-.025, 0, .50]}><PersonalCorner {...props} /></group>
-    <FamilyPhoto {...props} />
+    <Movable id="desk" handle={false}><FamilyPhoto {...props} /></Movable>
     <Architecture night={props.night} blindLift={props.blindLift} power={props.lighting.sun.lamp} color={props.roomPalette.color} />
     {RIVER_SHELL && <WindowDaylight daylight={props.daylight} blindLift={props.blindLift} />}
     <Furniture {...props} lamp={props.lighting.sun.lamp} />

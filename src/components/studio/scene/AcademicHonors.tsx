@@ -56,7 +56,7 @@ export function AcademicHonors({ wood, onAwardPhoto, selected, reducedMotion }: 
     {trophies.map((trophy, index) => <CollectionInspectionItem key={AWARD_ITEMS[index].id} item={AWARD_ITEMS[index]}>
       <group position={[-1.55 - index * .32, 2.0, 3.115]} rotation={[0, Math.PI, 0]} scale={.8}>{trophy}</group>
     </CollectionInspectionItem>)}
-    <group position={[1.59 - 1.875 * .75, 0.82 - 1.7002 * .75, 3.18 * .25]} scale={.75}><CgbioCertificate /></group>
+    <group position={[.885 - 1.875 * .7, 1.701 - 1.7002 * .7, 3.13 - 3.18 * .7]} scale={.7}><CgbioCertificate /></group>
     <group position={[-2.05 - 2.01 * .72, ROOM.award.position[1] - 1.3025 * .72, 3.12 * .28]} scale={.72}>
       <AwardCeremonyPhoto onOpen={() => { setAwardSubject('Award photo interaction'); onAwardPhoto(); }} selected={selected} reducedMotion={reducedMotion} />
     </group>

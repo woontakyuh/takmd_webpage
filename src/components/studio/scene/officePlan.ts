@@ -15,7 +15,6 @@ export function libraryView(position: Point, target: Point): CameraPose {
   return { position: onLibrary(position), target: onLibrary(target), zoom: 1 };
 }
 
-export const familyPosition = onLibrary([.95, 1.304, 3.09]);
 export const libraryFinish = '#ede7dc';
 export const wallFinish = '#d8d3ca';
 export const entry = { hinge: 3.24, width: .90, height: 2.28 } as const;

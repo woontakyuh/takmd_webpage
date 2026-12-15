@@ -139,7 +139,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       }
     }
     return (selected === 'education' && tvTeachingPath ? TEACHING_WALL_POSE : null) || (compact && sheetPose()) || moveFocus(selected === 'ai' ? monitorReadingPose()
-    : selected === 'research' ? reading ? folioReadingPose(size.width, size.height) : { position: [ROOM.folio.stowed.position[0], 1.65, ROOM.folio.stowed.position[2] - .5], target: [ROOM.folio.stowed.position[0], 0.8, ROOM.folio.stowed.position[2]], zoom: 1 }
+    : selected === 'research' ? reading ? folioReadingPose(size.width, size.height) : { position: [ROOM.folio.stowed.position[0], 1.65, ROOM.folio.stowed.position[2] - .5], target: [ROOM.folio.stowed.position[0], ROOM.folio.stowed.position[1] + .02, ROOM.folio.stowed.position[2]], zoom: 1 }
     : selected === 'surfing' ? surfboardReadingPose(size.width, size.height)
     : (compact ? MOBILE_FOCUS : FOCUS)[selected ?? 'research'], selected ?? 'research', layout);
   }, [selected, compact, layout, size.width, size.height, reading, sheetPose, tvTeachingPath, scene, awardSubject]);

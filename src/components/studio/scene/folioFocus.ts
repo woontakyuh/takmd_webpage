@@ -5,7 +5,7 @@ import type { Point } from './config';
 const dot = (left: Point, right: Point) => left[0] * right[0] + left[1] * right[1] + left[2] * right[2];
 
 export const folioUsesCompactReader = (width: number, height: number) => width < 760 || height < 560;
-export const folioReadingPose = (width: number, height: number) => ACADEMIC_OFFICE ? { position: [ROOM.folio.position[0] + .1875, 1.9, ROOM.folio.position[2] - .00001] as Point, target: [ROOM.folio.position[0] + .1875, .801, ROOM.folio.position[2]] as Point, zoom: 1 } : folioUsesCompactReader(width, height) ? MOBILE_FOCUS.research : FOCUS.research;
+export const folioReadingPose = (width: number, height: number) => ACADEMIC_OFFICE ? { position: [ROOM.folio.position[0] + .1875, ROOM.folio.position[1] + 1.1195, ROOM.folio.position[2] - .00001] as Point, target: [ROOM.folio.position[0] + .1875, ROOM.folio.position[1] + .0205, ROOM.folio.position[2]] as Point, zoom: 1 } : folioUsesCompactReader(width, height) ? MOBILE_FOCUS.research : FOCUS.research;
 
 export function folioReadingView(width: number, height: number, panel?: Pick<DOMRect, 'top' | 'left' | 'width'>) {
   if (ACADEMIC_OFFICE) {

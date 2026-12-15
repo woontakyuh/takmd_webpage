@@ -124,7 +124,7 @@ export function MotionDesk() {
     <mesh name="Glides, column bushings and controller" geometry={geometry.trim} castShadow receiveShadow>
       <meshStandardMaterial color="#272829" roughness={.65} />
     </mesh>
-    <mesh name="Height display · 75.5 cm" rotation={[pedal.tilt, 0, 0]}
+    <mesh name="DESKER height display" rotation={[pedal.tilt, 0, 0]}
       position={[pedal.x, ROOM.desk.height - D.thickness - .0128, pedal.z + .0052]}>
       <planeGeometry args={[.084, .037]} />
       <meshBasicMaterial map={panel} toneMapped={false} />

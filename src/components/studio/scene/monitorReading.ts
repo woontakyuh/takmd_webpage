@@ -3,7 +3,7 @@ import { MONITOR, ROOM } from './config';
 import type { CameraPose, Point } from './config';
 
 export const MONITOR_SCREEN = {
-  mount: [0, 0.37, 0],
+  mount: [0, .222, 0],
   tilt: -0.04,
   surface: [0, 0.004, 0.0145],
   reader: [0, 0.004, 0.0147],
@@ -24,9 +24,9 @@ const screenCenter = new Vector3(...MONITOR_SCREEN.surface).applyEuler(tilt)
 const screenNormal = new Vector3(0, 0, 1).applyEuler(tilt).applyEuler(rotation);
 const toPoint = (point: Vector3): Point => [point.x, point.y, point.z];
 
-export function monitorReadingPose(): CameraPose {
+export function monitorReadingPose(distance: number = MONITOR_SCREEN.readingDistance): CameraPose {
   return {
-    position: toPoint(screenCenter.clone().addScaledVector(screenNormal, MONITOR_SCREEN.readingDistance)),
+    position: toPoint(screenCenter.clone().addScaledVector(screenNormal, distance)),
     target: toPoint(screenCenter),
     zoom: 1,
   };

@@ -94,7 +94,15 @@ export function observeScene() {
       }
       if (hits.length) blocked.push([i, hits[0].object.name || hits[0].object.parent.name]);
     }
-    return { subject: 'TV lower edge from seated desk', eye: eye.toArray(), samples: 101, blocked };
+    const bar = scene.getObjectByName('dark-grey aluminium cylindrical lamp head');
+    const top = bar.localToWorld(eye.clone().set(.018, 0, 0));
+    const bottom = screen.localToWorld(min.clone().setX(0));
+    const atBar = eye.clone().lerp(bottom, (top.z-eye.z)/(bottom.z-eye.z));
+    const display = scene.getObjectByName('Desk monitor screen').getWorldPosition(eye.clone());
+    const seat = scene.getObjectByName('Desk chair').getWorldPosition(eye.clone());
+    const centerError = Math.max(Math.abs(display.x-seat.x), Math.abs(display.x-bottom.x), Math.abs(display.x-top.x));
+    return { subject: 'TV lower edge from seated desk', eye: eye.toArray(), samples: 101, blocked,
+      display: display.toArray(), barTop: top.toArray(), tvBottom: bottom.toArray(), clearance: atBar.y-top.y, centerError };
   };
   window.officeSight = (subject, instance) => {
     const { scene, camera, raycaster } = window.office();

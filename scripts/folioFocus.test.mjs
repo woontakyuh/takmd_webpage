@@ -75,7 +75,7 @@ describe('object reading camera composition', () => {
     let meshes = 0;
     scene.traverse(object => { if (object.isMesh) meshes += 1; });
     expect(meshes).toBeGreaterThan(30);
-    expect(blockedTopPoints({ position: [-.59, 1.38, -1.20] }).length).toBeGreaterThan(0);
+    expect(blockedTopPoints({ position: [0, .94, ROOM.monitor.position[2]+.22] }).length).toBeGreaterThan(0);
   });
   for (const [name, pose] of [['desktop', FOCUS.projects], ['mobile', MOBILE_FOCUS.projects]]) {
     test(`Given the production monitor and arm, when viewing the Mac mini on ${name}, then its full top and Halo remain visible from the front`, () => {

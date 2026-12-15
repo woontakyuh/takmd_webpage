@@ -3,7 +3,7 @@ import { Group, PerspectiveCamera, Vector3 } from 'three';
 import { FAMILY_PHOTO, FOCUS, MOBILE_FOCUS, focusFov } from './config.ts';
 import { moveFocus } from '../arrangement.tsx';
 
-describe('library photo inspection', () => {
+describe('desk photo inspection', () => {
   for (const [width, height] of [[1440, 900], [390, 844], [768, 1024]]) {
     for (const angle of [0, Math.PI / 12]) {
       it(`keeps the physical photo in front of the camera at ${width}x${height}, desk rotation ${angle}`, () => {
@@ -17,7 +17,7 @@ describe('library photo inspection', () => {
         const transformed = moveFocus({ position: center.toArray(), target: center.clone().add(front).toArray(), zoom: 1 }, 'family', { desk: offset });
         const compact = width < 760 || width < height;
         const pose = moveFocus((compact ? MOBILE_FOCUS : FOCUS).family, 'family', { desk: offset });
-        expect(pose).toEqual(FOCUS.family);
+        if (angle) expect(pose).not.toEqual(FOCUS.family);
         const camera = new PerspectiveCamera(focusFov('family', compact, width, height), width / height, .015, 60);
         camera.setViewOffset(width, height, compact ? 0 : 176, compact ? height * .24 : 0, width, height);
         camera.position.set(...pose.position);

@@ -6,25 +6,29 @@ import { M4_MAC_MINI } from './MacMini';
 import type { Point } from './config';
 import { PALETTE, ROOM } from './config';
 import { Block, Rod } from './Primitives';
+import { MONITOR_SCREEN } from './monitorReading';
 import { DESKER } from './motionDeskLayout';
 
-const MONITOR_TILT = -0.04;
+const MONITOR_TILT = MONITOR_SCREEN.tilt;
+const pivot = MONITOR_SCREEN.mount[1] - .002;
+const clamp = -.318, elbow = -.164;
+const back = DESKER.centerZ - DESKER.depth / 2 + ROOM.monitor.position[2] - ROOM.desk.position[2] + .011668;
 const miniX = ROOM.macMini.position[0] + ROOM.monitor.position[0] - ROOM.desk.position[0];
 const MINI_REAR_Y = ROOM.macMini.position[1] + 0.026 - ROOM.monitor.position[1];
 const MINI_REAR_Z = ROOM.macMini.position[2] + ROOM.monitor.position[2] - ROOM.desk.position[2] - M4_MAC_MINI.front - 0.0001;
 
 export const MONITOR_ARM = {
-  deskEdgeContact: [-0.15154, -0.0075, -0.138332],
-  basePivot: [-0.15154, 0.084, -0.138332],
-  elbowPivot: [-0.104, 0.208, -0.084],
-  vesaPivot: [0, 0.368, -0.066],
-  vesaPlate: [0, 0.36802, -0.0495],
+  deskEdgeContact: [clamp, -0.0075, back],
+  basePivot: [clamp, 0.084, back],
+  elbowPivot: [elbow, .14, -0.084],
+  vesaPivot: [0, pivot, -0.066],
+  vesaPlate: [0, pivot + .00002, -0.0495],
   miniDisplayPort: [miniX - 0.0015, MINI_REAR_Y, MINI_REAR_Z],
   miniPowerPort: [miniX + 0.044, MINI_REAR_Y, MINI_REAR_Z],
-  monitorDisplayPort: [-0.092, 0.3683, -0.043],
-  monitorPowerPort: [0.092, 0.3663, -0.043],
-  underDeskOutlet: [-0.095, -0.1425, -0.111],
-  miniPowerOutlet: [-0.13, -0.1425, -0.111],
+  monitorDisplayPort: [-0.092, pivot + .0003, -0.043],
+  monitorPowerPort: [0.092, pivot - .0017, -0.043],
+  underDeskOutlet: [clamp + .055, -0.1425, -0.111],
+  miniPowerOutlet: [clamp, -0.1425, -0.111],
 } as const satisfies Readonly<Record<string, Point>>;
 
 const ARM_JOINTS: readonly Point[] = [
@@ -34,9 +38,9 @@ const ARM_JOINTS: readonly Point[] = [
 ];
 
 const ARM_CABLE_ROUTE: readonly Point[] = [
-  [-0.15154, 0.084, -0.171332],
+  [clamp, 0.084, back - .033],
   ...[0.2, 0.5, 0.8].map(progress => rearCablePoint(MONITOR_ARM.basePivot, MONITOR_ARM.elbowPivot, progress)),
-  [-0.104, 0.208, -0.117],
+  [elbow, .14, -0.117],
   ...[0.2, 0.5, 0.8].map(progress => rearCablePoint(MONITOR_ARM.elbowPivot, MONITOR_ARM.vesaPivot, progress)),
 ];
 
@@ -56,36 +60,35 @@ export function MonitorArm() {
         color={PALETTE.ink} radius={0.001} roughness={0.72} />
       <Cable points={[
         MONITOR_ARM.miniDisplayPort,
-        [0.0035, MINI_REAR_Y, -0.13],
-        [-0.012, 0.006, -0.165],
-        [-0.09, 0.006, -0.174],
-        [-0.15504, 0.023, -0.172],
+        [miniX - .004, MINI_REAR_Y, back - .007],
+        [miniX - .035, .001, back - .034],
+        [.18, .006, back - .032],
+        [clamp - .004, .023, back - .034],
         ...ARM_CABLE_ROUTE.map(([x, y, z]): Point => [x - 0.0055, y, z]),
-        [-0.018, 0.356, -0.106],
-        [-0.034, 0.375, -0.113],
-        [-0.065, 0.375, -0.09],
-        [-0.092, 0.3683, -0.074],
+        [-0.018, pivot - .012, -0.106],
+        [-0.034, pivot + .007, -0.113],
+        [-0.065, pivot + .007, -0.09],
+        [-0.092, pivot + .0003, -0.074],
         MONITOR_ARM.monitorDisplayPort,
       ]} radius={0.0024} segments={96} />
       <Cable points={[
         MONITOR_ARM.monitorPowerPort,
-        [0.092, 0.3663, -0.075],
-        [0.04, 0.366, -0.103],
-        [0.006, 0.36, -0.103],
+        [0.092, pivot - .0017, -0.075],
+        [0.04, pivot - .002, -0.103],
+        [0.006, pivot - .008, -0.103],
         ...ARM_CABLE_ROUTE.toReversed().map(([x, y, z]): Point => [x + 0.0055, y, z]),
-        [-0.14804, 0.018, -0.183],
-        [-0.14804, -0.145, -0.183],
+        [clamp + .004, 0.018, -0.183],
+        [clamp + .004, -0.145, -0.183],
         MONITOR_ARM.underDeskOutlet,
       ]} radius={0.0025} segments={96} />
       <Cable points={[
         MONITOR_ARM.miniPowerPort,
-        [0.049, MINI_REAR_Y, -0.137],
-        [0.041, 0.001, -0.183],
-        [-0.08, -0.025, -0.21],
-        [-0.16, -0.055, -0.212],
-        [-0.16, -0.145, -0.212], MONITOR_ARM.miniPowerOutlet,
+        [miniX + .045, MINI_REAR_Y, back - .022],
+        [miniX + .043, -.041, back - .045],
+        [.31, -.107, back - .065],
+        [clamp, -.145, back - .06], MONITOR_ARM.miniPowerOutlet,
       ]} radius={0.0025} segments={72} />
-      <Block size={[0.18, 0.04, 0.18]} position={[-0.11, -0.1425, -0.02]} color={PALETTE.ink}
+      <Block size={[0.18, 0.04, 0.18]} position={[clamp + .026, -0.1425, -0.02]} color={PALETTE.ink}
         radius={0.008} roughness={0.72} />
       <CableGuide position={[clampX, clampY - 0.002, clampZ - 0.026]} />
     </group>
