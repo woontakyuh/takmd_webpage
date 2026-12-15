@@ -35,18 +35,20 @@ export function SceneFrameLoop({ active, settled, onTierChange }: {
     const sample = trackTier(tier);
     const webgl = gl.getContext();
     const context = tier === 'low' && 'fenceSync' in webgl ? webgl : null;
-    let fence: WebGLSync | null = null;
+    const pending: WebGLSync[] = [];
     let skippedMs = 0;
     let refining = false;
     const loop = demandFrames((delta, intervalMs) => {
-      if (context && fence) {
+      while (context && pending.length) {
+        const fence = pending[0];
         if (context.clientWaitSync(fence, 0, 0) === context.TIMEOUT_EXPIRED) {
+          if (pending.length === 1 && gesture.moving && refining) break;
           skippedMs += intervalMs;
           loop.wake();
           return;
         }
         context.deleteSync(fence);
-        fence = null;
+        pending.shift();
       }
       const elapsed = intervalMs + skippedMs;
       const step = Math.min(.05, delta + skippedMs / 1000);
@@ -63,7 +65,10 @@ export function SceneFrameLoop({ active, settled, onTierChange }: {
       setCameraMotion(moving || refining);
       if (density !== gl.getPixelRatio()) gl.setPixelRatio(density);
       state.advance(state.clock.elapsedTime + step);
-      if (context && settled) fence = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      if (context && settled) {
+        const fence = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        if (fence) pending.push(fence);
+      }
       const changed = pose.elements.some((value, i) => Math.abs(value - camera.matrixWorld.elements[i]) > .00001)
         || !projection.equals(camera.projectionMatrix);
       pose.copy(camera.matrixWorld);
@@ -96,7 +101,7 @@ export function SceneFrameLoop({ active, settled, onTierChange }: {
       wake.current = null;
       setCameraMotion(false);
       loop.stop();
-      if (context && fence) context.deleteSync(fence);
+      for (const fence of pending) context?.deleteSync(fence);
       for (const event of events) window.removeEventListener(event, input, true);
       for (const event of updates) window.removeEventListener(event, refresh, true);
     };
