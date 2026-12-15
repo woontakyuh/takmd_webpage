@@ -38,7 +38,7 @@ function volumes() {
     ['Monitor display and ScreenBar', box(ROOM.monitor.position, .718, .49, .15)],
     ['Approach Fender Stratocaster', box(guitarPosition, .51, 1.12, .43)],
     ['Fender 65 Deluxe Reverb amplifier', box(ampPosition, .63, .45, .59)],
-    ['Vintage stereo', box([0,0,ROOM.stereo.position[2]], 1.5, .86, .56)],
+    ['Vintage stereo', box([0,0,ROOM.stereo.position[2]], 2.02, .86, .56)],
     ...AR3A_PAIR.map(s => ['AR-3a ' + s.channel, box(s.position, AR3A.width, AR3A.stand + AR3A.height, AR3A.depth)] as const),
   ] as [string, Box3][]);
 }

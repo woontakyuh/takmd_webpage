@@ -1,3 +1,6 @@
+import { proposalMemory } from '../proposalMemory';
+import { ProposalMemoryFrame } from './ProposalMemoryFrame';
+import { ACADEMIC_OFFICE } from './roomEdition';
 import { Html } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -103,6 +106,9 @@ export function StereoPlayer({ reducedMotion }: { readonly reducedMotion: boolea
   const action = useSceneAction({ disabled: editing, visualAccent: !focused, onActivate: focused ? player.toggle : () => inspect(false) });
   const rack = useSceneAction({ disabled: editing || browsing, onActivate: browse });
   return <group position={[...ROOM.stereo.position]} rotation={[0, ROOM.stereo.rotation, 0]} name="Vintage stereo">
+    {ACADEMIC_OFFICE && <group name="Proposal on console" position={[-.756, 0, .03]} scale={1.90}>
+      <ProposalMemoryFrame {...proposalMemory} position={[0, 0, 0]} posterSrc="/models/proposal-memory/poster-room.webp" reducedMotion={reducedMotion} />
+    </group>}
     <group name="Inspect vintage stereo" {...action.handlers}>
       <VintageStereo player={player} focused={focused} album={playingAlbum} reducedMotion={reducedMotion} />
       {!editing && !focused && <Html center position={[0, .08, .18]} style={{ pointerEvents: 'none' }}>

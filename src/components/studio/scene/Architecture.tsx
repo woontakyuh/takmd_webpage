@@ -36,7 +36,7 @@ export function Architecture({ night, blindLift, power, color }: {
       <Block radius={0} size={[5.70, 3.2, .08]} position={[3.30, 1.6, 0]} color={wallFinish} />
       <Block radius={0} size={[.12, 3.2, .08]} position={[-.51, 1.6, 0]} color={wallFinish} />
       <Block radius={0} size={[.9, .92, .08]} position={[0, 2.74, 0]} color={wallFinish} />
-      <Block radius={0} size={[.984, 2.325, .114]} position={[0, 1.164, 0]} color="#796b5e" />
+      <Block radius={0} size={[entry.width + 2 * entry.casing, 2.325, .114]} position={[0, 1.164, 0]} color="#796b5e" />
       <Block radius={.003} size={[entry.width, entry.height, .046]} position={[0, 1.157, .043]} color="#c3b5a1" />
       <Block radius={.002} size={[.05, .18, .018]} position={[.378, 1.04, .074]} color="#564b42" />
       <Block radius={.003} size={[.024, .024, .05]} position={[.378, 1.07, .099]} color="#564b42" />

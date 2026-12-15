@@ -25,25 +25,25 @@ function consoleGeometry() {
     add(part.translate(...center), shade, size[1] > size[0]);
   }
 
-  board([1460, 23, 450], [0, 518.5, 0], 1.08, 5);
-  board([1450, 20, 442], [0, 172, 0], .89);
-  board([1410, 325, 12], [0, 344.5, 212], .55, 0);
+  board([2020, 23, 450], [0, 518.5, 0], 1.08, 5);
+  board([2010, 20, 442], [0, 172, 0], .89);
+  board([1970, 325, 12], [0, 344.5, 212], .55, 0);
   for (const side of [-1, 1]) {
-    board([20, 325, 442], [side * 715, 344.5, 0], .96);
+    board([20, 325, 442], [side * 995, 344.5, 0], .96);
     board([16, 325, 408], [side * 245, 344.5, 2], .84);
-    board([460, 317, 15], [side * 471, 344.5, -210], 1.02);
+    board([740, 317, 15], [side * 611, 344.5, -210], 1.02);
     const x = side * 280;
     add(new CylinderGeometry(17, 19, 3, 24).rotateX(-Math.PI / 2).translate(x, 346, -219), .71);
     add(new CylinderGeometry(13, 14, 1, 24).rotateX(-Math.PI / 2).translate(x, 346, -221), .085);
 
-    board([1180, 36, 23], [0, 144, side * 148], .63);
-    board([28, 36, 296], [side * 590, 144, 0], .63);
+    board([1660, 36, 23], [0, 144, side * 148], .63);
+    board([28, 36, 296], [side * 830, 144, 0], .63);
     for (const end of [-1, 1]) {
       const leg = new CylinderGeometry(26, 14, 143.5, 16);
       const vertices = leg.attributes.position;
       for (let i = 0; i < vertices.count; i++) {
         const outward = .5 - vertices.getY(i) / 143.5;
-        vertices.setX(i, vertices.getX(i) + side * (590 + 38 * outward));
+        vertices.setX(i, vertices.getX(i) + side * (830 + 38 * outward));
         vertices.setZ(i, vertices.getZ(i) + end * (148 + 19 * outward));
       }
       leg.computeVertexNormals();

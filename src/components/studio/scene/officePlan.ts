@@ -17,7 +17,8 @@ export function libraryView(position: Point, target: Point): CameraPose {
 
 export const libraryFinish = '#ede7dc';
 export const wallFinish = '#d8d3ca';
-export const entry = { hinge: 3.24, width: .90, height: 2.28 } as const;
+export const entry = { hinge: 3.24, width: .90, height: 2.28, casing: .042 } as const;
+export const switchZ = entry.hinge - entry.width - entry.casing - .112;
 export const guitarYaw = -Math.PI + .84;
 export const guitarPosition = [2.315, .0185, 2.30] as const;
 export const ampPosition = [2.32, .0185, 2.90] as const;

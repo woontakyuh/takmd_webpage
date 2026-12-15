@@ -1,33 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Box3, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { ROOM } from './config';
-import { AMP_LOCAL, ampCabinet, divisions, SHELF_LEVELS, shelfParts } from './shelfLayout';
+import { AMP_LOCAL, divisions, SHELF_LEVELS, shelfParts } from './shelfLayout';
 import { ampPosition, onLibrary, entry } from './officePlan';
 import { BOOK_SHELF_TOP } from '../personalBooks';
 
 const parts = shelfParts();
 const near = (value: number, expected: number) => assert.ok(Math.abs(value - expected) < 1e-6, value + ' vs ' + expected);
 
-test('amp stands on the floor below the drawer, connected to the guitar corner', () => {
+test('amp stands on the floor, connected to the guitar corner', () => {
   const world = new Vector3(...AMP_LOCAL).applyAxisAngle(new Vector3(0,1,0), ROOM.music.rotation).add(new Vector3(...ROOM.music.position));
   near(world.distanceTo(new Vector3(...ampPosition)), 0);
   near(world.y, .006 + .025 / 2);
   near(world.distanceTo(new Vector3(...ROOM.music.position)), Math.hypot(.6,.005));
-  const drawer = ampCabinet[3];
-  near(drawer.position[1] - drawer.size[1]/2, .487);
-  assert.ok(.487 - .445 > .04);
-  assert.ok((drawer.size[0] - .622)/2 > .045);
-});
-
-test('amp bay has no plinth, feet or hardware in its opening', () => {
-  const opening = new Box3().setFromCenterAndSize(
-    new Vector3(AMP_LOCAL[0], .487/2, AMP_LOCAL[2]), new Vector3(.718, .487, .55),
-  ).expandByScalar(-1e-6);
-  for (const part of ampCabinet) {
-    const bounds = new Box3().setFromCenterAndSize(new Vector3(...part.position), new Vector3(...part.size));
-    assert.ok(!bounds.intersectsBox(opening), JSON.stringify(part));
-  }
 });
 
 test('six joined bays run from the window reveal to the door and light each display shelf', () => {

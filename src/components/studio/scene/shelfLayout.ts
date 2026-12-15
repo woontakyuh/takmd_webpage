@@ -8,14 +8,6 @@ export type Part = { position: Point; size: Point; color: string; axis?: 'x' | '
 const dx = ampPosition[0] - guitarPosition[0], dz = ampPosition[2] - guitarPosition[2];
 const c = Math.cos(guitarYaw), s = Math.sin(guitarYaw);
 export const AMP_LOCAL = [dx*c - dz*s, 0, dx*s + dz*c] as const;
-const [ax, , az] = AMP_LOCAL;
-export const ampCabinet: Part[] = [
-  { position: [ax - .37, .31, az], size: [.018, .62, .32], color: libraryFinish },
-  { position: [ax + .37, .31, az], size: [.018, .62, .32], color: libraryFinish },
-  { position: [ax, .63, az], size: [.758, .02, .32], color: libraryFinish },
-  { position: [ax, .552, az], size: [.718, .13, .31], color: libraryFinish },
-  { position: [ax, .596, az + .16], size: [.14, .01, .01], color: '#746f66' },
-];
 
 export function shelfParts() {
   const panels: Part[] = [], rods: Part[] = [], joints: Part[] = [], strips: Part[] = [], backs: Part[] = [];

@@ -9,8 +9,7 @@ import { OfficeIcon } from '../OfficeIcon';
 import { useArrangement } from '../arrangement';
 import { focusFov } from './config';
 import { Cable } from './Cable';
-import { Block } from './Primitives';
-import { ampCabinet, AMP_LOCAL } from './shelfLayout';
+import { AMP_LOCAL } from './shelfLayout';
 import { DeluxeReverb } from './DeluxeReverb';
 import { FenderStrat } from './FenderStrat';
 import { proposalMemory } from '../proposalMemory';
@@ -79,10 +78,6 @@ export function FenderMusicCorner({ reducedMotion = false }: { readonly reducedM
       </Html>}
     </group>
     {ACADEMIC_OFFICE && <>
-      {ampCabinet.map((part, i) => <Block key={i} radius={.002} size={part.size} position={part.position} color={part.color} />)}
-      <group scale={1.90} position={[ampX, .64, ampZ]}>
-        <ProposalMemoryFrame {...proposalMemory} position={[0, 0, 0]} posterSrc="/models/proposal-memory/poster-room.webp" reducedMotion={reducedMotion} />
-      </group>
       <Cable radius={.0038} segments={56} points={guitarLead} />
     </>}
     {selected && <Html fullscreen zIndexRange={[35, 30]} style={{ pointerEvents: 'none' }}
