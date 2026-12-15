@@ -121,6 +121,14 @@ function crown(batch: Batch, x: number, y: number, base: number, r: number, phon
   if (!phone && y < 350) batch.face(edge.map(([e, n]) => [e - r * .56, n, base + .3]), 0x597551);
 }
 
+export const expressways = [
+  [...data.roads[86].slice(0, 9).reverse(), ...data.roads[7].slice(0, 2)].map(([x, y]) => [x, y, 12]),
+  [...data.roads[0]].reverse().concat(data.roads[14]).map(([x, y]) => {
+    const distance = Math.abs(x + y * .295 - 592);
+    return [x, y, Math.min(27, 12 + Math.max(0, distance - 24) * .09)];
+  }),
+];
+
 function banks(phone: boolean, low: boolean) {
   const land = new Batch();
   const grid = data.terrain;
@@ -167,8 +175,21 @@ function banks(phone: boolean, low: boolean) {
     else land.face(p.map(v => [...v, 6.4]), kind === 'lawn' ? 0xb1c778 : kind === 'parking' ? 0x737979 : 0xc69a73);
   }
   for (const road of [...data.roads, ...data.streets]) {
+    if (road === data.roads[0] || road === data.roads[14]) continue;
     for (let i = 1; i < road.length; i++) {
       if (road[i][1] > 700 && road[i][1] < 2200) land.strip(road[i - 1], road[i], 13, 18, 0x737b80);
+    }
+  }
+  for (const road of expressways) {
+    const edge = road.map(([x, y, height], i) => {
+      const a = road[Math.max(0, i - 1)], b = road[Math.min(i + 1, road.length - 1)];
+      const dx = b[0] - a[0], dy = b[1] - a[1], norm = Math.hypot(dx, dy);
+      return (side: number, up = height) => [x + side * dy / norm, y - side * dx / norm, up];
+    });
+    for (let i = 1; i < edge.length; i++) {
+      const a = edge[i - 1], b = edge[i];
+      land.face([a(-9), a(9), b(9), b(-9)], 0x676d75);
+      for (const side of [-9, 9]) land.face([a(side), b(side), b(side, 6), a(side, 6)], 0x96978a);
     }
   }
   for (const [i, [a, b]] of data.paths.entries()) {
@@ -186,8 +207,9 @@ function banks(phone: boolean, low: boolean) {
   return land.geometry();
 }
 
-const bridgeLength = Math.hypot(445, 1510);
+export const bridgeLength = Math.hypot(445, 1510);
 const at = (s: number, side = 0) => [611 + (1510 * side - 445 * s) / bridgeLength, -65 + (1510 * s + 445 * side) / bridgeLength];
+export { at as bridgePoint };
 const stations = Array.from({ length: Math.ceil((bridgeLength - 75) / 30) }, (_, i) => 45 + 30 * i);
 
 export function createBridgeLights(material: Material) {
@@ -217,16 +239,17 @@ function bridge() {
     deck.strip(at(length + 125), at(length + 185, side * 260), 16, 20, 0x6a717b, 5);
     for (let s = 0; s < length; s += 24) {
       deck.strip(at(s, side * 8), at(s + 10, side * 8), .65, 21.5, 0xf4f3e8);
-      if (scatter(s + side) > .68) {
-        const lane = side * (scatter(s) > .5 ? 5 : 11);
-        deck.strip(at(s, lane), at(s + 7, lane), 3.6, 24, scatter(s + 4) > .5 ? 0xf8f6f0 : 0xad5349, 3);
-        deck.strip(at(s, lane), at(s + .8, lane), 3.6, 24.2, side > 0 ? 0xff6245 : 0xffedcc, 1, lamp);
-      }
     }
   }
   for (let s = 0; s < JAMSU.length; s += 15) {
-    const start = JAMSU.southStation + s;
-    deck.strip(at(start), at(start + 15), JAMSU.width, jamsuHeight(s), 0xc8c7b8, JAMSU.deckThickness);
+    const point = (station: number, side: number, drop = 0) =>
+      [...at(JAMSU.southStation + station, side), jamsuHeight(station) - drop];
+    const half = JAMSU.width / 2;
+    deck.face([point(s, -half), point(s, half), point(s + 15, half), point(s + 15, -half)], 0xc8c7b8);
+    for (const side of [-half, half]) {
+      deck.face([point(s, side), point(s + 15, side), point(s + 15, side, JAMSU.deckThickness),
+        point(s, side, JAMSU.deckThickness)], 0xa29b91);
+    }
   }
   for (const side of [-1, 1]) {
     deck.strip(at(0, side * 16), at(length, side * 16), 2, 22, 0xffba67, 3, lamp);
