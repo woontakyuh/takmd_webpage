@@ -10,7 +10,7 @@ import { cameraMoving } from './motionIdle';
 import { bufferDensity, tierDensity } from './renderTier';
 import { useRoomReady } from './DeferredAssets';
 import { diffusePass } from './diffusePass';
-import { updateSpotShadow } from './roomShadows';
+import { shadowCasterCount, updateSpotShadow } from './roomShadows';
 
 type ShadowSnapshot = {
   readonly matrix: Matrix4;
@@ -116,7 +116,7 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
         }
       }
       if (!object.castShadow) return;
-      count += 1;
+      count += shadowCasterCount(object);
       if (!scanShadows) return;
       const saved = snapshots.current.get(object);
       if (!saved) {

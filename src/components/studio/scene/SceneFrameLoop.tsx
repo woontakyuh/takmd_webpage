@@ -134,6 +134,7 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
     }
     const input = (event: Event) => {
       if (event.type === 'blur' && event.target !== window) return;
+      if (event.target instanceof Element && event.target.closest('[data-dial]')) return;
       if (event.type === 'wheel' && event.target instanceof Element &&
           event.target.closest('.monitor-screen-reader, .tv-screen-reader, [role="dialog"]')) return;
       const scene = event.target === gl.domElement || (event.target instanceof Element && !!event.target.closest('.studio-scene') && !event.target.closest('button, [role="dialog"]'));

@@ -38,7 +38,11 @@ export function riverVisibility(scene: Scene) {
 type Timer = Pick<Window, 'setTimeout' | 'clearTimeout'> & { performance: Pick<Performance, 'now'> };
 
 export function riverCadence(tier: RenderTier, phone: boolean, wake: () => void, clock: Timer) {
-  const period = 1000 / (tier === 'high' && !phone ? 30 : 15);
+  return animationCadence(tier === 'high' && !phone ? 30 : 15, wake, clock);
+}
+
+export function animationCadence(fps: number, wake: () => void, clock: Timer) {
+  const period = 1000 / fps;
   let timer: number | null = null;
   let deadline = 0;
   function stop() {

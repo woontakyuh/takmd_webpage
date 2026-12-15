@@ -1,4 +1,5 @@
 import { cameraMoving } from './motionIdle';
+import { inheritBatchShadows } from './roomShadows';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { Matrix4, Mesh, MeshStandardMaterial } from 'three';
@@ -62,6 +63,7 @@ function sameMatrix(a: Matrix4, b: Matrix4): boolean {
 
 export function StaticMerge({ enabled = true }: { readonly enabled?: boolean }) {
   const scene = useThree(state => state.scene);
+  const shadows = useThree(state => state.gl.shadowMap);
   const groups = useRef<MergedGroup[]>([]);
   const frames = useRef(0);
   const inverse = useRef(new Matrix4());
@@ -93,7 +95,10 @@ export function StaticMerge({ enabled = true }: { readonly enabled?: boolean }) 
         original.updateWorldMatrix(true, false);
         return sameMatrix(original.matrixWorld, group.matrices[index]);
       });
-      if (!intact) release(group);
+      if (!intact) {
+        if (group.merged.castShadow) shadows.needsUpdate = true;
+        release(group);
+      }
       return intact;
     });
 
@@ -136,8 +141,7 @@ export function StaticMerge({ enabled = true }: { readonly enabled?: boolean }) 
       const sample = bucket.meshes[0];
       const combined = new Mesh(geometry, bucket.material);
       combined.name = `static merge × ${bucket.meshes.length}`;
-      combined.castShadow = sample.castShadow;
-      combined.receiveShadow = sample.receiveShadow;
+      inheritBatchShadows(combined, bucket.meshes);
       combined.renderOrder = sample.renderOrder;
       combined.layers.mask = sample.layers.mask;
       combined.userData.staticMerge = 'merged';

@@ -49,9 +49,12 @@ export function receiverGraph(context: AudioContext, audio: HTMLAudioElement, en
   context.createMediaElementSource(audio).connect(envelope).connect(bass).connect(treble)
     .connect(balance).connect(volume).connect(context.destination);
 
+  const targets = new Map<AudioParam, number>();
   return (settings: Settings, initial = false) => {
     const boost = settings.loudness ? Math.max(0, 1 - settings.volume / 65) : 0;
     const set = (param: AudioParam, target: number) => {
+      if (!initial && targets.get(param) === target) return;
+      targets.set(param, target);
       if (initial) param.value = target;
       else param.setTargetAtTime(target, context.currentTime, .012);
     };

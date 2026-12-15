@@ -1,8 +1,20 @@
 import { Box3, Vector3 } from 'three';
-import type { DirectionalLight, SpotLight } from 'three';
+import type { DirectionalLight, Mesh, SpotLight } from 'three';
 import { ROOM } from './config';
 
 export const SHADOW_SIZE = 2048;
+
+const mergedCasters = new WeakMap<Mesh, number>();
+
+export function shadowCasterCount(mesh: Mesh) {
+  return mesh.castShadow ? mergedCasters.get(mesh) ?? 1 : 0;
+}
+
+export function inheritBatchShadows(batch: Mesh, originals: readonly Mesh[]) {
+  batch.castShadow = originals[0].castShadow;
+  batch.receiveShadow = originals[0].receiveShadow;
+  if (batch.castShadow) mergedCasters.set(batch, originals.reduce((n, mesh) => n + shadowCasterCount(mesh), 0));
+}
 
 const [width, thickness, depth] = ROOM.platform.size;
 const [, floorY, centerZ] = ROOM.platform.position;

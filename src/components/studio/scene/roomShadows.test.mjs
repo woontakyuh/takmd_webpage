@@ -1,7 +1,18 @@
 import { test, expect } from 'bun:test';
-import { Box3, DirectionalLight, SpotLight, Vector3, WebGLRenderTarget } from 'three';
+import { Box3, DirectionalLight, Mesh, SpotLight, Vector3, WebGLRenderTarget } from 'three';
 import { ROOM } from './config';
-import { fitRoomShadow, SHADOW_SIZE, updateSpotShadow } from './roomShadows';
+import { fitRoomShadow, inheritBatchShadows, shadowCasterCount, SHADOW_SIZE, updateSpotShadow } from './roomShadows';
+
+test('batching the five lounge cushions preserves the static shadow count', () => {
+  const cushions = Array.from({ length: 5 }, () => Object.assign(new Mesh(), { castShadow: true, receiveShadow: true }));
+  const batch = new Mesh();
+  inheritBatchShadows(batch, cushions);
+  expect(batch.receiveShadow).toBe(true);
+  expect(shadowCasterCount(batch)).toBe(5);
+  expect(shadowCasterCount(cushions[0])).toBe(1);
+  batch.castShadow = false;
+  expect(shadowCasterCount(batch)).toBe(0);
+});
 
 test('room shadow fits window and enclosure at grazing, overhead and oblique sunlight', () => {
   const sun = new DirectionalLight();

@@ -10,6 +10,7 @@ import type { AlbumId } from './MusicAlbums';
 import type { useStereo } from './useStereo';
 import { dialAngle, dialNames, dials } from './receiver';
 import { ReceiverTargets } from './ReceiverControls';
+import { animationCadence } from './riverCadence';
 
 const nickel = '#dbd6c9', steel = '#928d82', black = '#262422', trim = '#544e42';
 const movingControl = { staticMerge: 'receiver-control' };
@@ -250,6 +251,9 @@ export function VintageStereo({ player, focused, album, reducedMotion }: StereoP
   const { active, cue, needleDown } = player;
   const low = useRenderTier() === 'low';
   const invalidate = useThree(state => state.invalidate);
+  const rotation = useMemo(() => animationCadence(low ? 30 : 60, invalidate, window), [low, invalidate]);
+  useLayoutEffect(() => rotation.stop, [rotation, active, cue]);
+  useLayoutEffect(() => { invalidate(); }, [invalidate, player.settings]);
   const arm = useRef<Group>(null), record = useRef<Group>(null);
   const disc = useRef<Mesh>(null);
   const motion = useRef({ previous: 0, start: 0, landed: 0, low, reducedMotion, resting: false });
@@ -305,7 +309,8 @@ export function VintageStereo({ player, focused, album, reducedMotion }: StereoP
       const speed = MathUtils.smoothstep(elapsed - flight, 0, spin) * Math.PI * 10 / 9;
       record.current.rotation.y = (record.current.rotation.y - seconds * speed) % (Math.PI * 2);
       const projected = view.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-      if (state.landed !== cue.id || view.frustum.setFromProjectionMatrix(projected).intersectsObject(disc.current)) invalidate();
+      if (player.status !== 'playing') invalidate();
+      else rotation.schedule(view.frustum.setFromProjectionMatrix(projected).intersectsObject(disc.current));
     }
     if (!flying) {
       disc.current.position.set(-49, 99.6, 0);

@@ -1,4 +1,5 @@
 import { cameraMoving } from './motionIdle';
+import { inheritBatchShadows } from './roomShadows';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { useRenderTier } from './Device';
@@ -63,6 +64,7 @@ function materialKey(mesh: Mesh, material: MeshStandardMaterial, anchor: Object3
 export function PhoneMerge() {
   const low = useRenderTier() === 'low';
   const scene = useThree(state => state.scene);
+  const shadows = useThree(state => state.gl.shadowMap);
   const groups = useRef<MergedGroup[]>([]);
   const unstable = useRef(new WeakSet<Object3D>());
   const frames = useRef(0);
@@ -87,6 +89,7 @@ export function PhoneMerge() {
       }
       if (!changed) return true;
       unstable.current.add(changed);
+      if (group.merged.castShadow) shadows.needsUpdate = true;
       release(group);
       return false;
     });
@@ -135,8 +138,7 @@ export function PhoneMerge() {
       const sample = bucket.meshes[0];
       const combined = new Mesh(geometry, bucket.material);
       combined.name = `phone merge × ${bucket.meshes.length}`;
-      combined.castShadow = sample.castShadow;
-      combined.receiveShadow = sample.receiveShadow;
+      inheritBatchShadows(combined, bucket.meshes);
       combined.renderOrder = sample.renderOrder;
       combined.layers.mask = sample.layers.mask;
       combined.userData.staticMerge = 'merged';
