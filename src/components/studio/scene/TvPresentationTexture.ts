@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { whenMotionIdle } from './motionIdle';
 import { useLoader, useThree } from '@react-three/fiber';
 import { CanvasTexture, ImageLoader, SRGBColorSpace } from 'three';
 import type { Presentation, StudioSceneProps } from '../types';
@@ -147,6 +148,7 @@ export function useTvPresentationTexture({ compact, focused, cover, talk, presen
   const [previews] = useState(() => previewImages({ talk, cover }));
   const initialImages = useLoader(ImageLoader, previews);
   const invalidate = useThree(state => state.invalidate);
+  const gl = useThree(state => state.gl);
   const anisotropy = useThree(state => Math.min(4, state.gl.capabilities.getMaxAnisotropy()));
   // A phone opens the archive over the slide, so the unopened screen must not show a column the reader will drop.
   // The same compact breakpoint drives the loading poster, so the poster agrees with the live screen.
@@ -159,7 +161,8 @@ export function useTvPresentationTexture({ compact, focused, cover, talk, presen
     result.anisotropy = anisotropy;
     return result;
   }, [anisotropy]);
-  useLayoutEffect(() => {
+  const painted = useRef<CanvasTexture | null>(null);
+  const paint = useCallback(() => {
     const canvas: unknown = texture.image;
     if (!(canvas instanceof HTMLCanvasElement)) return;
     const context = canvas.getContext('2d');
@@ -172,17 +175,32 @@ export function useTvPresentationTexture({ compact, focused, cover, talk, presen
     const photoBounds = { left: Infinity, top: Infinity, right: 0, bottom: 0 };
     const count = gallery.length || media?.slides.length || 0;
     const photos = media?.kind === 'photos';
+    const publish = () => {
+      texture.needsUpdate = true;
+      // The DOM reader hides this mesh. Upload while idle so closing it needs no transfer.
+      if (painted.current === texture && focused) gl.initTexture(texture);
+      invalidate();
+    };
     let cancelled = false;
+    const jobs: Array<() => void> = [];
+    const schedule = (work: () => void) => {
+      if (!cancelled) jobs.push(whenMotionIdle(work));
+    };
     if (treeWidth) {
       drawLectureTree(context, talk, presentations, treeScrollOffset);
-      void document.fonts.ready.then(() => {
-        if (cancelled) return;
+      if (document.fonts.status !== 'loaded') void document.fonts.ready.then(() => schedule(() => {
         drawLectureTree(context, talk, presentations, treeScrollOffset);
-        texture.needsUpdate = true; invalidate();
-      });
+        publish();
+      }));
     }
-    context.fillStyle = page ? TV_PHOTO_BOARD.paper : photos ? '#17241F' : '#F6F3EA';
-    context.fillRect(treeWidth, 0, 1600 - treeWidth, 900 - FOOTER_HEIGHT);
+    // Leave the current slide on screen until the next page has pixels to show.
+    let cleared = false;
+    const clearPage = () => {
+      if (cleared) return;
+      cleared = true;
+      context.fillStyle = page ? TV_PHOTO_BOARD.paper : photos ? '#17241F' : '#F6F3EA';
+      context.fillRect(treeWidth, 0, 1600 - treeWidth, 900 - FOOTER_HEIGHT);
+    };
     context.fillStyle = '#22312B';
     context.fillRect(treeWidth, 900 - FOOTER_HEIGHT, 1600 - treeWidth, FOOTER_HEIGHT);
     const images: HTMLImageElement[] = [];
@@ -191,17 +209,18 @@ export function useTvPresentationTexture({ compact, focused, cover, talk, presen
       const initial = initialImages[index];
       if (initial) {
         const upgrade = focused && previews[index] !== src;
+        clearPage();
         draw(initial, upgrade);
         if (!upgrade) return;
       }
       const image = new Image(); images.push(image);
-      image.onload = () => {
-        if (cancelled) return;
+      image.decoding = 'async';
+      image.onload = () => schedule(() => {
+        clearPage();
         draw(image);
-        texture.needsUpdate = true;
-        invalidate();
-      };
-      image.src = src;
+        publish();
+      });
+      schedule(() => { image.src = src; });
     };
     if (page) {
       const board = containPhoto(TV_PHOTO_BOARD.width, TV_PHOTO_BOARD.height,
@@ -230,13 +249,13 @@ export function useTvPresentationTexture({ compact, focused, cover, talk, presen
       setWallTvContentEdges(sampleTvImageEdges(image, image.src));
     });
     else {
+      clearPage();
       const record = eventRecord(talk, media?.role);
       drawTvEventRecord(context, record, compact, treeWidth);
-      void document.fonts.ready.then(() => {
-        if (cancelled) return;
+      if (document.fonts.status !== 'loaded') void document.fonts.ready.then(() => schedule(() => {
         drawTvEventRecord(context, record, compact, treeWidth);
-        texture.needsUpdate = true; invalidate();
-      });
+        publish();
+      }));
       setWallTvContentEdges(TV_DARK_EDGES);
     }
     context.textBaseline = 'top';
@@ -251,12 +270,23 @@ export function useTvPresentationTexture({ compact, focused, cover, talk, presen
     context.fillText(count ? `${current + 1} / ${count}` : 'Record', 1510, 836);
     context.font = '14px "Manrope Variable", "Avenir Next", sans-serif';
     context.fillText(count ? (page ? `${media?.slides.length} photos` : photos ? 'Photos' : 'Slides') : 'Event', 1510, 861);
-    texture.needsUpdate = true; invalidate();
+    publish();
     return () => {
       cancelled = true;
+      jobs.forEach(cancel => cancel());
       images.forEach(image => { image.onload = null; });
     };
-  }, [texture, cover, talk, presentations, treeScrollOffset, treeWidth, compact, invalidate, initialImages, initialUrls, previews, focused]);
+  }, [texture, cover, talk, presentations, treeScrollOffset, treeWidth, compact, invalidate, initialImages, initialUrls, previews, focused, gl]);
+  useLayoutEffect(() => {
+    if (painted.current !== texture) {
+      const dispose = paint();
+      painted.current = texture;
+      return dispose;
+    }
+    let clean: (() => void) | undefined;
+    const cancel = whenMotionIdle(() => { clean = paint(); });
+    return () => { cancel(); clean?.(); };
+  }, [texture, paint]);
   useEffect(() => () => texture.dispose(), [texture]);
   return texture;
 }

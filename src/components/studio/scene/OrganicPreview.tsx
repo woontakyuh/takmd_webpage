@@ -5,6 +5,7 @@ import { useTexture } from '@react-three/drei';
 import { DoubleSide, SRGBColorSpace, Vector3 } from 'three';
 import type { Group } from 'three';
 import { SceneBoundary } from '../OfficePoster';
+import { useIdleDetail } from './motionIdle';
 import { useRoomReady } from './DeferredAssets';
 import { ROOM } from './config';
 import { miniatureGeometry, nearMiniature } from './officeMiniatures';
@@ -18,10 +19,12 @@ const names = {
   mouse: 'MX Master pale grey housing',
 };
 
-function DetailDraw({ children }: { readonly children: ReactNode }) {
+function DetailDraw({ children, preview }: { readonly children: ReactNode; readonly preview: ReactNode }) {
+  // This gate mounts after Suspense resolves, which may be during a later gesture.
+  const visible = useIdleDetail(true);
   const invalidate = useThree(state => state.invalidate);
-  useLayoutEffect(() => invalidate(), [invalidate]);
-  return children;
+  useLayoutEffect(() => invalidate(), [visible, invalidate]);
+  return <>{!visible && preview}<group visible={visible}>{children}</group></>;
 }
 
 function PocketLogo() {
@@ -47,6 +50,7 @@ export function OrganicPreview({ item, focused = false, children }: PreviewProps
   const nearFor = useRef(0);
   const [requested, request] = useState(false);
   const [failed, fail] = useState(false);
+  const loadDetail = useIdleDetail(requested && !failed);
   const geometry = useMemo(() => miniatureGeometry(item, ROOM.spine.height), [item]);
   useLayoutEffect(() => () => geometry.dispose(), [geometry]);
   useFrame(({ camera, invalidate }, delta) => {
@@ -71,8 +75,8 @@ export function OrganicPreview({ item, focused = false, children }: PreviewProps
       metalness={item === 'scope' ? .52 : 0} />
   </mesh>;
   return <group ref={anchor}>
-    {requested && !failed ? <SceneBoundary onError={() => fail(true)}>
-      <Suspense fallback={preview}><DetailDraw>{children}</DetailDraw></Suspense>
+    {loadDetail ? <SceneBoundary onError={() => fail(true)}>
+      <Suspense fallback={preview}><DetailDraw preview={preview}>{children}</DetailDraw></Suspense>
     </SceneBoundary> : preview}
   </group>;
 }

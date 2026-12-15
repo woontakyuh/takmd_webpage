@@ -21,16 +21,21 @@ const PRINTS = [...ADDITIONAL_DOCUMENTS.map(document => document.frame), ...CRED
 
 export const HONOR_TEXTURES = PRINTS.map(frame => frame.texture);
 
+// A single print can sharpen without cloning and rebuilding every other certificate.
+function AcademicPrint({ source, frame }: { readonly source: Texture; readonly frame: typeof PRINTS[number] }) {
+  const texture = useMemo(() => {
+    const copy = source.clone();
+    copy.colorSpace = SRGBColorSpace;
+    copy.needsUpdate = true;
+    return copy;
+  }, [source]);
+  useEffect(() => () => texture.dispose(), [texture]);
+  return <FramedCredential credential={{ ...frame, position: [0, 0, 0] }} texture={texture} />;
+}
+
 export function AcademicHonors({ wood, onAwardPhoto, selected, reducedMotion }: Props) {
   const { setAwardSubject } = useSceneInspection();
   const sources = useCollectionTextures(HONOR_TEXTURES, 'honors', 'certificates', 'credentials');
-  const textures = useMemo(() => sources.map(source => {
-    const texture = source.clone();
-    texture.colorSpace = SRGBColorSpace;
-    texture.needsUpdate = true;
-    return texture;
-  }), [sources]);
-  useEffect(() => () => textures.forEach(texture => texture.dispose()), [textures]);
   const trophies = [<HallymPlaque />, <SnuhAward />, <KomissAward />];
   return <group name="Academic honors and credentials on both shelves">
     {PRINTS.map((frame, index) => {
@@ -40,7 +45,7 @@ export function AcademicHonors({ wood, onAwardPhoto, selected, reducedMotion }: 
       const item = top ? ADDITIONAL_DOCUMENTS[index].item : CREDENTIAL_ITEMS[index - 4];
       return <CollectionInspectionItem key={frame.id} item={item}>
         <group position={[x - 3.75, y, 3.12]} scale={top ? .68 : .76}>
-          <FramedCredential credential={{ ...frame, position: [0, 0, 0] }} texture={textures[index]} />
+          <AcademicPrint frame={frame} source={sources[index]} />
         </group>
       </CollectionInspectionItem>;
     })}

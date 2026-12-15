@@ -9,6 +9,7 @@ import type { PersonalBook, PersonalBookId } from '../personalBooks';
 import { Interactive } from './Interactive';
 import { PhysicalBook } from './PhysicalBook';
 import { canReadShelfBook } from '../personalBookInteraction';
+import { useIdleDetail } from './motionIdle';
 
 type BookshelfBooksProps = {
   readonly selected: ExhibitId | null;
@@ -61,6 +62,7 @@ function ShelfBook({ book, shelfX, extractedBook, selected, selectedBook, pageIn
   const previousPage = useRef(pageIndex);
   const [hovered, setHovered] = useState(false);
   const [detailsRequested, setDetailsRequested] = useState(active);
+  const loadCover = useIdleDetail(active);
   const visiblePageIndex = active ? pageIndex : previousPage.current;
   const page = book.pages[visiblePageIndex];
   const selectBook = () => {
@@ -70,9 +72,9 @@ function ShelfBook({ book, shelfX, extractedBook, selected, selectedBook, pageIn
 
   useEffect(() => {
     if (!active) return;
-    setDetailsRequested(true);
+    if (loadCover) setDetailsRequested(true);
     previousPage.current = pageIndex;
-  }, [active, pageIndex]);
+  }, [active, loadCover, pageIndex]);
 
   useFrame((_, delta) => {
     const object = group.current;

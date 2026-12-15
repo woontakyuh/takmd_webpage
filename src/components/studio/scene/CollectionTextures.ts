@@ -3,6 +3,7 @@ import { useLoader, useThree } from '@react-three/fiber';
 import { CanvasTexture, ImageLoader, SRGBColorSpace } from 'three';
 import { academicInterests, activities, profileImage } from '../../../data/cv';
 import { PALETTE } from './config';
+import { whenMotionIdle } from './motionIdle';
 
 type Surface = {
   readonly image: string | null;
@@ -57,10 +58,9 @@ export function useDocumentTexture({ image, title, eyebrow, detail, dark = false
   }, [title, eyebrow, detail, dark, anisotropy]);
   useEffect(() => {
     if (!image) return;
-    let active = true;
     const source = new Image();
-    source.onload = () => {
-      if (!active) return;
+    source.decoding = 'async';
+    const draw = () => {
       const canvas: unknown = texture.image;
       if (!(canvas instanceof HTMLCanvasElement)) return;
       const context = canvas.getContext('2d');
@@ -75,8 +75,10 @@ export function useDocumentTexture({ image, title, eyebrow, detail, dark = false
       context.drawImage(source, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
       texture.needsUpdate = true; invalidate();
     };
-    source.src = image;
-    return () => { active = false; source.onload = null; };
+    const cancelLoad = whenMotionIdle(() => { source.src = image; });
+    let cancelDraw: (() => void) | undefined;
+    source.onload = () => { cancelDraw = whenMotionIdle(draw); };
+    return () => { cancelLoad(); cancelDraw?.(); source.onload = null; };
   }, [texture, image, dark, invalidate]);
   useEffect(() => () => texture.dispose(), [texture]);
   return texture;

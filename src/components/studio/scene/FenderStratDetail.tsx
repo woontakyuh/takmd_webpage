@@ -1,3 +1,4 @@
+import { cameraMoving, useIdleDetail } from './motionIdle';
 import { ACADEMIC_OFFICE } from './roomEdition';
 import { SceneBoundary } from '../OfficePoster';
 import { usePhone, useRenderTier } from './Device';
@@ -203,12 +204,20 @@ function GuitarMesh({ model }: { readonly model: Group }) {
   return <primitive object={model} position={[.676, .54, -1.138]} rotation={[Math.PI / 2, 0, 0]} dispose={null} />;
 }
 
-function InspectionGuitar({ url, room, state, focused, reducedMotion, onHidden }: Focus & {
+type InspectionProps = Focus & {
   readonly url: string;
   readonly room: Group;
   readonly state: DetailState;
-  readonly onHidden: () => void;
-}) {
+};
+
+function InspectionGuitar(props: InspectionProps) {
+  // Wait for both transfer and camera motion before preparing geometry and materials.
+  useGLTF(props.url, false);
+  const ready = useIdleDetail(true);
+  return ready ? <PreparedGuitar {...props} /> : null;
+}
+
+function PreparedGuitar({ url, room, state, focused, reducedMotion }: InspectionProps) {
   const limit = useThree(store => store.gl.capabilities.maxTextureSize);
   const detail = useGuitar(url, limit);
   const invalidate = useThree(store => store.invalidate);
@@ -224,6 +233,7 @@ function InspectionGuitar({ url, room, state, focused, reducedMotion, onHidden }
   }, [detail, room, state, invalidate]);
   useLayoutEffect(() => { invalidate(); }, [focused, invalidate]);
   useFrame((_, delta) => {
+    if (cameraMoving()) return;
     const mix = guitarMix(state.detailMix, focused, reducedMotion, delta);
     if (mix === state.detailMix) return;
     state.detailMix = mix;
@@ -232,8 +242,7 @@ function InspectionGuitar({ url, room, state, focused, reducedMotion, onHidden }
     room.visible = mix < 1;
     detail.model.visible = mix > 0;
     for (const material of detail.materials) setDetailOpacity(material, mix);
-    if (!mix) onHidden();
-    else if (mix < 1) invalidate();
+    if (mix > 0 && mix < 1) invalidate();
   });
   useFrame(() => { state.detailReady = state.detailMix === 1; }, 2);
   return <GuitarMesh model={detail.model} />;
@@ -246,19 +255,18 @@ export function FenderStrat({ focused, reducedMotion }: Focus) {
   const room = useGuitar(ACADEMIC_OFFICE ? GUITAR_MODEL : textureLimit <= 1024
     ? '/models/fender/stratocaster-phone.glb?v=20260922-1' : MODEL_URL, textureLimit);
   const [state] = useState<DetailState>({ detailMix: 0, detailReady: false });
+  const requested = useIdleDetail(ACADEMIC_OFFICE && focused);
   const [url, setUrl] = useState<string | null>(null);
   useLayoutEffect(() => {
-    if (!ACADEMIC_OFFICE) return;
-    if (focused) setUrl(current => current ?? guitarDetailUrl(phone, tier));
-    else if (!state.detailMix) setUrl(null);
-  }, [focused, phone, tier, state]);
+    if (requested) setUrl(guitarDetailUrl(phone, tier));
+  }, [requested, phone, tier]);
   return <group name="Fender USA Stratocaster Sienna Sunburst on floor stand" userData={state}>
     <group scale={.24}>
       <GuitarMesh model={room.model} />
       {url && <SceneBoundary key={url} onError={() => useGLTF.clear(url)}>
         <Suspense fallback={null}>
           <InspectionGuitar url={url} room={room.model} state={state} focused={focused}
-            reducedMotion={reducedMotion} onHidden={() => setUrl(null)} />
+            reducedMotion={reducedMotion} />
         </Suspense>
       </SceneBoundary>}
     </group>
