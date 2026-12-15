@@ -149,8 +149,8 @@ export const FOCUS: typeof PERSONAL_FOCUS = ACADEMIC_OFFICE ? {
   research: shiftDeskPose(PERSONAL_FOCUS.research),
   ai: shiftDeskPose(PERSONAL_FOCUS.ai),
   projects: shiftDeskPose(PERSONAL_FOCUS.projects),
-  bookshelf: { position: [1.875, 1.0, -1.05 + wallOffset], target: [1.875, 0.963, -0.396 + wallOffset], zoom: 1 },
-  books: { position: [1.95, 1.158, -1.53 + wallOffset], target: [1.95, 0.768, -1.25 + wallOffset], zoom: 1 },
+  bookshelf: { position: [-1.875, 1.0, 2.35 + TV_WALL_SHIFT], target: [-1.875, .963, 3.004 + TV_WALL_SHIFT], zoom: 1 },
+  books: { position: [-1.8, 1.158, 1.87 + TV_WALL_SHIFT], target: [-1.8, .768, 2.15 + TV_WALL_SHIFT], zoom: 1 },
   'award-photo': { position: [1.87, 1.5, -1.1 + wallOffset], target: [1.87, 1.42, -0.3 + wallOffset], zoom: 1 },
 } : PERSONAL_FOCUS;
 
