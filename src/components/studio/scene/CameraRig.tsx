@@ -441,8 +441,8 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   useEffect(() => {
     if (!(camera instanceof PerspectiveCamera)) return;
     targetFov.current = desiredFov;
-    if (inspection?.offsetY) {
-      camera.setViewOffset(size.width, size.height, 0, inspection.offsetY, size.width, size.height);
+    if (inspection?.offsetY || inspection?.offsetX) {
+      camera.setViewOffset(size.width, size.height, inspection.offsetX ?? 0, inspection.offsetY ?? 0, size.width, size.height);
       return () => camera.clearViewOffset();
     }
     if (compact && readingObject) {
@@ -472,7 +472,12 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       camera.updateProjectionMatrix();
       return () => { camera.clearViewOffset(); camera.updateProjectionMatrix(); };
     }
-    const compactReader = selected === 'family' || selected === 'books' || selected === 'bookshelf';
+    if (selected === 'bookshelf') {
+      camera.clearViewOffset();
+      camera.updateProjectionMatrix();
+      return;
+    }
+    const compactReader = selected === 'family' || selected === 'books';
     const xOffset = selected === 'spine' && !reading ? 0 : compact ? 0 : (compactReader ? 352 : SIDE_READER_SPACE) / 2;
     const yOffset = selected === 'spine' && !reading ? 0 : compact ? size.height * (selected === 'books' ? .13 : .24) : 0;
     camera.setViewOffset(size.width, size.height, xOffset, yOffset, size.width, size.height);
@@ -481,7 +486,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       camera.clearViewOffset();
       camera.updateProjectionMatrix();
     };
-  }, [camera, compact, selected, reading, size.height, size.width, viewCommand, readingObject, tvTeachingPath, desiredFov, inspection?.offsetY]);
+  }, [camera, compact, selected, reading, size.height, size.width, viewCommand, readingObject, tvTeachingPath, desiredFov, inspection?.offsetX, inspection?.offsetY]);
 
   useEffect(() => {
     const orbit = controls.current;

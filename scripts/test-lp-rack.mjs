@@ -17,18 +17,22 @@ try {
   await page.goto(preview.origin);
   await page.locator('.studio[data-room-ready="true"]').waitFor({ timeout: 90000 });
   assert(!requests.some(path => path.startsWith('/models/audio/')));
+  assert(!requests.includes('/studio/lp-atlas.webp'));
   await button('Inspect LP rack').press('Enter');
   await button('Select album').waitFor();
   await page.keyboard.press('ArrowLeft');
   await page.locator('.lp-rack[data-album="10"]').waitFor();
   await page.keyboard.press('ArrowRight');
+  await page.locator('.lp-rack[data-album="1"]').waitFor();
+  assert.equal(await page.locator('[data-lp-id]').count(), ALBUM_IDS.length);
+  assert(!requests.some(path => path.startsWith('/models/audio/')));
   for (const id of ALBUM_IDS) {
     const album = MUSIC_ALBUMS[id];
     if (id !== ALBUM_IDS[0]) {
       await button('Browse LPs').click();
-      await button('Next album').click();
     }
-    await button('Select album').click();
+    await page.locator(`[data-lp-id="${id}"]`).click();
+    assert.equal(requests.filter(path => path === '/studio/lp-atlas.webp').length, 1);
     await page.getByRole('heading', { name: album.album, exact: true }).waitFor();
     const tracks = page.locator('.lp-tracks button');
     assert.equal(await tracks.count(), album.tracks.length);

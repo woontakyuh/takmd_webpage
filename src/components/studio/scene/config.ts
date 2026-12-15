@@ -58,7 +58,7 @@ export const PERSONAL_ROOM = {
   sofa: { position: [1.92, .0185, -.20] },
   table: { position: [.78, .0185, .62] },
   lounge: { position: [-1.56, .0185, 1.31] },
-  stereo: { position: [.223, .53, 3.061], rotation: Math.PI },
+  stereo: { position: [.223, .42, 3.061], rotation: Math.PI },
   credenza: { position: [-2.42, 0.0185, 0.55], width: 3.023, depth: 0.373, height: 0.55 },
   music: { position: [2.105, .0185, 2.55], rotation: Math.PI },
   signe: { position: [-2.63, 0.0185, 3.18], radius: .0555 },
@@ -152,8 +152,8 @@ export const FOCUS: typeof PERSONAL_FOCUS = ACADEMIC_OFFICE ? {
   research: shiftDeskPose(PERSONAL_FOCUS.research),
   ai: shiftDeskPose(PERSONAL_FOCUS.ai),
   projects: shiftDeskPose(PERSONAL_FOCUS.projects),
-  bookshelf: { position: [-1.875, 1.0, 2.35 + TV_WALL_SHIFT], target: [-1.875, .963, 3.004 + TV_WALL_SHIFT], zoom: 1 },
-  books: { position: [-1.8, 1.158, 1.87 + TV_WALL_SHIFT], target: [-1.8, .768, 2.15 + TV_WALL_SHIFT], zoom: 1 },
+  bookshelf: { position: [-1.52, 1.45, 2.35 + TV_WALL_SHIFT], target: [-1.52, 1.445, 3.004 + TV_WALL_SHIFT], zoom: 1 },
+  books: { position: [-1.8, 1.64, 1.87 + TV_WALL_SHIFT], target: [-1.8, 1.25, 2.15 + TV_WALL_SHIFT], zoom: 1 },
   'award-photo': { position: [1.87, 1.9, -1.1 + wallOffset], target: [1.87, 1.82, -0.3 + wallOffset], zoom: 1 },
 } : PERSONAL_FOCUS;
 

@@ -4,7 +4,7 @@ import { BoxGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Float3
 import type { BufferGeometry, Group, Mesh } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { useRenderTier } from './Device';
-import { RACK_CENTER } from './LpRack';
+import { RACK_CENTER, sleeveHeight, sleeveDepth, pullHeight } from './LpRack';
 import { MUSIC_ALBUMS } from './MusicAlbums';
 import type { AlbumId } from './MusicAlbums';
 
@@ -269,8 +269,8 @@ export function VintageStereo({ playing, transfer, album, reducedMotion }: Stere
       const lift = MathUtils.smootherstep(progress, 0, .32);
       disc.current.position.set(
         MathUtils.lerp(1000 * RACK_CENTER[0] - 250, -49, across),
-        290 + 200 * lift - 390.4 * down,
-        (1000 * RACK_CENTER[2] + 51 - album * 11) * (1 - across) + 94 * Math.sin(progress * Math.PI),
+        MathUtils.lerp((sleeveHeight(album - 1) + pullHeight) * 1000, 785, lift) - 685.4 * down,
+        (1000 * sleeveDepth(album - 1)) * (1 - across) + 94 * Math.sin(progress * Math.PI),
       );
       disc.current.rotation.set(-.05 - (Math.PI / 2 - .05) * MathUtils.smootherstep(progress, .22, .86), 0, 0);
       invalidate();

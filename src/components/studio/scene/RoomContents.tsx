@@ -23,7 +23,7 @@ export function RoomContents(props: StudioSceneProps & { readonly phone: boolean
     {(RIVER_SHELL || !ACADEMIC_OFFICE) && <OfficeLounge reducedMotion={props.reducedMotion} />}
     <OfficeLighting palette={props.roomPalette} power={props.lighting.sun.lamp} tvFocused={props.selected === 'education'} reducedMotion={props.reducedMotion} />
     <RoomSwitches onControl={props.onRoomControl} panel={props.roomControlPanel} />
-    <group position={ACADEMIC_OFFICE ? [0, -.482, TV_WALL_SHIFT] : [0, 0, 0]}><BookshelfBooks selected={props.selected} selectedBook={props.selectedBook} pageIndex={props.bookPageIndex} reducedMotion={props.reducedMotion} onBookSelect={props.onBookSelect} onBookStep={props.onBookStep} onApproach={props.onBookshelfApproach} shelfReady={props.bookshelfReady} onShelfReady={props.onBookshelfReady} /></group>
+    <group position={[0, 0, TV_WALL_SHIFT]}><BookshelfBooks selected={props.selected} selectedBook={props.selectedBook} pageIndex={props.bookPageIndex} reducedMotion={props.reducedMotion} onBookSelect={props.onBookSelect} onBookStep={props.onBookStep} onApproach={props.onBookshelfApproach} shelfReady={props.bookshelfReady} onShelfReady={props.onBookshelfReady} /></group>
     <CalendarClock reducedMotion={props.reducedMotion} />
     {!ACADEMIC_OFFICE && <GoldAward channelUrl={PERSONAL_LINKS.awardShort} position={ROOM.award.position} rotation={ROOM.award.rotation} focused={props.selected === 'award-photo'} reducedMotion={props.reducedMotion} onSelect={props.onAwardPhoto} />}
     <SpineExhibit {...props} />

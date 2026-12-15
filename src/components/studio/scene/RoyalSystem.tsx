@@ -14,7 +14,7 @@ import { AWARD_ITEMS } from './CollectionInspectionData';
 import { AdditionalHonors } from './AdditionalHonors';
 import { AcademicHonors } from './AcademicHonors';
 import { CgbioCertificate } from './CgbioCertificate';
-import { StereoConsole } from './StereoConsole';
+import { StereoConsole } from './UsmLowboard';
 
 const WOOD_BASE = new Color(PALETTE.paperLight);
 const WOOD_TINT = new Color(INTERIOR.lightWood).multiply(
@@ -58,7 +58,7 @@ export function RoyalSystem({ wood, onAwardPhoto, selected, reducedMotion }: Roy
       <RoyalCabinet centerX={1.875} top={LOWER_SHELF_TOP} kind="sliding" wood={wood} />
     </group>
 
-    <StereoConsole wood={wood} />
+    <StereoConsole />
 
     <group name="symmetric-open-side-shelving">
       {LEFT_LEVELS.map(top => <Shelf key={`left-${top}`} centerX={-1.875} top={top}

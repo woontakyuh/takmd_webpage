@@ -45,8 +45,8 @@ describe('AR-3a stereo speakers', () => {
     const [mx, my, mz] = ROOM.music.position;
     const [sx, sy, sz] = ROOM.sofa.position;
     const obstacles = [
-      [[-.73, .0185, 2.836], [.73, .53, 3.286]], // console
-      [[-.69, .53, 2.84], [.69, .91, 3.28]], // LPs, receiver and turntable
+      [[-.7615, .0185, 2.862], [.7615, .42, 3.260]], // console
+      [[-.69, .42, 2.87], [.69, 1.18, 3.25]], // LPs, receiver and turntable
       [[mx - .576, my, mz - .17], [mx + .576, my + 1.112, mz + .17]],
       [[-2.42, .396, 2.86], [-1.35, 2.56, 3.32]],
       [[1.35, .396, 2.86], [2.42, 2.56, 3.32]],
@@ -77,13 +77,13 @@ describe('AR-3a stereo speakers', () => {
   test('clock, console and audio components remain visible from desktop and mobile tours', () => {
     for (const { position } of [...TOUR, ...MOBILE_TOUR]) {
       expect(occludedSamples(position, [-.22, 2.58, 3.16], [.22, 2.82, 3.16])).toEqual([]);
-      expect(occludedSamples(position, [-.69, .53, 2.84], [.69, .86, 2.84])).toEqual([]);
+      expect(occludedSamples(position, [-.69, .42, 2.87], [.69, 1.18, 2.87])).toEqual([]);
     }
   });
 
   test('front views keep the entire console and both bays clear', () => {
     for (const position of [[0, 1.6, -.8], [0, 1.55, -2.7]]) {
-      expect(occludedSamples(position, [-.73, .15, 2.836], [.73, .53, 2.836])).toEqual([]);
+      expect(occludedSamples(position, [-.7615, .06, 2.862], [.7615, .42, 2.862])).toEqual([]);
       for (const x of [-1.875, 1.875]) {
         expect(occludedSamples(position, [x - .51, .82, 3.11], [x + .51, 2.56, 3.11])).toEqual([]);
       }

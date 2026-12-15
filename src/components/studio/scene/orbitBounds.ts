@@ -34,10 +34,11 @@ function avoidAudioWall(position: Vector3, target: Vector3) {
   if (position.z <= musicStop) return;
   const { x, y } = position;
   const stereoEdge = Math.max(Math.abs(x) - 1.26, y - .89);
+  const rackEdge = Math.max(Math.abs(x + .512) - .18, y - 1.19);
   const ampEdge = Math.max(Math.abs(x - musicX) - .576, y - musicY - .53);
   const guitarEdge = Math.max(Math.abs(x - musicX - .386) - .19, y - musicY - 1.112);
   const stop = Math.min(
-    stereoStop + (cameraMax.z - stereoStop) * Math.max(0, stereoEdge - clearance) / stereoBlend,
+    stereoStop + (cameraMax.z - stereoStop) * Math.max(0, Math.min(stereoEdge, rackEdge) - clearance) / stereoBlend,
     musicStop + (cameraMax.z - musicStop) * Math.max(0, Math.min(ampEdge, guitarEdge) - clearance) / musicBlend,
   );
   if (position.z <= stop) return;

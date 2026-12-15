@@ -5,6 +5,7 @@ import type { Point } from './config';
 export type SceneInspection = {
   readonly id: string;
   readonly collection?: boolean;
+  readonly offsetX?: number;
   readonly offsetY?: number;
   readonly position: Point;
   readonly target: Point;

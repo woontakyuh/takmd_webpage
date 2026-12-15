@@ -11,6 +11,8 @@ type Props = {
   readonly selected: boolean;
   readonly player: ReturnType<typeof useStereo>;
   readonly flip: (delta: number) => void;
+  readonly preview: (id: AlbumId | null) => void;
+  readonly pick: (id: AlbumId) => void;
   readonly select: () => void;
   readonly back: () => void;
   readonly close: () => void;
@@ -36,7 +38,27 @@ function keepFocus(event: KeyboardEvent<HTMLDivElement>) {
   (event.shiftKey ? last : first).focus();
 }
 
-function RackPanel({ album, selected, player, flip, select, back, close, play }: Props) {
+function AlbumIndex({ album, preview, pick }: Pick<Props, 'album' | 'preview' | 'pick'>) {
+  return <div className="lp-index" role="group" aria-label="Albums">
+    {ALBUM_IDS.map((id, index) => {
+      const { album: title, artist } = MUSIC_ALBUMS[id];
+      return <button key={id} data-lp-id={id} type="button" aria-current={id === album || undefined}
+        aria-label={`${title} · ${artist}`} onClick={() => pick(id)}
+        onPointerEnter={event => { if (event.pointerType !== 'touch') preview(id); }}
+        onPointerLeave={() => preview(null)}
+        onFocus={() => preview(id)} onBlur={() => preview(null)}>
+        <span className="lp-thumb" aria-hidden="true"
+          style={{ backgroundPositionX: `${100 * index / (ALBUM_IDS.length - 1)}%` }} />
+        <span>
+          <strong>{title.replace(/ (?:\(Deluxe Edition\)|\[Special Repackage\])$/, '')}</strong>
+          <small>{artist}</small>
+        </span>
+      </button>;
+    })}
+  </div>;
+}
+
+function RackPanel({ album, selected, player, flip, preview, pick, select, back, close, play }: Props) {
   const primary = useRef<HTMLButtonElement>(null);
   const record = MUSIC_ALBUMS[album];
   const first = stereoTracks.findIndex(track => track.albumId === album);
@@ -60,6 +82,7 @@ function RackPanel({ album, selected, player, flip, select, back, close, play }:
     aria-modal={selected} onPointerDown={stop} onPointerUp={stop} onPointerMove={stop} onWheel={stop}
     onClick={stop} onDoubleClick={stop} onKeyDown={keepFocus}>
     <button className="lp-close" type="button" aria-label="Close LP rack" onClick={close}><OfficeIcon name="close" /></button>
+    {!selected && <AlbumIndex album={album} preview={preview} pick={pick} />}
     {selected ? <section className="lp-booklet" aria-label={record.album}>
       <header>
         <button className="lp-back" type="button" aria-label="Back to albums" onClick={back}><Arrow />Albums</button>
