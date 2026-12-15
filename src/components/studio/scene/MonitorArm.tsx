@@ -6,6 +6,7 @@ import { M4_MAC_MINI } from './MacMini';
 import type { Point } from './config';
 import { PALETTE, ROOM } from './config';
 import { Block, Rod } from './Primitives';
+import { DESKER } from './motionDeskLayout';
 
 const MONITOR_TILT = -0.04;
 const MINI_REAR_Y = ROOM.macMini.position[1] + 0.026 - ROOM.monitor.position[1];
@@ -92,15 +93,16 @@ export function MonitorArm() {
 
 function DeskEdgeClamp({ position }: { readonly position: Point }) {
   const [x, edgeY, z] = position;
+  const thickness = DESKER.thickness;
   return (
     <group>
       <Block size={[0.116, 0.012, 0.076]} position={[x, edgeY + 0.006, z + 0.018]}
         color={PALETTE.ink} radius={0.004} roughness={0.4} metalness={0.78} />
-      <Block size={[0.072, 0.009, 0.052]} position={[x, edgeY - 0.1195, z + 0.018]}
+      <Block size={[0.072, 0.009, 0.052]} position={[x, edgeY - thickness - .0045, z + 0.018]}
         color={PALETTE.ink} radius={0.003} roughness={0.42} metalness={0.76} />
-      <Block size={[0.038, 0.127, 0.018]} position={[x, edgeY - 0.0515, z - 0.025]}
+      <Block size={[0.038, thickness + .012, 0.018]} position={[x, edgeY + .006 - thickness / 2, z - 0.025]}
         color={PALETTE.steel} radius={0.003} roughness={0.44} metalness={0.72} />
-      <Rod from={[x, edgeY - 0.12, z + 0.018]} to={[x, edgeY - 0.146, z + 0.018]} radius={0.006}
+      <Rod from={[x, edgeY - thickness - .005, z + 0.018]} to={[x, edgeY - thickness - .031, z + 0.018]} radius={0.006}
         color={PALETTE.graphite} metalness={0.74} />
       <Block size={[0.054, 0.098, 0.055]} position={[x, 0.035, z]}
         color={PALETTE.ink} radius={0.008} roughness={0.38} metalness={0.78} />

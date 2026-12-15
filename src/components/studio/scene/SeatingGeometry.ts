@@ -1,11 +1,9 @@
 import { useEffect } from 'react';
-import { BoxGeometry, CatmullRomCurve3, Color, Float32BufferAttribute, CylinderGeometry, TubeGeometry, Vector3 } from 'three';
+import { BoxGeometry, CatmullRomCurve3, Float32BufferAttribute, CylinderGeometry, TubeGeometry, Vector3 } from 'three';
 import type { BufferGeometry } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Point } from './config';
-
-export const ivory = new Color(.571, .497, .376);
 
 export function useDisposeGeometry(model: Record<string, BufferGeometry>) {
   useEffect(() => () => {

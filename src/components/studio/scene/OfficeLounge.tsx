@@ -14,11 +14,11 @@ export function preloadLounge() {
   useLoader.preload(SVGLoader, '/models/fender/fender-logo.svg');
 }
 
-export function OfficeLounge({ reducedMotion }: { readonly reducedMotion: boolean }) {
+export function OfficeLounge({ reducedMotion, night }: { readonly night: boolean; readonly reducedMotion: boolean }) {
   return <group name="Office lounge">
     <Movable id="sofa"><LoungeSofa /></Movable>
     <Movable id="table"><NoguchiTable position={[...ROOM.table.position]} rotation={[0, Math.PI / 2, 0]} /></Movable>
-    <Movable id="lounge"><EamesLounge /></Movable>
+    <Movable id="lounge"><EamesLounge night={night} /></Movable>
     <Movable id="music"><group position={[...ROOM.music.position]} rotation={[0, ROOM.music.rotation, 0]}>
       <group position={[-(FENDER_MUSIC_CORNER_BOUNDS.min[0] + FENDER_MUSIC_CORNER_BOUNDS.max[0]) / 2, 0, 0]}>
         <FenderMusicCorner reducedMotion={reducedMotion} />

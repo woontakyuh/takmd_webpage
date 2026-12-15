@@ -1,7 +1,8 @@
 import { ROOM } from './config';
-import { useMemo } from 'react';
-import { Color, type BufferGeometry } from 'three';
-import { useDisposeGeometry, block, cushion, ivory, join, seam } from './SeatingGeometry';
+import { useEffect, useMemo } from 'react';
+import { leatherMaps, projectFabric, saddle } from './sofaFinish';
+import { type BufferGeometry } from 'three';
+import { useDisposeGeometry, block, cushion, join, seam } from './SeatingGeometry';
 
 export function sofaGeometry() {
   const leather: BufferGeometry[] = [block([1.6, .135, .889], [0, .2525, 0], .017),
@@ -22,15 +23,21 @@ export function sofaGeometry() {
       feet.push(block([.018, .004, .018], [side * .79, .002, z]));
     }
   }
-  return { leather: join(leather), seams: join(seams), frame: join(frame), feet: join(feet) };
+  const fabric = join(leather);
+  projectFabric(fabric);
+  return { leather: fabric, seams: join(seams), frame: join(frame), feet: join(feet) };
 }
 
 export function LoungeSofa() {
   const model = useMemo(sofaGeometry, []);
   useDisposeGeometry(model);
+  const maps = useMemo(leatherMaps, []);
+  useEffect(() => () => { maps.map.dispose(); maps.normalMap.dispose(); }, [maps]);
   return <group name="Florence Knoll Relaxed two-seater" position={[...ROOM.sofa.position]} rotation={[0, -Math.PI / 2, 0]}>
-    <mesh geometry={model.leather} castShadow receiveShadow><meshStandardMaterial color={ivory} vertexColors roughness={.78} /></mesh>
-    <mesh geometry={model.seams} castShadow receiveShadow><meshStandardMaterial color={new Color(.479, .418, .319)} roughness={.9} /></mesh>
+    <mesh geometry={model.leather} castShadow receiveShadow>
+      <meshStandardMaterial {...maps} color={saddle.color} vertexColors roughness={saddle.roughness} />
+    </mesh>
+    <mesh geometry={model.seams} castShadow receiveShadow><meshStandardMaterial color={saddle.seam} roughness={.9} /></mesh>
     <mesh geometry={model.frame} castShadow receiveShadow><meshStandardMaterial color="#dedee0" metalness={1} roughness={.16} /></mesh>
     <mesh geometry={model.feet} castShadow receiveShadow><meshStandardMaterial color="#34332e" roughness={.86} /></mesh>
   </group>;

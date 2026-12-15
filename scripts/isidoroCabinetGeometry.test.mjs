@@ -40,7 +40,7 @@ describe('Isidoro cabinet measured layout', () => {
     }, ROOM.music.position, ROOM.music.rotation);
     const desk = rotateFootprint({
       minX: -ROOM.desk.width / 2, maxX: ROOM.desk.width / 2,
-      minZ: -ROOM.desk.depth / 2, maxZ: ROOM.desk.depth / 2,
+      minZ: ROOM.desk.centerZ - ROOM.desk.depth / 2, maxZ: ROOM.desk.centerZ + ROOM.desk.depth / 2,
     }, ROOM.desk.position, ROOM.desk.rotation);
 
     for (let step = 0; step <= 12; step += 1) {

@@ -159,7 +159,7 @@ function Lowboard({ board }: { readonly board: Board }) {
       {chrome}
     </mesh>
     <mesh name="usm-pure-white-folded-panels" geometry={geometry.panels} castShadow receiveShadow>
-      <meshStandardMaterial color={PALETTE.white} metalness={0.08} roughness={0.38} envMapIntensity={0.45} />
+      <meshStandardMaterial color="#e6ded2" metalness={0.08} roughness={0.38} envMapIntensity={0.45} />
     </mesh>
     <mesh name="usm-leveling-feet-lock-details" geometry={geometry.dark} castShadow receiveShadow>
       <meshStandardMaterial color={PALETTE.rubber} metalness={0.05} roughness={0.72} />

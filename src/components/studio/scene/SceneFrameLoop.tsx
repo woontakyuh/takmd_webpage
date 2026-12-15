@@ -9,10 +9,11 @@ import type { RenderTier } from './renderTier';
 import { motionSurface } from './motionSurface';
 import { demandFrames, gestureWindow, motionBudget } from './frameCadence';
 
-export function SceneFrameLoop({ active, settled, riverLift, minimumTier, onTierChange }: {
+export function SceneFrameLoop({ active, settled, riverLift, minimumTier, software, onTierChange }: {
   readonly active: boolean;
   readonly settled: boolean;
   readonly riverLift: BlindLift | null;
+  readonly software: boolean;
   readonly minimumTier: 'low' | 'mid';
   readonly onTierChange?: (tier: RenderTier) => void;
 }) {
@@ -68,8 +69,6 @@ export function SceneFrameLoop({ active, settled, riverLift, minimumTier, onTier
       while (context && pending.length) {
         const fence = pending[0];
         if (context.clientWaitSync(fence, 0, 0) === context.TIMEOUT_EXPIRED) {
-          // Submit the final sharp frame even when a slow GPU still has the drag frame queued.
-          if (renderedInMotion && !gesture.moving) break;
           // A slow software GPU can skip a river update instead of polling at display rate.
           if (idleFrame && canAnimate()) return ambient.schedule(true);
           skippedMs += intervalMs;
@@ -92,7 +91,9 @@ export function SceneFrameLoop({ active, settled, riverLift, minimumTier, onTier
       renderedInMotion = moving;
       const ratio = bufferDensity(width, height, tierDensity(tier, width * height, dpr, false));
       if (ratio !== gl.getPixelRatio()) gl.setPixelRatio(ratio);
-      const limit = tierDensity(tier, width * height, dpr, true);
+      const limit = software && ratio === 1
+        ? Math.min(1, Math.max(.65, Math.sqrt(480_000 / (width * height))))
+        : tierDensity(tier, width * height, dpr, true);
       if (surface && (surface.width !== width || surface.height !== height || surface.cap !== limit)) {
         surface.dispose();
         motion.current = surface = undefined;
@@ -100,7 +101,7 @@ export function SceneFrameLoop({ active, settled, riverLift, minimumTier, onTier
       if (!surface && ratio > Math.min(limit, 1.25) && width && height) {
         motion.current = surface = motionSurface(gl, width, height, limit);
       }
-      const reduced = moving && density < ratio ? surface : undefined;
+      const reduced = moving && Math.min(density, limit) < ratio ? surface : undefined;
       reduced?.begin(density);
       state.advance(state.clock.elapsedTime + step);
       reduced?.present();
@@ -153,7 +154,7 @@ export function SceneFrameLoop({ active, settled, riverLift, minimumTier, onTier
       for (const event of events) window.removeEventListener(event, input, true);
       for (const event of updates) window.removeEventListener(event, refresh, true);
     };
-  }, [active, get, phone, settled, tier, sample, onTierChange]);
+  }, [active, get, phone, settled, tier, sample, software, onTierChange]);
   // Imperative prop effects (lighting, camera commands, reader state) may
   // change no JSX attributes, so wake on their parent commit as well.
   useLayoutEffect(() => {

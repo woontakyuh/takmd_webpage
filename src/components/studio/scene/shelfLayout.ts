@@ -14,7 +14,8 @@ export type Part = { position: Point; size: Point; color: string; axis?: 'x' | '
 
 export function shelfParts() {
   const panels: Part[] = [], rods: Part[] = [], joints: Part[] = [], strips: Part[] = [], backs: Part[] = [];
-  const white = '#f9f9f7', chrome = '#c4c8cb', steel = '#f4f4f2';
+  const white = '#e2dacd', chrome = '#c4c8cb';
+  const steel = '#dfd7ca';
   const { x: amp, width, height, floor, front } = AMP_BAY;
   const center = 3.071, opening = floor + height;
   function panel(position: Point, size: Point, color = white) {
@@ -34,7 +35,7 @@ export function shelfParts() {
     rod([x, .746, front - .015], .007, .004, 'z', '#252525');
   }
   for (const x of [-1.875, 1.875]) {
-    backs.push({ position: [x, 1.61, 3.255], size: [1.045, 1.58, .012], color: '#dbd7cf' });
+    backs.push({ position: [x, 1.61, 3.255], size: [1.045, 1.58, .012], color: '#c7beb1' });
     panel([x, .814, center], [1.05, .012, .38]);
     for (const sx of [x - .512, x + .512]) for (const z of [2.974, 3.242]) {
       rod([sx, 1.61, z], .005, 1.58);

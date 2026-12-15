@@ -1,5 +1,6 @@
 import { MeshLambertMaterial, MeshStandardMaterial } from 'three';
 import type { Material, Mesh } from 'three';
+import { roomLighting } from './interiorTone';
 
 export function diffusePass() {
   const cache = new Map<MeshStandardMaterial, MeshLambertMaterial>();
@@ -17,6 +18,8 @@ export function diffusePass() {
         polygonOffset: source.polygonOffset, polygonOffsetFactor: source.polygonOffsetFactor,
         polygonOffsetUnits: source.polygonOffsetUnits,
       });
+      target.aoMap = source.aoMap;
+      target.onBeforeCompile = shader => { shader.fragmentShader = roomLighting(shader.fragmentShader); };
       cache.set(source, target);
       source.addEventListener('dispose', function release() {
         source.removeEventListener('dispose', release);

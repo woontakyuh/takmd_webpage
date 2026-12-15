@@ -7,12 +7,12 @@ import type { Point } from './config';
 
 function consoleGeometry() {
   const parts: BufferGeometry[] = [];
-  const oak = new Color('#c6a37a');
+  const timber = new Color('#76503e');
   function add(piece: BufferGeometry, shade: number, vertical = false) {
     const geometry = piece.index ? piece.toNonIndexed() : piece;
     const { uv } = geometry.attributes;
     const colors = new Float32BufferAttribute(new Float32Array(uv.count * 3), 3);
-    const color = oak.clone().multiplyScalar(shade);
+    const color = timber.clone().multiplyScalar(shade);
     for (let i = 0; i < uv.count; i++) {
       colors.setXYZ(i, color.r, color.g, color.b);
       if (vertical) uv.setXY(i, uv.getY(i), uv.getX(i));
@@ -57,7 +57,7 @@ function consoleGeometry() {
 export function StereoConsole({ wood }: { readonly wood: Texture }) {
   const geometry = useMemo(consoleGeometry, []);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  return <mesh name="Freestanding oak stereo console" position={[0, 0, 3.061]} scale={.001}
+  return <mesh name="Freestanding walnut stereo console" position={[0, 0, 3.061]} scale={.001}
     geometry={geometry} castShadow receiveShadow>
     <meshStandardMaterial vertexColors map={wood} roughness={.49} />
   </mesh>;

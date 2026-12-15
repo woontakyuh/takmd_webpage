@@ -5,13 +5,16 @@ import type { BlindLift } from '../types';
 import type { Group } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { cornerSegments, usePhone, useRenderTier } from './Device';
-import { INTERIOR, ROOM } from './config';
+import { ROOM } from './config';
 import { RIVER_SHELL } from './roomEdition';
 import type { Point } from './config';
 import { Block } from './Primitives';
 import { WindowBay } from './WindowBay';
 import { MicrocementFloor } from './MicrocementFloor';
 import { createMineralSurface } from './mineralSurface';
+
+const cornice = '#e9e3d9';
+const trim = '#e4ded3';
 
 const { height, farZ, leftX, window: windowBay } = ROOM.architecture;
 const [width, , depth] = ROOM.platform.size;
@@ -55,14 +58,14 @@ export function Architecture({ overview, night, sky, blindLift, reducedMotion, p
       <CutawayWall axis="z" boundary={farZ - 0.08} direction={-1}>
         <PlasterWall {...FAR_WALL} axis="z" surface={plaster} />
         <Block size={[width, 0.075, 0.22]} position={[0, height - 0.035, farZ - 0.06]}
-          color={INTERIOR.ivory} radius={0.004} />
+          color={cornice} radius={0.004} />
         <Block size={[width, 0.05, 0.13]} position={[0, height - 0.097, farZ - 0.03]}
-          color={INTERIOR.plaster} radius={0.004} />
+          color={trim} radius={0.004} />
       </CutawayWall>
       <CutawayWall axis="x" boundary={leftX + 0.08}>
         {LEFT_WALLS.map((wall, index) => <PlasterWall key={index} {...wall} axis="x" surface={plaster} />)}
-        <Block size={[0.22, 0.075, depth]} position={[leftX + 0.05, height - 0.035, centerZ]} color={INTERIOR.ivory} radius={0.004} />
-        <Block size={[0.13, 0.05, depth]} position={[leftX + 0.03, height - 0.097, centerZ]} color={INTERIOR.plaster} radius={0.004} />
+        <Block size={[0.22, 0.075, depth]} position={[leftX + 0.05, height - 0.035, centerZ]} color={cornice} radius={0.004} />
+        <Block size={[0.13, 0.05, depth]} position={[leftX + 0.03, height - 0.097, centerZ]} color={trim} radius={0.004} />
         {RIVER_SHELL && <WindowBay overview={overview} night={night} sky={sky} blindLift={blindLift} reducedMotion={reducedMotion} phone={phone} />}
       </CutawayWall>
     </group>
@@ -90,7 +93,8 @@ function PlasterWall({ size, position, axis, surface }: {
   }, [size, position, axis, segments]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return <mesh name="Warm continuous plaster wall" geometry={geometry} position={[...position]} castShadow receiveShadow>
-    <meshStandardMaterial {...surface} color={INTERIOR.ivory} roughness={0.96} bumpScale={0.0012} />
+    <meshStandardMaterial {...surface} color="#dbd4c9"
+      roughness={0.96} bumpScale={.00135} />
   </mesh>;
 }
 

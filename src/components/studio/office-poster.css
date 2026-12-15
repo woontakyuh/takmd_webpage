@@ -52,3 +52,20 @@ html[data-tier="low"] :is(.stereo-panel, .office-book-catalog, .tv-screen-reader
 }
 html[data-tier="low"] .collection-inspection-copy { outline: 10px solid var(--studio-paper); }
 html[data-tier="low"] .stereo-panel { background: #f8f6f0; }
+
+html[data-tier="low"] .studio-dialog::backdrop { backdrop-filter: none; }
+html[data-tier="low"] :is(.studio-dialog, .studio-dialog .studio-panel-top, .studio-dialog button,
+  .office-frame-info[open], .office-frame-info button) {
+  animation: none;
+  transition: none;
+  box-shadow: none;
+  border-radius: 0;
+  backdrop-filter: none;
+}
+html[data-tier="low"] .tv-screen-header button:first-child svg { display: none; }
+html[data-tier="low"] .tv-screen-header button:first-child::before { content: '×'; font: 22px Arial, sans-serif; }
+html[data-tier="low"] .tv-screen-reader :is(.tv-screen-header, .tv-lecture-tree, .tv-screen-stage) { will-change: transform; }
+html[data-tier="low"] .tv-screen-reader .tv-screen-content::after { transition: none; }
+html[data-tier="low"] .tv-screen-reader button:disabled { opacity: 1; color: #a1aaa6; }
+html[data-tier="low"] .tv-screen-reader .tv-page-arrow { background: #293832; }
+html[data-tier="low"] .tv-screen-reader .tv-lecture-entry[aria-current="true"] { box-shadow: none; }

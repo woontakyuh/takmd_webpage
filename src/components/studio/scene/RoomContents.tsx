@@ -20,7 +20,7 @@ export function RoomContents(props: StudioSceneProps & { readonly phone: boolean
     <Architecture overview={props.viewCommand.view === 0 && !props.selected} night={props.night} sky={props.lighting.sun.windowSky} blindLift={props.blindLift} reducedMotion={props.reducedMotion} phone={props.phone} />
     {RIVER_SHELL && <WindowDaylight daylight={props.daylight} blindLift={props.blindLift} />}
     <Furniture {...props} lamp={props.lighting.sun.lamp} />
-    {(RIVER_SHELL || !ACADEMIC_OFFICE) && <OfficeLounge reducedMotion={props.reducedMotion} />}
+    {(RIVER_SHELL || !ACADEMIC_OFFICE) && <OfficeLounge night={props.night} reducedMotion={props.reducedMotion} />}
     <OfficeLighting palette={props.roomPalette} power={props.lighting.sun.lamp} tvFocused={props.selected === 'education'} reducedMotion={props.reducedMotion} />
     <RoomSwitches onControl={props.onRoomControl} panel={props.roomControlPanel} />
     <group position={[0, 0, TV_WALL_SHIFT]}><BookshelfBooks selected={props.selected} selectedBook={props.selectedBook} pageIndex={props.bookPageIndex} reducedMotion={props.reducedMotion} onBookSelect={props.onBookSelect} onBookStep={props.onBookStep} onApproach={props.onBookshelfApproach} shelfReady={props.bookshelfReady} onShelfReady={props.onBookshelfReady} /></group>

@@ -1,12 +1,18 @@
 import { Movable } from './Movable';
-import { ExecutiveDesk } from './ExecutiveDesk';
+import { MotionDesk } from './MotionDesk';
 import { DeskAccessories } from './DeskAccessories';
 import { ROOM } from './config';
 import type { StudioSceneProps } from '../types';
+import IndoorPlants from './IndoorPlants';
+import BankersLamp from './BankersLamp';
 
 export function DeskFurniture(props: StudioSceneProps) {
-  return <Movable id="desk"><group position={[...ROOM.desk.position]} rotation={[0, ROOM.desk.rotation, 0]}>
-    <ExecutiveDesk />
-    <DeskAccessories {...props} />
-  </group></Movable>;
+  return <>
+    <IndoorPlants />
+    <Movable id="desk"><group position={[...ROOM.desk.position]} rotation={[0, ROOM.desk.rotation, 0]}>
+      <MotionDesk />
+      <DeskAccessories {...props} />
+      <BankersLamp night={props.night} />
+    </group></Movable>
+  </>;
 }

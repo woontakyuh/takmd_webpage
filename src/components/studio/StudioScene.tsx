@@ -97,6 +97,7 @@ export function StudioScene(props: StudioSceneProps & {
       // Three resizes any image above this limit on a canvas before upload, so capping it here caps every loader at once.
       onCreated={({ gl }) => {
         renderer.current = gl;
+        gl.toneMappingExposure = .82;
         gl.domElement.style.imageRendering = 'auto';
         limitTextures(gl, hardware.software, mobile);
         if (ACADEMIC_OFFICE || mobile) servePhoneImages(mobile);
@@ -110,7 +111,7 @@ export function StudioScene(props: StudioSceneProps & {
       <GuidedViewProvider section={props.guidedSection ?? null}>
       <SceneFrameLoop active={!props.contextLost && visible && (!props.paused || !props.roomReady)} settled={props.roomReady && (props.entry === 'complete' || props.entry === 'reading')}
         riverLift={ambient ? props.blindLift : null}
-        minimumTier={hardware.minimum} onTierChange={hardware.forced || hardware.software ? undefined : setTier} />
+        minimumTier={hardware.minimum} software={hardware.software} onTierChange={hardware.forced || hardware.software ? undefined : setTier} />
       <Suspense fallback={null}>
         {RIVER_SHELL && <RiverView night={props.night} sky={sun.windowSky} overview={props.viewCommand.view === 0 && !props.selected} ambient={ambient} reducedMotion={props.reducedMotion} />}
         <OfficeDetails {...props} phone={mobile} daylight={skyFill} />

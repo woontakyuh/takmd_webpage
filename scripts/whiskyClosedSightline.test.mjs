@@ -1,15 +1,18 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { DoubleSide, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector3 } from 'three';
-import { createBodilDeskGeometry } from '../src/components/studio/scene/BodilDeskGeometry';
+import { motionDeskGeometry } from '../src/components/studio/scene/MotionDesk';
+import { DESKER } from '../src/components/studio/scene/motionDeskLayout';
 import { focusFov, ROOM } from '../src/components/studio/scene/config';
 import { WHISKY_CABINET } from '../src/components/studio/scene/WhiskyCabinetLayout';
 import { whiskyClosedCabinetPose } from '../src/components/studio/scene/WhiskyInspectionMotion';
 
-const geometry = createBodilDeskGeometry();
+const geometry = motionDeskGeometry();
 const material = new MeshBasicMaterial({ side: DoubleSide });
 const desk = new Group();
 desk.position.set(...ROOM.desk.position);
 desk.rotation.y = ROOM.desk.rotation;
+desk.translateY(DESKER.floor);
+desk.translateZ(DESKER.centerZ);
 for (const part of Object.values(geometry)) desk.add(new Mesh(part, material));
 desk.updateMatrixWorld(true);
 afterAll(() => { Object.values(geometry).forEach(part => part.dispose()); material.dispose(); });
