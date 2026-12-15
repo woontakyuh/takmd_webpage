@@ -69,6 +69,6 @@ export default function BankersLamp({ night }: { night: boolean }) {
     <mesh geometry={model.lining}>
       <meshStandardMaterial color="#f2e8cd" emissive="#ffcf87" emissiveIntensity={night ? 2.2 : .08} />
     </mesh>
-    {night && !low && <pointLight position={[0,.25,bulbOffset]} color="#ffcd88" intensity={.19} distance={.64} decay={2} />}
+    {!low && <pointLight position={[0,.25,bulbOffset]} color="#ffcd88" intensity={night ? .19 : 0} distance={.64} decay={2} />}
   </group>;
 }
