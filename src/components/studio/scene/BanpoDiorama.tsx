@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { DoubleSide, ShaderMaterial, Vector4 } from 'three';
 import { createBridgeLights, createDiorama, setDioramaMotion } from './BanpoDioramaGeometry';
+import { useSceneInspection } from './SceneInspection';
 import { cameraMoving } from './motionIdle';
 import { ROOM } from './config';
 import { useRenderTier } from './Device';
@@ -87,12 +88,13 @@ const fragmentShader = `
 type Props = { readonly night: boolean; readonly ambient: boolean; readonly phone: boolean };
 
 export function BanpoDiorama({ night, ambient, phone }: Props) {
+  const close = useSceneInspection().inspection?.id === 'window';
   const tier = useRenderTier();
   const low = tier === 'low';
   const reduced = low || phone;
   const geometry = useMemo(() => {
     const start = performance.now();
-    const batches = createDiorama(reduced, low);
+    const batches = createDiorama(reduced, low, true);
     performance.measure('banpo-geometry', { start, detail: { reduced } });
     return batches;
   }, [reduced, low]);
@@ -120,9 +122,9 @@ export function BanpoDiorama({ night, ambient, phone }: Props) {
     uniforms.night.value = Number(night);
     invalidate();
   }, [invalidate, geometry, uniforms, night]);
-  useFrame(() => {
+  useFrame(({ camera }) => {
     if (ambient) uniforms.time.value = performance.now() / 1000;
-    setDioramaMotion(geometry, cameraMoving() && (phone || tier !== 'high'));
+    setDioramaMotion(geometry, cameraMoving() && (phone || tier !== 'high'), close && camera.position.x < leftX + .75);
   });
   return <group name="Banpo diorama">
     <primitive object={traffic.mesh} />

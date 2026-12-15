@@ -29,21 +29,23 @@ describe('AR-3a stereo speakers', () => {
   test('full-size upright walnut cabinets mirror the TV axis with equal toe-in toward the listening area', () => {
     expect([B.width, B.height, B.depth]).toEqual([.356, .635, .292]);
     expect(speakers.length).toBe(2);
-    expect(B.stand).toBe(.23);
+    expect(B.stand + B.height - .095).toBeCloseTo(1.05, 4);
     expect(speakers.map(s => s.position.toArray())).toEqual([[-1.035, .0185, 3.04], [1.035, .0185, 3.04]]);
     expect(speakers[0].rotation.y).toBe(-speakers[1].rotation.y);
     for (const speaker of speakers) {
       const forward = speaker.getWorldDirection(new Vector3());
       expect(forward.z).toBeLessThan(-.85);
       const crossing = speaker.position.clone().addScaledVector(forward, -speaker.position.x / forward.x);
-      expect(crossing.z).toBeGreaterThan(.5);
-      expect(crossing.z).toBeLessThan(1.35);
+      expect(crossing.z).toBeCloseTo(ROOM.sofa.position[2], 6);
+      expect(Math.hypot(speaker.position.x, speaker.position.z - crossing.z) / 2.07).toBeWithin(.8, 1.2);
     }
   });
 
   test('rotated cabinet and stand envelopes clear the floor, shelving, TV, lamps and seating', () => {
     const [mx, my, mz] = ROOM.music.position;
     const [sx, sy, sz] = ROOM.sofa.position;
+    const [lx, ly, lz] = ROOM.lounge.position;
+    const [ox, oy, oz] = ROOM.ottoman.position;
     const obstacles = [
       [[-.7615, .0185, 2.862], [.7615, .42, 3.260]], // console
       [[-.69, .42, 2.87], [.69, 1.18, 3.25]], // LPs, receiver and turntable
@@ -55,8 +57,9 @@ describe('AR-3a stereo speakers', () => {
       [[-1.97, .0185, 2.47], [-1.6, .9, 2.78]], // Mantis base and counterweight
       [[-2.69, .0185, 3.12], [-2.57, 1.6, 3.24]], // Signe
       [[-2.61, .0185, -.97], [-2.23, .57, 2.07]], // USM
-      [[-2.22, .0185, .65], [-.90, .99, 1.97]], // Eames
-      [[sx - .445, sy, sz - .8], [sx + .445, sy + .795, sz + .8]], // sofa
+      [[lx - .61, ly, lz - .61], [lx + .61, ly + .86, lz + .61]],
+      [[ox - .45, oy, oz - .45], [ox + .45, oy + .46, oz + .45]],
+      [[sx - .8, sy, sz - .445], [sx + .8, sy + .795, sz + .445]], // sofa
     ];
     for (const speaker of speakers) {
       const bounds = new Box3().setFromObject(speaker);

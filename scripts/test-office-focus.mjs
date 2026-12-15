@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium, devices } from 'playwright-core';
 import sharp from 'sharp';
+import { observeScene } from './office-test-scene.mjs';
 import { startPublicPreview } from './preview-public-build.mjs';
 
 const output = process.argv[2] ?? '.omo/evidence/office-focus';
@@ -15,34 +16,6 @@ const collections = {
   'workshop-certificates': ['workshop-certificate-cgbio-photo', 'workshop-certificate-cgbio-faculty'],
   'award-photo': ['KOSESS Best Shorts Award', 'Award photo interaction'],
 };
-
-// Read the mounted R3F scene without adding production test hooks.
-function observeScene() {
-  const roots = new Set();
-  let id = 0;
-  window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
-    supportsFiber: true, renderers: new Map(), inject: () => ++id,
-    onCommitFiberRoot: (_, root) => roots.add(root), onCommitFiberUnmount() {}, checkDCE() {},
-  };
-  window.office = () => {
-    function visit(fiber) {
-      if (!fiber) return;
-      const state = fiber.memoizedProps?.value?.getState?.();
-      if (state?.gl && state.scene && state.camera) return state;
-      return visit(fiber.child) || visit(fiber.sibling);
-    }
-    for (const root of roots) {
-      const state = visit(root.current);
-      if (state) return state;
-    }
-  };
-  window.taps = [];
-  addEventListener('pointerdown', event => {
-    if (event.isTrusted && event.target instanceof HTMLCanvasElement) {
-      window.taps.push({ type: event.pointerType, x: event.clientX, y: event.clientY });
-    }
-  }, true);
-}
 
 function measure({ item, members, stage }) {
   const { scene, camera, controls, invalidate } = window.office();
@@ -122,7 +95,7 @@ async function sheet(rows, device) {
 async function run(browser, origin, phone) {
   const device = phone ? 'phone' : 'desktop';
   const page = await browser.newPage({
-    ...phone ? devices['iPhone 15'] : { viewport: { width: 1440, height: 900 } },
+    ...phone ? { ...devices['iPhone 15'], viewport: { width: 393, height: 852 }, deviceScaleFactor: 3 } : { viewport: { width: 1440, height: 900 } },
     reducedMotion: normalMotion ? 'no-preference' : 'reduce', timezoneId: 'Asia/Seoul',
   });
   const errors = [], rows = [];
@@ -130,7 +103,7 @@ async function run(browser, origin, phone) {
   const click = async ([x, y]) => phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
   try {
     await page.addInitScript(observeScene);
-    await page.clock.setFixedTime(new Date('2026-12-15T12:00:00+09:00'));
+    await page.clock.setFixedTime(new Date(process.env.FOCUS_NIGHT === '1' ? '2026-12-15T22:00:00+09:00' : '2026-12-15T12:00:00+09:00'));
     await page.goto(origin);
     await page.waitForFunction(() => document.querySelector('.studio[data-room-ready=true]') && window.office()?.controls, null, { timeout: 60000 });
     await page.waitForTimeout(normalMotion ? 3000 : 900);
@@ -159,6 +132,8 @@ async function run(browser, origin, phone) {
         await page.locator(pair ? '.office-frame-info--award-pair[open]' : '.collection-inspection-copy').waitFor({ timeout: 3000 });
         await page.waitForTimeout(normalMotion ? 2500 : 350);
         row.detail = await inspect('detail');
+        row.sight = await page.evaluate(name => window.officeSight(name), pair ? item : item + ' inspection target');
+        if (!row.sight.samples || row.sight.blocked.length) throw new Error('Occluded ' + JSON.stringify(row.sight));
         const d = row.detail;
         if (d.identity !== (pair ? collection : item) || !d.framed || d.frontDot < .999 || d.targetError > .003
           || !d.captionClear || d.taps.length !== (pair ? 1 : 2) || d.taps.some(t => t.type !== (phone ? 'touch' : 'mouse'))) {

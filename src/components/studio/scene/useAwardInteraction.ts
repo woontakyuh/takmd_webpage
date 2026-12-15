@@ -31,6 +31,7 @@ export function useAwardInteraction({ focused, reducedMotion, channelUrl, onSele
   const edgeMaterial = useRef<MeshStandardMaterial>(null);
   const gesture = useRef<Gesture | null>(null);
   const shimmer = useRef(0);
+  const lift = useRef(0);
   const [region, setRegion] = useState<'body' | 'inset' | null>(null);
   const hovered = region !== null;
   useCursor(region !== null && !editing);
@@ -66,6 +67,7 @@ export function useAwardInteraction({ focused, reducedMotion, channelUrl, onSele
   }, []);
 
   useFrame((_, delta) => {
+    lift.current = reducedMotion ? Number(focused) : lift.current + (Number(focused) - lift.current) * (1 - Math.exp(-14 * delta));
     shimmer.current = hovered ? (shimmer.current + delta) % SHIMMER_SECONDS : 0;
     const pulse = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(2 * Math.PI * shimmer.current / SHIMMER_SECONDS);
     if (material.current) {
@@ -74,11 +76,11 @@ export function useAwardInteraction({ focused, reducedMotion, channelUrl, onSele
       material.current.roughness = hovered ? 0.12 : 0.22;
     }
     if (bodyMaterial.current) {
-      bodyMaterial.current.emissiveIntensity = hovered ? 0.045 : 0;
+      bodyMaterial.current.emissiveIntensity = Math.max(hovered ? .045 : 0, lift.current * .28);
       bodyMaterial.current.envMapIntensity = hovered ? 1.16 : 1.1;
     }
     if (edgeMaterial.current) {
-      edgeMaterial.current.emissiveIntensity = hovered ? 0.07 : 0;
+      edgeMaterial.current.emissiveIntensity = Math.max(hovered ? .07 : 0, lift.current * .22);
       edgeMaterial.current.envMapIntensity = hovered ? 1.22 : 1;
     }
   });

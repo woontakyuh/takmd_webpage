@@ -1,0 +1,90 @@
+export function observeScene() {
+  const roots = new Set();
+  let id = 0;
+  window.__REACT_DEVTOOLS_GLOBAL_HOOK__ = {
+    supportsFiber: true, renderers: new Map(), inject: () => ++id,
+    onCommitFiberRoot: (_, root) => roots.add(root), onCommitFiberUnmount() {}, checkDCE() {},
+  };
+  window.office = () => {
+    function visit(fiber) {
+      if (!fiber) return;
+      const state = fiber.memoizedProps?.value?.getState?.();
+      if (state?.gl && state.scene && state.camera) return state;
+      return visit(fiber.child) || visit(fiber.sibling);
+    }
+    for (const root of roots) {
+      const state = visit(root.current);
+      if (state) return state;
+    }
+  };
+  window.taps = [];
+  addEventListener('pointerdown', event => {
+    if (event.isTrusted && event.target instanceof HTMLCanvasElement) {
+      window.taps.push({ type: event.pointerType, x: event.clientX, y: event.clientY });
+    }
+  }, true);
+
+  window.officeSight = (subject, instance) => {
+    const { scene, camera, raycaster } = window.office();
+    const node = scene.getObjectByName(subject);
+    if (!node) throw new Error('Missing target ' + subject);
+    const meshes = [], targets = new Set();
+    const points = [];
+    scene.updateMatrixWorld(true);
+    camera.updateMatrixWorld();
+    // PhoneMerge batches switch primitives and leaves their original pick geometry in place.
+    const traverse = subject.endsWith('wall switch') ? 'traverse' : 'traverseVisible';
+    node[traverse](child => {
+      if (!child.isMesh) return;
+      targets.add(child);
+      child.geometry.computeBoundingBox();
+      const box = child.geometry.boundingBox;
+      const matrix = child.matrixWorld.clone();
+      if (instance !== undefined) {
+        child.getMatrixAt(instance, matrix);
+        matrix.premultiply(child.matrixWorld);
+      }
+      for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) {
+        for (const z of [box.min.z, box.max.z]) points.push(camera.position.clone().set(x, y, z).applyMatrix4(matrix).project(camera));
+      }
+    });
+    scene.traverseVisible(mesh => {
+      if (!mesh.isMesh) return;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      if (targets.has(mesh)) return;
+      if (materials.some(m => m.visible && m.colorWrite && m.opacity >= .2)) meshes.push(mesh);
+    });
+    meshes.push(...targets);
+    const box = axis => {
+      if (subject === 'Window glass') return [-1, 1];
+      const values = points.map(p => p[axis]);
+      return [Math.min(...values), Math.max(...values)];
+    };
+    const [left, right] = box('x'), [bottom, top] = box('y');
+    const rays = new raycaster.constructor();
+    rays.camera = camera;
+    const blocked = new Set();
+    let samples = 0;
+    for (const u of [.12, .5, .88]) for (const v of [.12, .5, .88]) {
+      rays.setFromCamera({ x: left + (right - left) * u, y: bottom + (top - bottom) * v }, camera);
+      const hits = [];
+      for (const mesh of meshes) {
+        // Merged render batches opt out of pointer hits. They still occlude the view.
+        if (mesh.userData.staticMerge === 'merged') mesh.constructor.prototype.raycast.call(mesh, rays, hits);
+        else mesh.raycast(rays, hits);
+      }
+      hits.sort((a, b) => a.distance - b.distance);
+      const target = hits.find(h => targets.has(h.object) && (instance === undefined || h.instanceId === instance));
+      if (!target) continue;
+      samples++;
+      for (const hit of hits) {
+        if (hit.distance >= target.distance - .0001) break;
+        let owner = hit.object;
+        while (!owner.name && owner.parent) owner = owner.parent;
+        blocked.add(owner.name || hit.object.type);
+      }
+    }
+    return { subject, instance, samples, blocked: [...blocked],
+      rect: [(1 + left) * innerWidth / 2, (1 - top) * innerHeight / 2, (1 + right) * innerWidth / 2, (1 - bottom) * innerHeight / 2] };
+  };
+}

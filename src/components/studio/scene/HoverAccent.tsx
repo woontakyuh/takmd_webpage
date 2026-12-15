@@ -12,7 +12,7 @@ function restore(accent: Accent | null) {
 }
 
 /** Match the existing material glow, retaining texture contrast and easing both directions. */
-export function useMaterialAccent(group: RefObject<Object3D | null>, active: boolean) {
+export function useMaterialAccent(group: RefObject<Object3D | null>, active: boolean, reading = false) {
   const accent = useRef<Accent | null>(null), strength = useRef(0);
   const white = useRef(new Color('#ffffff')), base = useRef(new Color());
   useLayoutEffect(() => {
@@ -39,13 +39,13 @@ export function useMaterialAccent(group: RefObject<Object3D | null>, active: boo
   useFrame((_, delta) => {
     const current = accent.current;
     if (!current) return;
-    strength.current = MathUtils.damp(strength.current, active ? .045 : 0, MOTION.object, delta);
+    strength.current = MathUtils.damp(strength.current, reading ? .57 : active ? .045 : 0, reading ? 14 : MOTION.object, delta);
     current.copies.forEach((copy, source) => {
       if (source.map && !source.emissiveMap && source.emissive.getHex() === 0) {
         copy.color.copy(source.color).multiplyScalar(1 + strength.current);
         return;
       }
-      copy.emissive.copy(source.color).lerp(white.current, .1).multiplyScalar(strength.current)
+      copy.emissive.copy(source.color).lerp(white.current, .1).multiplyScalar(Math.min(.07, strength.current))
         .add(base.current.copy(source.emissive).multiplyScalar(source.emissiveIntensity));
       copy.emissiveIntensity = 1;
     });
@@ -56,8 +56,8 @@ export function useMaterialAccent(group: RefObject<Object3D | null>, active: boo
   useLayoutEffect(() => () => { restore(accent.current); accent.current = null; }, []);
 }
 
-export function HoverAccent({ active, children }: { readonly active: boolean; readonly children: ReactNode }) {
+export function HoverAccent({ active, reading = false, children }: { readonly active: boolean; readonly reading?: boolean; readonly children: ReactNode }) {
   const group = useRef<Group>(null);
-  useMaterialAccent(group, active);
+  useMaterialAccent(group, active, reading);
   return <group ref={group}>{children}</group>;
 }

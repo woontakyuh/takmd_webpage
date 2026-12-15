@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from 'react';
-import { CanvasTexture, Color, Object3D } from 'three';
+import { AdditiveBlending, CanvasTexture, Color, Object3D } from 'three';
 import type { Texture } from 'three';
 import { Cable } from './Cable';
-import { LIGHTING, PALETTE } from './config';
+import { ROOM, LIGHTING, PALETTE } from './config';
 import { Block } from './Primitives';
 import { useRenderTier } from './Device';
 import { SHADOW_SIZE } from './roomShadows';
@@ -29,6 +29,24 @@ export function ScreenBarHalo2({ power, temperature }: HaloProps) {
   </group>;
 }
 
+export function HaloDeskPool({ power, temperature }: HaloProps) {
+  const beam = useHaloBeam();
+  const color = useMemo(() => haloColor(temperature), [temperature]);
+  const y = ROOM.desk.height + .0185;
+  const material = (amount: number) => <meshBasicMaterial map={beam} transparent depthWrite={false}
+    blending={AdditiveBlending} color={color} opacity={amount * power} toneMapped={false} />;
+  return <group name="Halo desk illumination">
+    <mesh position={[0, y + .0008, .042]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => undefined}>
+      <planeGeometry args={[1.28, .612]} />{material(.5)}
+    </mesh>
+    <group position={[0, y + .017, .1]} rotation={[0, -.055, 0]}>
+      <mesh position={[0, .03, 0]} rotation={[-Math.PI / 2 + .055, 0, 0]} raycast={() => undefined}>
+        <planeGeometry args={[.346, .145]} />{material(.36)}
+      </mesh>
+    </group>
+  </group>;
+}
+
 export function ScreenBarLights({ power, temperature }: HaloProps) {
   const low = useRenderTier() === 'low';
   const beam = useHaloBeam();
@@ -38,7 +56,7 @@ export function ScreenBarLights({ power, temperature }: HaloProps) {
     <primitive object={rearAim} position={[0, -0.03, -1.02]} />
     {!low && [-0.15, 0.15].map(x => <FrontEmitter key={x} x={x} power={power} temperature={temperature} beam={beam} />)}
     <spotLight visible={!low} name="ScreenBar Halo 2 rear diffuse light" position={[0, 0.203, -0.11]} target={rearAim}
-      color={color} intensity={0.36 * power} distance={1.12} decay={2} angle={1.02} penumbra={1} />
+      color={color} intensity={0.65 * power} distance={1.12} decay={2} angle={1.02} penumbra={1} />
   </group>;
 }
 
@@ -51,7 +69,7 @@ function ScreenBarBody({ power, temperature }: HaloProps) {
     </mesh>
     <mesh name="asymmetric lower front diffuser" position={[0, 0.217, 0.034]} rotation={[0, 0, Math.PI / 2]}>
       <cylinderGeometry args={[0.0042, 0.0042, HALO_2.barWidth - 0.052, 28]} />
-      <meshStandardMaterial color={LIGHTING.reflector} emissive={color} emissiveIntensity={power * 0.2} roughness={0.62} />
+      <meshStandardMaterial color={LIGHTING.reflector} emissive={color} emissiveIntensity={power * 1.3} roughness={0.62} />
     </mesh>
   </group>;
 }
@@ -78,18 +96,18 @@ function FrontEmitter({ x, power, temperature, beam }: {
   const aim = useMemo(() => new Object3D(), []);
   const color = useMemo(() => haloColor(temperature), [temperature]);
   return <>
-    <primitive object={aim} position={[x, -0.51, 0.52]} />
+    <primitive object={aim} position={[x, -0.38, 0.42]} />
     <spotLight name={x < 0 ? 'ScreenBar Halo 2 asymmetric front task light' : `ScreenBar Halo 2 front segment ${x}`}
-      position={[x, 0.217, 0.038]} target={aim} map={beam}
-      color={color} intensity={0.57 * power} distance={1.46} decay={2} angle={0.85} penumbra={0.7}
+      position={[x, 0.208, 0.045]} target={aim} map={beam}
+      color={color} intensity={2.6 * power} distance={1.46} decay={2} angle={0.85} penumbra={0.7}
       castShadow shadow-mapSize={[SHADOW_SIZE, SHADOW_SIZE]} shadow-camera-near={.05} shadow-camera-far={1.46}
       shadow-normalBias={.001} shadow-bias={-.00004} shadow-radius={2} />
   </>;
 }
 
-function haloColor(temperature: number): Color {
+export function haloColor(temperature: number): Color {
   const amount = Math.min(1, Math.max(0, (temperature - 2700) / (6500 - 2700)));
-  return new Color(LIGHTING.warm).lerp(new Color('#E5F1FF'), amount);
+  return new Color('#ffb057').lerp(new Color('#c9e5ff'), amount);
 }
 
 function useHaloBeam() {
@@ -101,7 +119,7 @@ function useHaloBeam() {
       context.fillStyle = '#000';
       context.fillRect(0, 0, 256, 256);
       context.translate(128, 128);
-      context.scale(1, 0.53);
+      context.scale(1, .73);
       // Project a broad lateral lobe with a soft front/back cutoff, following BenQ's coverage diagram.
       const gradient = context.createRadialGradient(0, 0, 0, 0, 0, 125);
       gradient.addColorStop(0, '#fff');

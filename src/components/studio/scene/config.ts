@@ -41,6 +41,8 @@ export type CameraPose = {
   readonly zoom: number;
 };
 
+const lounge = { position: [-1.43, .0185, .78], rotation: .40 } as const;
+
 export const PERSONAL_ROOM = {
   platform: { size: [5.6, 0.08, 6.8], position: [0, -0.045, 0], radius: 0.008 },
   architecture: { height: 3.2, farZ: 3.36, leftX: -2.76,
@@ -51,13 +53,14 @@ export const PERSONAL_ROOM = {
     stowed: { position: [0.66, 0.7805, -1.55], rotation: Math.PI } },
   monitor: { position: [-0.05, 0.781, -1.2], rotation: Math.PI },
   macMini: { position: [0.005, 0.7735, -0.345] },
-  award: { position: [1.7, 1.3025, 3.09], rotation: Math.PI },
+  award: { position: [1.65, 1.7, 3.09], rotation: Math.PI },
   clock: { position: [0.91, 0.9628, 3.104], rotation: Math.PI, scale: 0.6 },
   gallery: { position: [0, 1.94, 3.245], rotation: Math.PI },
   chair: { position: [-0.2, 0.0185, -2.59], rotation: Math.PI - 0.23 },
-  sofa: { position: [1.92, .0185, -.20] },
-  table: { position: [.78, .0185, .62] },
-  lounge: { position: [-1.56, .0185, 1.31] },
+  sofa: { position: [0, .0185, .97] },
+  table: { position: [0, .0185, 2.11] },
+  lounge,
+  ottoman: { position: [lounge.position[0] + Math.sin(lounge.rotation), lounge.position[1], lounge.position[2] + Math.cos(lounge.rotation)] },
   stereo: { position: [0, .53, 3.061], rotation: Math.PI },
   credenza: { position: [-2.42, 0.0185, 0.55], width: 3.023, depth: 0.373, height: 0.55 },
   music: { position: [2.105, .0185, 2.55], rotation: Math.PI },
@@ -133,7 +136,7 @@ export const PERSONAL_FOCUS: Readonly<Record<ExhibitId, CameraPose>> = {
   ai: { position: [0.03, 1.255, -2.2], target: [-0.05, 1.155, -1.2], zoom: 1 },
   family: familyFocus,
   'award-photo': { position: [1.876, 1.58, 2.08], target: [1.876, 1.45, 3.09], zoom: 1 },
-  award: { position: [ROOM.award.position[0], 1.58, 2.215], target: [ROOM.award.position[0], 1.448, 3.06], zoom: 1 },
+  award: { position: [ROOM.award.position[0], 1.91, 2.215], target: [ROOM.award.position[0], 1.795, 3.06], zoom: 1 },
   projects: { position: [0.11473774, 1.44831439, -1.78846985], target: [-0.055, 0.815, -1.155], zoom: 1 },
   bjj: { position: [-1.25, 1.82, -1.02], target: [-2.505, 1.30, -2.318], zoom: 1 },
   surfing: { position: [0.15, 1.85, -5.5], target: [-2.382, 1.46, -3.01], zoom: 1 },
@@ -154,7 +157,7 @@ export const FOCUS: typeof PERSONAL_FOCUS = ACADEMIC_OFFICE ? {
   projects: shiftDeskPose(PERSONAL_FOCUS.projects),
   bookshelf: { position: [-1.52, 1.45, 2.35 + TV_WALL_SHIFT], target: [-1.52, 1.445, 3.004 + TV_WALL_SHIFT], zoom: 1 },
   books: { position: [-1.8, 1.64, 1.87 + TV_WALL_SHIFT], target: [-1.8, 1.25, 2.15 + TV_WALL_SHIFT], zoom: 1 },
-  'award-photo': { position: [1.87, 1.9, -1.1 + wallOffset], target: [1.87, 1.82, -0.3 + wallOffset], zoom: 1 },
+  'award-photo': { position: [2.05, 1.915, -1.1 + wallOffset], target: [2.05, 1.785, -.29 + wallOffset], zoom: 1 },
 } : PERSONAL_FOCUS;
 
 export const PERSONAL_MOBILE_TOUR: readonly [CameraPose, CameraPose, CameraPose, CameraPose, CameraPose] = [

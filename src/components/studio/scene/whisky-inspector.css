@@ -41,7 +41,7 @@
 @keyframes whisky-inspector-enter-below { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .whisky-inspector { animation: none; } }
 
-.studio[data-inspecting='whisky'] :is(.studio-header, .studio-tools, .office-title, .office-guided, .studio-stage-footer) { visibility: hidden; pointer-events: none; }
+.studio[data-inspecting] :is(.studio-header, .studio-tools, .office-title, .office-guided, .studio-stage-footer) { visibility: hidden; pointer-events: none; }
 .whisky-cabinet-controls { display: flex; align-items: center; width: max-content; gap: 4px; }
 .whisky-cabinet-controls select { width: 180px; margin-left: 0; }
 .whisky-cabinet-controls { transition: opacity var(--studio-micro) var(--studio-ease); }

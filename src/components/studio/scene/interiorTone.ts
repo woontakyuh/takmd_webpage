@@ -1,6 +1,6 @@
 export const planters = {
-  olive: [-2.233, -1.26, .209, .405],
-  fig: [2.38, -1.54, .184, .338],
+  olive: [-1.59, -3.01, .209, .405],
+  fig: [1.29, .27, .184, .338],
 } as const;
 
 export function roomLighting(fragment: string) {

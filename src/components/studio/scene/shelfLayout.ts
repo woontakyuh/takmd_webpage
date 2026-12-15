@@ -2,12 +2,12 @@ import { ROOM } from './config';
 import type { Point } from './config';
 
 export const SHELF_LEVELS = [1.302, 1.7, 2, 2.4] as const;
-export const AMP_BAY = { x: 1.696, width: .652, height: .47, floor: .0185, front: 2.877 } as const;
+export const AMP_BAY = { x: 1.875, width: 1.02, height: .635, ampZ: 2.926, floor: .0185, front: 2.877 } as const;
 export const GUITAR_OFFSET = .386;
 export const AMP_LOCAL = [
   ROOM.music.position[0] + GUITAR_OFFSET - AMP_BAY.x,
   AMP_BAY.floor - ROOM.music.position[1],
-  ROOM.music.position[2] - (AMP_BAY.front + .009 + .1579),
+  ROOM.music.position[2] - AMP_BAY.ampZ,
 ] as const;
 
 export type Part = { position: Point; size: Point; color: string; axis?: 'x' | 'z' };
@@ -49,20 +49,24 @@ export function shelfParts() {
       strips.push({ position: [x, y - .0075, 2.986], size: [.986, .009, .014], color: white });
     }
     if (x > 0) {
-      const edge = width / 2 + .01;
-      door(amp - edge, amp + edge, opening);
-      door(amp + edge, x + .525, .396);
-      panel([amp, floor + height / 2, 3.246], [width, height, .015]);
+      const half = width / 2;
+      const face = (.808 + opening) / 2;
+      panel([amp, face, center], [1.05, .808 - opening, .363]);
+      panel([amp, face, front + .005], [1.04, .798 - opening, .012], '#706c64');
+      panel([amp, face, front], [1.026, .786 - opening, .01]);
+      for (const y of [opening + .005, .811]) rod([amp, y, front], .005, 1.05, 'x');
+      rod([amp, face, front - .01], .015, .012, 'z');
+      rod([amp, face, front - .017], .007, .003, 'z', '#252525');
       for (const side of [-1, 1]) {
-        const sx = amp + side * (width / 2 + .005);
-        panel([sx, floor + height / 2, center], [.01, height, .38]);
-        rod([sx, floor + height / 2, front], .004, height);
+        const sx = amp + side * (half + .0075);
+        panel([sx, floor + height / 2, center], [.015, height, .38]);
+        for (const z of [front, 3.253]) rod([sx, floor + (.814 - floor) / 2, z], .005, .814 - floor);
       }
     } else {
       door(x - .525, x, .396);
       door(x, x + .525, .396);
     }
-    for (const sx of x > 0 ? [x + .47] : [x - .47, x + .47]) for (const z of [2.925, 3.22]) {
+    if (x < 0) for (const sx of [x - .47, x + .47]) for (const z of [2.925, 3.22]) {
       rod([sx, .217, z], .009, .358);
       rod([sx, .035, z], .012, .016);
       rod([sx, .024, z], .018, .011, undefined, '#252525');

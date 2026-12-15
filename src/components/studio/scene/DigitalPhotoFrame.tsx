@@ -1,8 +1,8 @@
 import { useOfficeTextures } from './officeTextures';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { MathUtils, SRGBColorSpace, Vector3 } from 'three';
-import type { MeshStandardMaterial, Texture } from 'three';
+import { MathUtils, SRGBColorSpace, Vector3, VideoTexture } from 'three';
+import type { MeshStandardMaterial } from 'three';
 import { Block } from './Primitives';
 
 const FRAME = { tilt: -0.16, radius: 0.0025, depth: 0.018, width: 0.246, height: 0.19 } as const;
@@ -14,11 +14,36 @@ type DigitalPhotoFrameProps = {
   readonly reducedMotion: boolean;
   readonly width?: number;
   readonly height?: number;
-  readonly screenTexture?: Texture | null;
+  readonly screenTexture?: VideoTexture | null;
   readonly screenInset?: readonly [number, number];
 };
 
-function Photograph({ src, hovered, active, reducedMotion, width, height, screenTexture, screenInset }: Required<DigitalPhotoFrameProps>) {
+function VideoScreen({ texture, width, height }: { texture: VideoTexture | null; width: number; height: number }) {
+  const invalidate = useThree(state => state.invalidate);
+  const standby = useMemo(() => {
+    const blank = new VideoTexture(document.createElement('video'));
+    blank.colorSpace = SRGBColorSpace;
+    return blank;
+  }, []);
+  useEffect(() => () => standby.dispose(), [standby]);
+  useEffect(() => {
+    if (!texture) return;
+    const video: HTMLVideoElement = texture.image;
+    if (!video.requestVideoFrameCallback) return;
+    const refresh = () => {
+      invalidate();
+      frame = video.requestVideoFrameCallback(refresh);
+    };
+    let frame = video.requestVideoFrameCallback(refresh);
+    return () => video.cancelVideoFrameCallback(frame);
+  }, [texture, invalidate]);
+  return <mesh visible={!!texture} position={[0, 0, .0102]}>
+    <planeGeometry args={[width, height]} />
+    <meshBasicMaterial map={texture ?? standby} toneMapped={false} />
+  </mesh>;
+}
+
+function Photograph({ src, hovered, active, reducedMotion, width, height, screenTexture, screenInset }: DigitalPhotoFrameProps & Required<Pick<DigitalPhotoFrameProps, 'width' | 'height' | 'screenInset'>>) {
   const source = useOfficeTextures([src], active)[0];
   const material = useRef<MeshStandardMaterial>(null);
   const texture = useMemo(() => {
@@ -32,21 +57,26 @@ function Photograph({ src, hovered, active, reducedMotion, width, height, screen
   const image = source.image;
   const ratio = image instanceof HTMLImageElement ? image.naturalWidth / image.naturalHeight : 4 / 3;
   const photoWidth = Math.min(width - screenInset[0] * 2, (height - screenInset[1] * 2) * ratio);
-  useFrame((_, delta) => {
+  const focus = useRef(0);
+  useFrame(({ invalidate }, delta) => {
     if (!material.current) return;
-    const targetBrightness = hovered || active ? 0.5 : 0.1;
-    material.current.emissiveIntensity = reducedMotion ? targetBrightness
-      : MathUtils.damp(material.current.emissiveIntensity, targetBrightness, 8, delta);
+    const target = Number(active);
+    const step = delta / .25;
+    focus.current = reducedMotion ? target : focus.current + MathUtils.clamp(target - focus.current, -step, step);
+    material.current.emissiveIntensity = MathUtils.lerp(hovered ? .24 : .1, 1.05, MathUtils.smoothstep(focus.current, 0, 1));
+    if (focus.current !== target) invalidate();
   });
-  return <mesh name="digital-photo-screen" position={[0, 0, 0.0102]}>
-    <planeGeometry args={[photoWidth, photoWidth / ratio]} />
-    {screenTexture ? <meshBasicMaterial map={screenTexture} toneMapped={false} />
-      : <meshStandardMaterial ref={material} map={texture} emissiveMap={texture} emissive="#ffffff"
-        emissiveIntensity={0.1} roughness={0.4} />}
-  </mesh>;
+  return <>
+    <mesh name="digital-photo-screen" position={[0, 0, .0102]} visible={!screenTexture}>
+      <planeGeometry args={[photoWidth, photoWidth / ratio]} />
+      <meshStandardMaterial ref={material} map={texture} emissiveMap={texture} emissive="#ffffff"
+        emissiveIntensity={0.1} roughness={0.4} />
+    </mesh>
+    {screenTexture !== undefined && <VideoScreen texture={screenTexture} width={photoWidth} height={photoWidth / ratio} />}
+  </>;
 }
 
-export function DigitalPhotoFrame({ src, hovered, active, reducedMotion, width = FRAME.width, height = FRAME.height, screenTexture = null, screenInset = [0.018, 0.022] }: DigitalPhotoFrameProps) {
+export function DigitalPhotoFrame({ src, hovered, active, reducedMotion, width = FRAME.width, height = FRAME.height, screenTexture, screenInset = [0.018, 0.022] }: DigitalPhotoFrameProps) {
   const support = useMemo(() => {
     const centerY = (height / 2 - FRAME.radius) * Math.cos(FRAME.tilt)
       + (FRAME.depth / 2 - FRAME.radius) * Math.abs(Math.sin(FRAME.tilt)) + FRAME.radius;

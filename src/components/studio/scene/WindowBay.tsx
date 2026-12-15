@@ -1,4 +1,6 @@
 import { INTERIOR, PALETTE, ROOM } from './config';
+import { useSceneInspection } from './SceneInspection';
+import { useSceneAction } from './useSceneAction';
 import { Block } from './Primitives';
 import { PalladiomShade } from './PalladiomShade';
 import type { BlindLift } from '../types';
@@ -14,10 +16,18 @@ type WindowBayProps = {
 
 export function WindowBay({ night, blindLift }: WindowBayProps) {
   const { leftX, window: opening } = ROOM.architecture;
+  const { inspection, setInspection } = useSceneInspection();
+  const view = useSceneAction({
+    disabled: !!inspection,
+    onActivate: () => {
+      const z = opening.centerZ - opening.width / 4;
+      setInspection({ id: 'window', position: [leftX + .68, 1.6185, z], target: [leftX + .22, 1.59, z] });
+    },
+  });
   const centerY = (opening.bottom + opening.top) / 2;
   const openingHeight = opening.top - opening.bottom;
-  return <group name="two-panel-window-bay">
-    <mesh position={[leftX - 0.025, centerY, opening.centerZ]} rotation={[0, Math.PI / 2, 0]}>
+  return <group name="two-panel-window-bay" {...view.handlers}>
+    <mesh name="Window glass" position={[leftX - 0.025, centerY, opening.centerZ]} rotation={[0, Math.PI / 2, 0]}>
       <planeGeometry args={[opening.width, openingHeight]} />
       <meshPhysicalMaterial color={night ? PALETTE.teal : PALETTE.paperLight} transparent
         opacity={night ? 0.18 : 0.1} roughness={0.14} metalness={0.05} depthWrite={false} />

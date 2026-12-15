@@ -176,7 +176,7 @@ export function ResearchBook({ publications, publicationsUpdatedAt, collection, 
       <Interactive id="research" selected={selected} onSelect={onSelect} reducedMotion={reducedMotion} position={[0, 0, 0]}><group scale={.25}>
         <Block size={[1.04, .024, PAGE_HEIGHT + .04]} color={PALETTE.linen} texture={linen} radius={.004} />
         <Block size={[1, .046, PAGE_HEIGHT]} position={[0, .035, 0]} color="#f8f6f0" radius={.001} />
-        <mesh position={[0, .059, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[1, PAGE_HEIGHT]} /><meshStandardMaterial map={documentTexture} roughness={.95} /></mesh>
+        <mesh name="Research paper face" position={[0, .059, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[1, PAGE_HEIGHT]} /><meshStandardMaterial map={documentTexture} emissiveMap={documentTexture} emissive="#ffffff" emissiveIntensity={active ? .5 : 0} roughness={.95} /></mesh>
         <Block size={[.025, .072, PAGE_HEIGHT + .04]} position={[-.52, .03, 0]} color={PALETTE.linen} texture={linen} radius={.004} />
         <group ref={cover} name="Folio hinged front cover" position={[-.5, .072, 0]}>
           <Block size={[1.04, .018, PAGE_HEIGHT + .04]} position={[.5, 0, 0]} color={PALETTE.linen} texture={linen} radius={.004} />

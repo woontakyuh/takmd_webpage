@@ -1,4 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute, InstancedMesh, Matrix4, ShapeUtils, Uint8BufferAttribute, Vector2 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Material } from 'three';
 import data from './banpo-diorama.json';
 import { JAMSU, jamsuHeight } from './BanpoJamsu';
@@ -291,20 +292,32 @@ function islands() {
   return batch.geometry();
 }
 
-export function createDiorama(phone: boolean, low = false) {
+export function createDiorama(phone: boolean, low = false, prepareWindow = false) {
+  function scalable(build: typeof banks) {
+    const base = build(phone, low);
+    if (!phone || !prepareWindow) return base;
+    const detail = build(false, false);
+    const combined = mergeGeometries([base, detail])!;
+    combined.userData.motionCount = base.userData.motionCount;
+    combined.userData.roomCount = base.getIndex()!.count;
+    combined.setDrawRange(0, combined.userData.roomCount);
+    return combined;
+  }
   const river = new Batch();
   river.face(data.banks.flat().map(p => [...p, 0]), 0x4d93aa, water);
   return {
     'Han water': river.geometry(),
-    'Riverbanks': banks(phone, low),
-    'Seoul skyline': skyline(phone, low),
+    'Riverbanks': scalable(banks),
+    'Seoul skyline': scalable(skyline),
     'Banpo and Jamsu': bridge(),
     'Sebitseom': islands(),
   };
 }
 
-export function setDioramaMotion(batches: ReturnType<typeof createDiorama>, moving: boolean) {
+export function setDioramaMotion(batches: ReturnType<typeof createDiorama>, moving: boolean, windowView = false) {
   for (const geometry of [batches.Riverbanks, batches['Seoul skyline']]) {
-    geometry.setDrawRange(0, moving ? geometry.userData.motionCount : Infinity);
+    const { roomCount, motionCount } = geometry.userData;
+    if (windowView) geometry.setDrawRange(roomCount ?? 0, Infinity);
+    else geometry.setDrawRange(0, moving ? motionCount : roomCount ?? Infinity);
   }
 }

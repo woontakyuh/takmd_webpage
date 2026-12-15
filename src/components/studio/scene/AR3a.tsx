@@ -98,7 +98,7 @@ export function AR3aPair() {
   return <group name="Acoustic Research AR-3a stereo pair">
     {AR3A_PAIR.map(speaker => <group key={speaker.channel} name={`AR-3a ${speaker.channel}`}
       position={[...speaker.position]} rotation={[0, speaker.rotation, 0]}>
-      <mesh name="Low black steel stand" geometry={geometry.stand} castShadow receiveShadow>
+      <mesh name="Black steel speaker stand" geometry={geometry.stand} castShadow receiveShadow>
         <meshStandardMaterial color="#292825" metalness={.48} roughness={.48} />
       </mesh>
       <group name="AR-3a walnut enclosure" position={[0, B.stand + B.height / 2, 0]}>

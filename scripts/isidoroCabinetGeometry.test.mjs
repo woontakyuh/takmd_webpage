@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { createIsidoroWindowDoorGeometry } from '../src/components/studio/scene/IsidoroStorage';
+import { GUITAR_OFFSET } from '../src/components/studio/scene/shelfLayout';
 import { FENDER_MUSIC_CORNER_BOUNDS } from '../src/components/studio/scene/FenderMusicCorner';
 import { ROOM } from '../src/components/studio/scene/config';
 import { WHISKY_BOTTLES } from '../src/components/studio/scene/WhiskyBottleSpecs';
@@ -33,7 +34,7 @@ describe('Isidoro cabinet measured layout', () => {
   });
 
   test('keeps the articulated leaf and worktop clear of the room, guitar, and desk', () => {
-    const musicCenter = (FENDER_MUSIC_CORNER_BOUNDS.min[0] + FENDER_MUSIC_CORNER_BOUNDS.max[0]) / 2;
+    const musicCenter = GUITAR_OFFSET;
     const music = rotateFootprint({
       minX: FENDER_MUSIC_CORNER_BOUNDS.min[0] - musicCenter, maxX: FENDER_MUSIC_CORNER_BOUNDS.max[0] - musicCenter,
       minZ: FENDER_MUSIC_CORNER_BOUNDS.min[2], maxZ: FENDER_MUSIC_CORNER_BOUNDS.max[2],

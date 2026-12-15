@@ -91,6 +91,18 @@ test('low orbits stop before the console, both speakers, amp and guitar neck', (
   }
 });
 
+test('the relocated table, seats and amp stop a low orbit without crossing the subject', () => {
+  for (const [x, z, height] of [[0, .97, .82], [-1.42, .72, .86], [-.93, 1.59, .46], [0, 1.981, .39]]) {
+    const eye = new Vector3(x, .215, z);
+    const subject = new Vector3(x, .215, 3.06);
+    constrainOrbit(eye, subject, true);
+    assert.ok(eye.y >= height + .079);
+  }
+  const eye = new Vector3(1.875, .22, 2.77);
+  constrainOrbit(eye, new Vector3(1.875, .22, 3.04));
+  assert.ok(eye.z <= 2.6851);
+});
+
 test('clear sightlines above the equipment and approach poses retain their full framing', () => {
   for (const [eye, target] of [
     [new Vector3(1.84, .92, 2.77), new Vector3(1.84, .92, 3.11)],
@@ -98,10 +110,10 @@ test('clear sightlines above the equipment and approach poses retain their full 
     [new Vector3(-1.54, 1.46, 2.77), new Vector3(-1.54, 1.4, 3.12)],
     [new Vector3(0, 1.27, 1.921), new Vector3(0, .70, 3.061)],
     [new Vector3(-.512, 1.13, 2.79), new Vector3(-.512, 1.13, 3.061)],
-    [new Vector3(0, .215, 1.981), new Vector3(0, .215, 3.061)],
+    [new Vector3(0, .85, 1.981), new Vector3(0, .215, 3.061)],
     [new Vector3(0, .48, 1.981), new Vector3(0, .48, 2.541)],
     [new Vector3(1.56, 1.1285, .72), new Vector3(2.06, .5885, 2.72)],
-    [new Vector3(1.696, .22, 2.77), new Vector3(1.696, .22, 2.886)],
+    [new Vector3(1.875, .22, 2.66), new Vector3(1.875, .22, 2.765)],
   ]) {
     const before = eye.clone(), subject = target.clone();
     constrainOrbit(eye, target, true);

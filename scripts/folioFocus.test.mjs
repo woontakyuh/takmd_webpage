@@ -135,6 +135,32 @@ describe('object reading camera composition', () => {
     // Given / When / Then
     expect(folioReadingPanelLeft(360, 800)).toBeUndefined();
   });
+  for (const [width, height, panel] of [
+    [393, 852, { top: 426, left: 8, width: 377 }],
+    [393, 659, { top: 330, left: 8, width: 377 }],
+    [812, 375, { top: 8, left: 444, width: 360 }],
+  ]) {
+    test(`measured ${width}x${height} reader leaves the paper face unobstructed`, () => {
+      if (!ACADEMIC_OFFICE) return;
+      const view = folioReadingView(width, height, panel);
+      const pose = folioReadingPose(width, height);
+      const camera = new PerspectiveCamera(view.fov, width / height, .02, 80);
+      camera.position.set(...pose.position);
+      camera.lookAt(new Vector3(...pose.target));
+      camera.setViewOffset(width, height, view.offsetX, view.offsetY, width, height);
+      camera.updateMatrixWorld(true);
+      const [x, y, z] = ROOM.folio.position;
+      for (const dx of [-.125, .125]) for (const dz of [-.177, .177]) {
+        const p = new Vector3(x + dx, y + .015, z + dz).project(camera);
+        const left = (p.x + 1) * width / 2;
+        const top = (1 - p.y) * height / 2;
+        expect(left).toBeGreaterThan(12);
+        expect(top).toBeGreaterThan(60);
+        expect(left).toBeLessThan((width > height ? panel.left : width) - 12);
+        expect(top).toBeLessThan((width > height ? height : panel.top) - 12);
+      }
+    });
+  }
   for (const [width, height] of [[375, 812], [390, 844], [667, 375], [812, 375]]) {
     test(`the physical printed folio remains completely clear of the ${width}x${height} compact reader`, () => {
       const view = folioReadingView(width, height), pose = folioReadingPose(width, height);

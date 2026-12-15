@@ -78,7 +78,7 @@ export function CollectionInspectionItem({ item, children }: {
     }}
     onPointerCancel={() => { gesture.current = null; }} onPointerUp={onPointerUp}
     onClick={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
-    <HoverAccent active={hovered && !editing && !focused}>{children}</HoverAccent>
+    <HoverAccent active={(hovered || focused) && !editing} reading={focused}>{children}</HoverAccent>
     {focused && <CollectionDescription item={item} target={group} />}
   </group>;
 }

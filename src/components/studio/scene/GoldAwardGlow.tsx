@@ -42,7 +42,7 @@ export function GoldAwardGlow({ hovered, focused, reducedMotion }: {
     active.moving.value = reducedMotion ? 0 : 1;
     active.phase.value = visible && !reducedMotion ? (active.phase.value + delta / (hovered ? 1.8 : 4.8)) % 1 : 0;
   });
-  return <mesh name="Gold award hover glow" visible={visible} position={[-0.001, 0.076, 0.008]} raycast={() => {}}>
+  return <mesh name="Gold award hover glow" position={[-0.001, 0.076, 0.008]} raycast={() => {}}>
     <planeGeometry args={[0.122, 0.107]} />
     <shaderMaterial ref={material} uniforms={uniforms} vertexShader={vertexShader} fragmentShader={fragmentShader}
       transparent blending={AdditiveBlending} depthWrite={false} toneMapped={false} />

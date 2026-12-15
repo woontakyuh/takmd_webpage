@@ -279,6 +279,7 @@ function OfficeExperience(content: StudioContent) {
     const onNavigate = (event: Event) => { if (event instanceof CustomEvent && typeof event.detail === 'string') navigate(event.detail); };
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open]')) return;
+      if (inspection?.id === 'window') { event.preventDefault(); setInspection(null); return; }
       if (guidedSection !== null && !navigation.current.current.selected && !navigation.current.current.details && !inspection) { event.preventDefault(); goToView(0); return; }
       if (navigation.current.current.focused || navigation.current.current.details) { event.preventDefault(); close(); }
     };
@@ -318,7 +319,7 @@ function OfficeExperience(content: StudioContent) {
   const guidedTitle = guided.title;
   const showOverviewReturn = Boolean(focused || selected || details || inspection || zoomed);
 
-  return <div className="studio" data-entry={entry} data-desk-ready={ready} data-room-ready={roomReady} data-guided={guidedSection ?? undefined} data-night={lighting ? night : typeof document !== 'undefined' && document.querySelector('.studio')?.getAttribute('data-night') === 'true'} data-selected={selected ?? focused ?? (details ? 'details' : undefined)} data-reading={selected ?? undefined} data-approached={focused ?? undefined} data-inspecting={inspection ? 'whisky' : undefined} data-explored={explored} data-arranging={arrangement.editing}>
+  return <div className="studio" data-entry={entry} data-desk-ready={ready} data-room-ready={roomReady} data-guided={guidedSection ?? undefined} data-night={lighting ? night : typeof document !== 'undefined' && document.querySelector('.studio')?.getAttribute('data-night') === 'true'} data-selected={selected ?? focused ?? (details ? 'details' : undefined)} data-reading={selected ?? undefined} data-approached={focused ?? undefined} data-inspecting={inspection?.id === 'window' ? 'window' : inspection ? 'whisky' : undefined} data-explored={explored} data-arranging={arrangement.editing}>
     <section className="studio-stage" aria-label="TakMD's office">
       <div className="studio-scene" aria-label="Explore the office" aria-describedby="office-help" tabIndex={0}
         onPointerDown={() => setExplored(true)} onWheelCapture={() => setExplored(true)}
@@ -391,7 +392,7 @@ function OfficeExperience(content: StudioContent) {
     {loadingProfileOpen && <LoadingMonitorReader publicationCount={content.publications.length} presentationCount={content.presentations.length} onClose={close} scrollState={monitorScroll.current} />}
     {/* The academic office already offers CV and Research in its tab row, and this pair would sit on the loading status. */}
     {!ACADEMIC_OFFICE && !roomReady && !selected && !details && <nav className="office-desk-entry" aria-label="Start at the desk"><button onClick={() => open('ai')}>Read CV</button><button onClick={() => open('research')}>Publications</button></nav>}
-    {showOverviewReturn && <button className="office-overview-return" onClick={() => goToView(0)} aria-label="Return to the overview"><OfficeIcon name="overview" /><span>Overview</span></button>}
+    {inspection?.id === 'window' ? <button className="office-overview-return" onClick={() => setInspection(null)} aria-label="Close window view"><OfficeIcon name="close" /><span>Back to room</span></button> : showOverviewReturn && <button className="office-overview-return" onClick={() => goToView(0)} aria-label="Return to the overview"><OfficeIcon name="overview" /><span>Overview</span></button>}
     <ReadingPanel {...content} detailsPath={tvTeachingPath ? null : details} selected={details ? null : (ACADEMIC_OFFICE && selected === 'research' && !compact) || selected === 'ai' || selected === 'education' || selected === 'family' || selected === 'award-photo' || selected === 'books' || selected === 'bookshelf' || selected === 'surfing' ? null : selected} collection={collection} onPaper={selectPaper} onTalk={selectTalk} talkSlideIndex={talkSlideIndex} onTalkSlide={setTalkSlideIndex} onClose={close} />
     {zoomed && <div className="office-approach-actions"><button className="studio-icon-button" onClick={() => window.dispatchEvent(new Event('office:zoom-close'))} aria-label="Return from closer view"><OfficeIcon name="close" /></button></div>}
     {!zoomed && !selected && focused && !details && <div className="office-approach-actions"><button className="studio-icon-button" onClick={close} aria-label="Return to previous office view"><OfficeIcon name="close" /></button><button onClick={() => open(focused)}>{focused === 'spine' ? 'UBE & Teaching' : <>Open {focused === 'ai' ? 'monitor' : focused === 'education' ? 'TV' : 'object'}</>}</button></div>}

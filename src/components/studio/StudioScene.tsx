@@ -25,6 +25,8 @@ export function prepareOffice(mobile: boolean, night: boolean) {
   preloadRoomAssets(mobile, night);
 }
 
+const OPEN_SHADES = [1, 1] as const;
+
 function limitTextures(gl: WebGLRenderer, software: boolean, mobile: boolean) {
   if (software) gl.capabilities.getMaxAnisotropy = () => 1;
   gl.capabilities.maxTextureSize = Math.min(gl.capabilities.maxTextureSize, mobile ? 1024 : 2048);
@@ -38,8 +40,10 @@ export function StudioScene(props: StudioSceneProps & {
 }) {
   const [hardware] = useState(detectTier);
   const { inspection } = useSceneInspection();
+  const windowView = inspection?.id === 'window';
+  const lift = windowView ? OPEN_SHADES : props.blindLift;
   const ambient = RIVER_SHELL && props.roomReady && props.entry === 'complete' && !props.reducedMotion
-    && !props.paused && !props.selected && !props.focused && !props.readingObject && !inspection;
+    && !props.paused && !props.selected && !props.focused && !props.readingObject && (!inspection || windowView);
   const [tier, setTier] = useState<RenderTier>(hardware.tier);
   useEffect(() => {
     document.documentElement.dataset.tier = tier;
@@ -108,11 +112,11 @@ export function StudioScene(props: StudioSceneProps & {
       <RoomReadyProvider ready={props.roomReady}>
       <GuidedViewProvider section={props.guidedSection ?? null}>
       <SceneFrameLoop active={!props.contextLost && visible && (!props.paused || !props.roomReady)} settled={props.roomReady && (props.entry === 'complete' || props.entry === 'reading')}
-        riverLift={ambient ? props.blindLift : null}
+        riverLift={ambient ? lift : null} windowView={windowView}
         minimumTier={hardware.minimum} software={hardware.software} onTierChange={hardware.forced || hardware.software ? undefined : setTier} />
       <Suspense fallback={null}>
         {RIVER_SHELL && <RiverView night={props.night} sky={sun.windowSky} overview={props.viewCommand.view === 0 && !props.selected} ambient={ambient} reducedMotion={props.reducedMotion} />}
-        <OfficeDetails {...props} phone={mobile} daylight={skyFill} />
+        <OfficeDetails {...props} blindLift={lift} phone={mobile} daylight={skyFill} />
         <CameraRig {...props} reading={props.selected !== null} selected={props.focused ?? props.selected} />
         <OfficeRenderer software={hardware.software} lighting={props.lighting} environmentIntensity={0.12 + skyFill * (0.2 + windowOpen * 0.38)} />
       </Suspense>

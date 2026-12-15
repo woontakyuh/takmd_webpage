@@ -21,14 +21,14 @@ function floorOcclusion() {
     ctx.globalAlpha = strength;
     ctx.fillRect((width / 2 - .02 + x - w / 2) * 100 - 1024, (depth / 2 - .02 + z - d / 2) * 100, w * 100, d * 100);
   }
-  const { sofa, table, lounge, chair, desk, credenza, stereo } = ROOM;
+  const { sofa, table, lounge, ottoman, chair, desk, credenza, stereo } = ROOM;
   for (const [x, z, r] of Object.values(planters)) {
     shade(x, z, r * 1.25, r * 1.25, 9, .69);
   }
-  shade(sofa.position[0], sofa.position[2], .84, 1.53, 22, .38);
-  shade(table.position[0], table.position[2], .64, .85, 28, .25);
+  shade(sofa.position[0], sofa.position[2], 1.53, .84, 22, .38);
+  shade(table.position[0], table.position[2], .85, .64, 28, .25);
   shade(lounge.position[0], lounge.position[2], .62, .62, 26, .34);
-  shade(lounge.position[0] + .597, lounge.position[2] - .802, .49, .43, 22, .31);
+  shade(ottoman.position[0], ottoman.position[2], .49, .43, 22, .31);
   shade(chair.position[0], chair.position[2], .58, .58, 26, .24);
   const z = desk.position[2] - DESKER.centerZ;
   shade(desk.position[0], z, desk.width, desk.depth, 46, .13);
@@ -39,7 +39,7 @@ function floorOcclusion() {
     shade(side * 1.035, 3.04, .32, .27, 16, .35);
     shade(desk.position[0] + side * DESKER.legX, z, DESKER.footWidth, DESKER.footDepth, 6, .45);
     for (const end of [-1, 1]) {
-      shade(sofa.position[0] + side * .434, sofa.position[2] + end * .79, .065, .065, 5, .58);
+      shade(sofa.position[0] + side * .79, sofa.position[2] + end * .434, .065, .065, 5, .58);
     }
   }
   return new CanvasTexture(canvas);

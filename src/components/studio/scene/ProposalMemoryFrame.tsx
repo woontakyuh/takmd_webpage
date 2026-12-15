@@ -2,6 +2,7 @@ import { useThree } from '@react-three/fiber';
 import { Html, useCursor } from '@react-three/drei';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Group } from 'three';
+import type { Point } from './config';
 import { OfficeIcon } from '../OfficeIcon';
 import { useArrangement } from '../arrangement';
 import { DigitalPhotoFrame } from './DigitalPhotoFrame';
@@ -14,12 +15,12 @@ import { useProposalPlayback } from './useProposalPlayback';
 import { cancelSceneSingleAction } from './sceneGesture';
 
 export type ProposalMemory = { readonly posterSrc: string | null; readonly videoSrc?: string | null; readonly hlsSrc?: string | null; readonly title?: string; readonly kicker?: string; readonly story?: string };
-type Props = ProposalMemory & { readonly reducedMotion?: boolean; readonly onVideoPlay?: () => void };
+type Props = ProposalMemory & { readonly position?: Point; readonly reducedMotion?: boolean; readonly onVideoPlay?: () => void };
 const FRAME = { width: 0.232, height: 0.1375, tilt: -0.16, inset: 0.008 } as const;
 const CENTER_Y = (FRAME.height / 2 - 0.0025) * Math.cos(FRAME.tilt) + 0.0065 * Math.abs(Math.sin(FRAME.tilt)) + 0.0025;
 type Gesture = { readonly id: number; readonly x: number; readonly y: number };
 
-export function ProposalMemoryFrame({ posterSrc, videoSrc, hlsSrc, title = 'Marry me.', kicker = 'A personal recording', story = 'An original song, played and sung on this Stratocaster. My proposal to her.', reducedMotion = false, onVideoPlay }: Props) {
+export function ProposalMemoryFrame({ position = [.14, .410, .045], posterSrc, videoSrc, hlsSrc, title = 'Marry me.', kicker = 'A personal recording', story = 'An original song, played and sung on this Stratocaster. My proposal to her.', reducedMotion = false, onVideoPlay }: Props) {
   const frame = useRef<Group>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const gesture = useRef<Gesture | null>(null);
@@ -74,7 +75,7 @@ export function ProposalMemoryFrame({ posterSrc, videoSrc, hlsSrc, title = 'Marr
     };
   }, []);
   if (!available) return null;
-  return <group name="proposal memory frame" position={[0.14, 0.410, 0.045]}
+  return <group name="proposal memory frame" position={[...position]}
     onPointerOver={event => { event.stopPropagation(); setHovered(enabled && event.pointerType !== 'touch' && event.buttons === 0); }}
     onPointerOut={() => setHovered(false)}
     onPointerDown={event => {

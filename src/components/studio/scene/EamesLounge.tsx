@@ -9,8 +9,6 @@ export function preloadEames() {
   useGLTF.preload(EAMES_MODELS, false);
 }
 
-const YAW = Math.PI - .64;
-
 export function eamesFinish(ottoman: boolean) {
   const maps = leatherMaps();
   const repeatsFor16cmTile = ottoman ? 36.6 : 24;
@@ -56,12 +54,11 @@ export function EamesLounge({ night }: { readonly night: boolean }) {
   }, [models, night]);
   useEffect(() => () => models.forEach(({ finish }) => finish.dispose()), [models]);
 
-  const [x, y, z] = ROOM.lounge.position;
   return <>
-    <group name="Eames lounge chair" position={[x, y, z]} rotation={[0, YAW, 0]}>
+    <group name="Eames lounge chair" position={[...ROOM.lounge.position]} rotation={[0, ROOM.lounge.rotation, 0]}>
       <primitive object={models[0].model} dispose={null} />
     </group>
-    <group name="Eames ottoman" position={[x + Math.sin(YAW), y, z + Math.cos(YAW)]} rotation={[0, YAW, 0]}>
+    <group name="Eames ottoman" position={[...ROOM.ottoman.position]} rotation={[0, ROOM.lounge.rotation, 0]}>
       <primitive object={models[1].model} dispose={null} />
     </group>
   </>;

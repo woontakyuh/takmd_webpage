@@ -7,7 +7,8 @@ import { Vector3 } from 'three';
 import type { Group } from 'three';
 import { OfficeIcon } from '../OfficeIcon';
 import { useArrangement } from '../arrangement';
-import { focusFov } from './config';
+import { ROOM, focusFov } from './config';
+import { Cable } from './Cable';
 import { AMP_LOCAL } from './shelfLayout';
 import { DeluxeReverb } from './DeluxeReverb';
 import { FenderStrat } from './FenderStrat';
@@ -17,9 +18,17 @@ import { useSceneInspection } from './SceneInspection';
 import { useCabinetAction } from './WhiskyCabinetDoor';
 
 export const FENDER_MUSIC_CORNER_BOUNDS = {
-  min: [-0.19, 0, -0.13],
-  max: [0.962, 1.112, 0.16],
+  min: [-.19, 0, AMP_LOCAL[2] - .121],
+  max: [AMP_LOCAL[0] + .311, 1.112, .20],
 } as const;
+
+const [ampX, , ampZ] = AMP_LOCAL;
+const guitarLead = [
+  [.075, .225, -.018], [.101, .207, .035], [.116, .129, .123], [.119, .030, .156],
+  [.159, .006, .17], [.277, .005, .186], [.40, .005, .143], [.436, .005, .044],
+  [.393, .005, -.048], [.36, .006, -.084], [.345, .026, -.106],
+  [ampX - .26, .22, ampZ + .218], [ampX - .26, .33, ampZ + .196], [ampX - .26, .342, ampZ + .142],
+] as const;
 
 export function FenderMusicCorner({ reducedMotion = false }: { readonly reducedMotion?: boolean }) {
   const corner = useRef<Group>(null);
@@ -33,8 +42,8 @@ export function FenderMusicCorner({ reducedMotion = false }: { readonly reducedM
     const tangent = Math.tan(focusFov(null, width < 760, width, height) * Math.PI / 360);
     const distance = Math.max(1.48 * height / Math.max(100, width - 64),
       1.28 * height / Math.max(100, height - 128)) / (2 * tangent);
-    const target = new Vector3(.431, .57, -.17);
-    const position = target.clone().add(new Vector3(distance * (ACADEMIC_OFFICE ? .25 : .62), distance * (ACADEMIC_OFFICE ? .27 : .18), distance));
+    const target = new Vector3((AMP_LOCAL[0] + .311 - .19) / 2, .57, AMP_LOCAL[2] / 2);
+    const position = target.clone().add(new Vector3(ACADEMIC_OFFICE ? (width < 760 ? -.18 : 0) : distance * .62, distance * (ACADEMIC_OFFICE ? .27 : .18), distance));
     corner.current.updateWorldMatrix(true, false);
     setInspection({ id: 'music-corner', position: corner.current.localToWorld(position).toArray(), target: corner.current.localToWorld(target).toArray() });
   }, [editing, setInspection, width, height]);
@@ -68,6 +77,12 @@ export function FenderMusicCorner({ reducedMotion = false }: { readonly reducedM
           onClick={event => { event.stopPropagation(); if (event.detail === 0) approach(); }} />
       </Html>}
     </group>
+    {ACADEMIC_OFFICE && <>
+      <group scale={1.65} position={[AMP_LOCAL[0], .82 - ROOM.music.position[1], ROOM.music.position[2] - 3.06]}>
+        <ProposalMemoryFrame {...proposalMemory} position={[0, 0, 0]} posterSrc="/models/proposal-memory/poster-room.webp" reducedMotion={reducedMotion} />
+      </group>
+      <Cable radius={.0038} segments={56} points={guitarLead} />
+    </>}
     {selected && <Html fullscreen zIndexRange={[35, 30]} style={{ pointerEvents: 'none' }}
       calculatePosition={(_object, _camera, viewport) => [viewport.width / 2, viewport.height / 2]}>
       <button ref={close} className="whisky-lecture-close" type="button" aria-label="Close music corner"

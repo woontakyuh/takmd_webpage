@@ -7,8 +7,17 @@ const dot = (left: Point, right: Point) => left[0] * right[0] + left[1] * right[
 export const folioUsesCompactReader = (width: number, height: number) => width < 760 || height < 560;
 export const folioReadingPose = (width: number, height: number) => ACADEMIC_OFFICE ? { position: [ROOM.folio.position[0] + .1875, 1.9, ROOM.folio.position[2] - .00001] as Point, target: [ROOM.folio.position[0] + .1875, .801, ROOM.folio.position[2]] as Point, zoom: 1 } : folioUsesCompactReader(width, height) ? MOBILE_FOCUS.research : FOCUS.research;
 
-export function folioReadingView(width: number, height: number) {
+export function folioReadingView(width: number, height: number, panel?: Pick<DOMRect, 'top' | 'left' | 'width'>) {
   if (ACADEMIC_OFFICE) {
+    if (panel) {
+      const bottomSheet = panel.width > width * .6;
+      const right = (bottomSheet ? width : panel.left) - 16;
+      const bottom = (bottomSheet ? Math.max(height * .35, panel.top) : height) - 16;
+      const top = Math.min(76, bottom * .24);
+      const scale = Math.max(1, Math.min((right - 16) / .28, (bottom - top) / .37));
+      return { fov: 2 * Math.atan(height / (2 * scale * 1.1)) * 180 / Math.PI,
+        offsetX: (width - right - 16) / 2 + .1875 * scale, offsetY: (height - top - bottom) / 2 };
+    }
     const visibleHeight = Math.max(.44, .72 * height / Math.max(1, width));
     return { fov: 2 * Math.atan(visibleHeight / (2 * 1.11)) * 180 / Math.PI, offsetX: 0, offsetY: 0 };
   }

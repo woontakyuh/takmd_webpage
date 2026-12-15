@@ -8,21 +8,23 @@ import { BOOK_SHELF_TOP } from '../personalBooks';
 const parts = shelfParts();
 const near = (value: number, expected: number) => assert.ok(Math.abs(value - expected) < 1e-6, value + ' vs ' + expected);
 
-test('Deluxe Reverb sits on microcement with 15 mm on each side and 25 mm above its handle', () => {
+test('Deluxe Reverb sits on microcement in an open-back bay below a full-width drawer', () => {
   const [x, y, z] = ROOM.music.position;
   near(x + GUITAR_OFFSET - AMP_LOCAL[0], AMP_BAY.x);
   near(y + AMP_LOCAL[1], .006 + .025 / 2);
-  near(z - AMP_LOCAL[2] - .1579, 2.886);
-  near((AMP_BAY.width - .622) / 2, .015);
-  near(AMP_BAY.height - .445, .025);
+  near(z - AMP_LOCAL[2], AMP_BAY.ampZ);
+  assert.ok(AMP_BAY.front - (AMP_BAY.ampZ - .144) > .08);
+  assert.ok((AMP_BAY.width - .622) / 2 >= .10);
+  assert.ok(AMP_BAY.height - .445 >= .15);
+  assert.ok(ROOM.architecture.farZ - .04 - (AMP_BAY.ampZ + .121) > .20);
   const door = parts.panels.find(p => p.position[0] === AMP_BAY.x && p.size[2] === .363);
   assert.ok(door);
-  near(door.position[1] - door.size[1] / 2, AMP_BAY.floor + .47);
+  near(door.position[1] - door.size[1] / 2, AMP_BAY.floor + AMP_BAY.height);
 });
 
 test('opening from floor to upper door has no plinth, feet or protruding hardware', () => {
   const opening = new Box3().setFromCenterAndSize(
-    new Vector3(1.696, .0185 + .47 / 2, 3.04), new Vector3(.652, .47, .37),
+    new Vector3(AMP_BAY.x, AMP_BAY.floor + AMP_BAY.height / 2, 3.04), new Vector3(AMP_BAY.width, AMP_BAY.height, .55),
   ).expandByScalar(-1e-6);
   for (const part of [...parts.panels, ...parts.rods]) {
     const [w, h, d] = part.size;

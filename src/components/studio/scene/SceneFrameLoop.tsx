@@ -9,9 +9,10 @@ import type { RenderTier } from './renderTier';
 import { motionSurface } from './motionSurface';
 import { demandFrames, gestureWindow, motionBudget } from './frameCadence';
 
-export function SceneFrameLoop({ active, settled, riverLift, minimumTier, software, onTierChange }: {
+export function SceneFrameLoop({ active, settled, riverLift, windowView, minimumTier, software, onTierChange }: {
   readonly active: boolean;
   readonly settled: boolean;
+  readonly windowView: boolean;
   readonly riverLift: BlindLift | null;
   readonly software: boolean;
   readonly minimumTier: 'low' | 'mid';
@@ -50,7 +51,7 @@ export function SceneFrameLoop({ active, settled, riverLift, minimumTier, softwa
     const river = settled && !new URLSearchParams(location.search).has('river3d');
     const canAnimate = () => river && !!lift.current && !document.hidden && !gesture.busy && visible(camera, lift.current);
     let ambientPending = false;
-    const ambient = riverCadence(tier, phone, () => {
+    const ambient = riverCadence(windowView ? 'high' : tier, !windowView && phone, () => {
       if (!canAnimate()) return ambient.stop();
       ambientPending = true;
       loop.wake();
@@ -154,7 +155,7 @@ export function SceneFrameLoop({ active, settled, riverLift, minimumTier, softwa
       for (const event of events) window.removeEventListener(event, input, true);
       for (const event of updates) window.removeEventListener(event, refresh, true);
     };
-  }, [active, get, phone, settled, tier, sample, software, onTierChange]);
+  }, [active, get, phone, settled, tier, sample, software, windowView, onTierChange]);
   // Imperative prop effects (lighting, camera commands, reader state) may
   // change no JSX attributes, so wake on their parent commit as well.
   useLayoutEffect(() => {

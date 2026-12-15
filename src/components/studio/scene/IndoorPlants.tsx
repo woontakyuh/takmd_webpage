@@ -105,15 +105,13 @@ export function botanicalModel(low = false) {
     list.push({matrix, color});
   }
   const tree = pot(...planters.olive);
-  const trunk = [tree, tree.clone().add(new Vector3(-.047, .31, .012)),
-    tree.clone().add(new Vector3(.048, .62, .13)), tree.clone().add(new Vector3(.018, 1.01, .23)),
-    tree.clone().add(new Vector3(.056, 1.36, .27))];
+  const trunk = [tree, tree.clone().add(new Vector3(-.047, .31, .079)),
+    tree.clone().add(new Vector3(.048, .62, .274)), tree.clone().add(new Vector3(.018, 1.01, .38)),
+    tree.clone().add(new Vector3(.056, 1.36, .42))];
   const curve = new CatmullRomCurve3(trunk);
   for (let i = 0; i < 20; i++) branch(curve.getPoint(i/20), curve.getPoint((i+1)/20), .03 - .0012*i, .0288 - .0012*i);
   function offset(base: Vector3, a: number, r: number, rise: number) {
-    const next = base.clone().add(new Vector3(Math.sin(a)*r, rise, Math.cos(a)*r));
-    if (next.x < -2.32) next.z = Math.max(-1.197, next.z);
-    return next;
+    return base.clone().add(new Vector3(Math.sin(a)*r, rise, Math.cos(a)*r));
   }
   for (let i = 0; i < 14; i++) {
     const level = 1.25 + i * .18;

@@ -88,7 +88,8 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   const { editing, layout } = useArrangement();
   const { inspection, setInspection, awardSubject, setAwardSubject } = useSceneInspection();
   const screenFocused = selected === 'education' || selected === 'ai';
-  const cameraLocked = !roomReady || editing || (reading && (selected === 'ai' || selected === 'research')) || Boolean(readingObject);
+  const windowView = inspection?.id === 'window';
+  const cameraLocked = windowView || !roomReady || editing || (reading && (selected === 'ai' || selected === 'research')) || Boolean(readingObject);
   const { camera, size, gl, raycaster, scene } = useThree();
   const phone = usePhone();
   const shortWindow = useRenderTier() === 'low' && !phone && size.height < 720;
@@ -98,6 +99,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   const inspectionReturnPose = useRef<SavedPose | null>(null);
   const objectReturnPose = useRef<SavedPose | null>(null);
   const previousObject = useRef(inspection);
+  const windowStep = useRef(0);
   // A phone reads an object's content in a sheet over the lower half of the screen. The object itself is framed in
   // the upper half: seen from the room side, slightly above, close enough to fill about half the width.
   const sheetPose = useCallback((): CameraPose | null => {
@@ -146,7 +148,8 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   const previousAward = useRef(awardSubject);
   const previousTeaching = useRef(Boolean(tvTeachingPath));
   const userMoved = useRef(false);
-  const desiredFov = (inspection?.collection || (ACADEMIC_OFFICE && selected === 'award-photo')) ? focusFov(null, compact, size.width, size.height)
+  const desiredFov = windowView ? Math.min(91, 2 * Math.atan(1.23 * size.height / size.width) * 180 / Math.PI)
+    : (inspection?.collection || (ACADEMIC_OFFICE && selected === 'award-photo')) ? focusFov(null, compact, size.width, size.height)
     : ((selected === 'education' && tvTeachingPath) || (ACADEMIC_OFFICE && !selected && viewCommand.view === 2)) ? teachingWallFov(size.width, size.height)
       : selected === 'ai' ? monitorReadingFov(size.width, size.height)
       : selected === 'research' && reading ? folioReadingView(size.width, size.height).fov
@@ -316,6 +319,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   useEffect(() => {
     const orbit = controls.current;
     if (!orbit || previousObject.current === inspection) return;
+    windowStep.current = windowView || previousObject.current?.id === 'window' ? performance.now() : 0;
     previousObject.current = inspection;
     inspectionReturnPose.current = null;
     if (inspection) {
@@ -382,6 +386,52 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     clearOrbitMomentum(camera, orbit);
     transition.current = toTransition('guide', (compact ? MOBILE_TOUR : TOUR)[viewCommand.view]);
   }, [compact, selected, viewCommand]);
+
+  useEffect(() => {
+    if (!windowView || !inspection) return;
+    const canvas = gl.domElement;
+    let down: PointerEvent | undefined;
+    let azimuth = 0;
+    let start = 0;
+    let dragged = false;
+    const press = (event: PointerEvent) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      event.stopImmediatePropagation();
+      down = event;
+      start = azimuth;
+      dragged = false;
+      canvas.setPointerCapture(event.pointerId);
+    };
+    const move = (event: PointerEvent) => {
+      if (!down || down.pointerId !== event.pointerId) return;
+      event.stopImmediatePropagation();
+      const dx = event.clientX - down.clientX;
+      dragged ||= Math.hypot(dx, event.clientY - down.clientY) >= 5;
+      const orbit = controls.current;
+      if (!dragged || transition.current || !orbit) return;
+      azimuth = MathUtils.clamp(start - dx / size.width, -.12, .12);
+      orbit.target.set(inspection.position[0] - .46 * Math.cos(azimuth), inspection.target[1],
+        inspection.position[2] + .46 * Math.sin(azimuth));
+      camera.lookAt(orbit.target);
+      canvas.dispatchEvent(new Event('office:motion'));
+    };
+    const release = (event: PointerEvent) => {
+      if (!down || down.pointerId !== event.pointerId) return;
+      event.stopImmediatePropagation();
+      down = undefined;
+      if (!dragged && event.type === 'pointerup') setInspection(null);
+    };
+    canvas.addEventListener('pointerdown', press, true);
+    canvas.addEventListener('pointermove', move, true);
+    canvas.addEventListener('pointerup', release, true);
+    canvas.addEventListener('pointercancel', release, true);
+    return () => {
+      canvas.removeEventListener('pointerdown', press, true);
+      canvas.removeEventListener('pointermove', move, true);
+      canvas.removeEventListener('pointerup', release, true);
+      canvas.removeEventListener('pointercancel', release, true);
+    };
+  }, [camera, gl, inspection, setInspection, size.width, windowView]);
 
   const sheetReturnPose = useRef<SavedPose | null>(null);
   useEffect(() => {
@@ -467,10 +517,28 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       return () => { camera.clearViewOffset(); camera.updateProjectionMatrix(); };
     }
     if (selected === 'research') {
-      const folio = folioReadingView(size.width, size.height);
-      camera.setViewOffset(size.width, size.height, folio.offsetX, folio.offsetY, size.width, size.height);
-      camera.updateProjectionMatrix();
-      return () => { camera.clearViewOffset(); camera.updateProjectionMatrix(); };
+      const panel = document.querySelector<HTMLDialogElement>('.studio-dialog[data-exhibit="research"]');
+      // The dialog includes a transparent scroll spacer above the actual sheet.
+      const body = panel?.querySelector<HTMLElement>('.studio-reader-body');
+      const fit = () => {
+        const rect = panel?.open && !panel.matches(':modal') ? (body ?? panel).getBoundingClientRect() : undefined;
+        if (rect && panel && rect.width > size.width * .6) rect.y += panel.scrollTop;
+        const view = folioReadingView(size.width, size.height, rect);
+        targetFov.current = view.fov;
+        camera.setViewOffset(size.width, size.height, view.offsetX, view.offsetY, size.width, size.height);
+        gl.domElement.dispatchEvent(new Event('office:motion'));
+      };
+      const observer = new ResizeObserver(fit);
+      if (panel) observer.observe(panel);
+      if (body) observer.observe(body);
+      panel?.addEventListener('animationend', fit);
+      fit();
+      return () => {
+        panel?.removeEventListener('animationend', fit);
+        observer.disconnect();
+        camera.clearViewOffset();
+        camera.updateProjectionMatrix();
+      };
     }
     if (selected === 'bookshelf') {
       camera.clearViewOffset();
@@ -525,14 +593,20 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     const orbit = controls.current;
     if (!orbit) return;
     if (editing) return;
+    if (windowStep.current && transition.current) {
+      const now = performance.now();
+      delta = Math.max(delta, (now - windowStep.current) / 1000);
+      windowStep.current = now;
+    } else windowStep.current = 0;
+    const damping = reducedMotion ? 1 : 1 - Math.exp(windowStep.current
+      ? -6 * Math.min(delta, .25) : -MOTION.camera * Math.min(delta, .1));
     if (camera instanceof PerspectiveCamera && Math.abs(camera.fov - targetFov.current) > 0.01) {
-      camera.fov += (targetFov.current - camera.fov) * (reducedMotion ? 1 : 1 - Math.exp(-MOTION.camera * Math.min(delta, 0.1)));
+      camera.fov += (targetFov.current - camera.fov) * damping;
       camera.updateProjectionMatrix();
     }
     const active = transition.current;
     if (active) {
       constrainOrbit(active.position, active.target, inspection?.collection);
-      const damping = reducedMotion ? 1 : 1 - Math.exp(-MOTION.camera * Math.min(delta, 0.1));
       camera.position.lerp(active.position, damping);
       orbit.target.lerp(active.target, damping);
       camera.lookAt(orbit.target);
