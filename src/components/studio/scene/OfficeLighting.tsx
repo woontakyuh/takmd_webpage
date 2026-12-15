@@ -12,6 +12,7 @@ import { Block } from './Primitives';
 import { LIGHTING, PALETTE, ROOM, WALL_TV } from './config';
 import { ACADEMIC_OFFICE, TV_WALL_SHIFT } from './roomEdition';
 import { useWallTvBacklight } from './hoverReactions';
+import { useRenderTier } from './Device';
 import { tvBacklightMix, TV_WARM_WHITE } from './tvBacklightColor';
 import type { TvEdgeLight } from './tvBacklightColor';
 
@@ -19,6 +20,7 @@ RectAreaLightUniformsLib.init();
 
 export function WindowDaylight({ daylight, blindLift }: { readonly daylight: number; readonly blindLift: BlindLift }) {
   const { leftX, window: opening } = ROOM.architecture;
+  if (useRenderTier() === 'low') return null;
   return <group name="diffuse-window-daylight">
     {blindLift.map((lift, side) => {
       const height = (opening.top - opening.bottom) * lift;
@@ -45,6 +47,7 @@ export function OfficeLighting({ power, palette, tvFocused, reducedMotion }: {
 }
 
 function MouldingLight({ power, color }: { readonly power: number; readonly color: string }) {
+  const low = useRenderTier() === 'low';
   const { height, farZ, leftX } = ROOM.architecture;
   const [width, , depth] = ROOM.platform.size;
   return <group name="Time-controlled concealed crown lighting">
@@ -56,9 +59,9 @@ function MouldingLight({ power, color }: { readonly power: number; readonly colo
       <planeGeometry args={[depth - .16, .025]} />
       <meshStandardMaterial color="#fff4df" emissive={color} emissiveIntensity={power * 3} />
     </mesh>
-    <rectAreaLight position={[0, height - .14, farZ - .14]} rotation={[-Math.PI / 2, 0, 0]}
+    <rectAreaLight visible={!low} position={[0, height - .14, farZ - .14]} rotation={[-Math.PI / 2, 0, 0]}
       width={width - .2} height={.18} color={color} intensity={power * 14} />
-    <rectAreaLight position={[leftX + .14, height - .14, ROOM.platform.position[2]]} rotation={[-Math.PI / 2, 0, Math.PI / 2]}
+    <rectAreaLight visible={!low} position={[leftX + .14, height - .14, ROOM.platform.position[2]]} rotation={[-Math.PI / 2, 0, Math.PI / 2]}
       width={depth - .2} height={.18} color={color} intensity={power * 14} />
   </group>;
 }
@@ -118,7 +121,7 @@ function RearStrip({ position, width, height, sample, power, edge, reducedMotion
   });
   return <group position={[...position]} rotation={[0, Math.PI, 0]}>
     <mesh><planeGeometry args={[width, height]} /><meshStandardMaterial ref={material} color={LIGHTING.reflector} emissive={TV_WARM_WHITE} emissiveIntensity={0} /></mesh>
-    <rectAreaLight ref={light} name={`TV rear ${edge} wall wash`} position={[0, 0, 0.001]} color={TV_WARM_WHITE} intensity={0} width={width} height={height} />
+    <rectAreaLight visible={useRenderTier() !== 'low'} ref={light} name={`TV rear ${edge} wall wash`} position={[0, 0, 0.001]} color={TV_WARM_WHITE} intensity={0} width={width} height={height} />
   </group>;
 }
 

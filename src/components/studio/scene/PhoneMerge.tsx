@@ -39,6 +39,7 @@ function moved(node: Object3D, values: readonly number[]): boolean {
 }
 
 function candidateMaterial(mesh: Mesh): MeshStandardMaterial | null {
+  if (mesh.children.length || mesh.geometry.attributes.position?.normalized) return null;
   if ((mesh as Mesh & { isInstancedMesh?: boolean }).isInstancedMesh || (mesh as Mesh & { isSkinnedMesh?: boolean }).isSkinnedMesh) return null;
   if (mesh.morphTargetInfluences?.length || mesh.userData.staticMerge) return null;
   const material = mesh.material;

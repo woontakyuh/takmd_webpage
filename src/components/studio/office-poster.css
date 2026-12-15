@@ -6,7 +6,10 @@
 .office-poster-academic picture { position: absolute; inset: 0; }
 .office-poster-academic > span { position: relative; text-align: center; padding: 8px 14px; border-radius: 20px; background: rgb(24 40 36 / 84%); color: #f8f6f0; font: 500 13px/1.4 var(--studio-sans); }
 .office-poster-academic[data-ready="false"] { pointer-events: auto; touch-action: none; background: #182824; }
-.studio[data-room-ready="true"] .office-poster-academic { pointer-events: none; }
+:is(html[data-tier="low"] .studio, .studio[data-room-ready="false"]) :is(.studio-header nav, .studio-tools button, .office-local-time, .office-help-toggle, .office-gesture-hint, .studio-exhibits, .office-room-panel, .office-device-header) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
 .office-poster-academic .office-poster-retry { color: inherit; }
 .office-poster-academic .office-poster-retry:focus-visible { outline-color: currentColor; }
 html:not([data-office-loading]) .office-loading-hint { display: none; }

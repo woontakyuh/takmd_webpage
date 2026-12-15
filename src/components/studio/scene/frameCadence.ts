@@ -1,5 +1,5 @@
 // A wake may arrive during advance() itself, for example from a turning page.
-export function demandFrames(draw: (delta: number) => void, clock: Pick<Window, 'requestAnimationFrame' | 'cancelAnimationFrame'>) {
+export function demandFrames(draw: (delta: number, intervalMs: number) => void, clock: Pick<Window, 'requestAnimationFrame' | 'cancelAnimationFrame'>) {
   let request: number | null = null;
   let previous: number | null = null;
   let remaining = 0;
@@ -9,10 +9,11 @@ export function demandFrames(draw: (delta: number) => void, clock: Pick<Window, 
   }
   function tick(now: number) {
     request = null;
-    const delta = previous === null ? 1 / 60 : Math.min((now - previous) / 1000, 0.05);
+    const intervalMs = previous === null ? 0 : now - previous;
+    const delta = previous === null ? 1 / 60 : Math.min(intervalMs / 1000, 0.05);
     previous = now;
     remaining -= delta;
-    draw(delta);
+    draw(delta, intervalMs);
     if (remaining > 0) wake();
     if (request === null) previous = null;
   }

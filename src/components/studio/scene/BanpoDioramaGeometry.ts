@@ -70,11 +70,12 @@ class Batch {
   }
 }
 
-function skyline(phone: boolean) {
+function skyline(phone: boolean, low: boolean) {
   const city = new Batch();
   const colors = [0xe1d8c8, 0xb4c6d3, 0xf3ebe2, 0xc3c8cc, 0xd8d9d3];
   for (const [i, building] of data.buildings.entries()) {
     const [base, height, x, y] = building;
+    if (low && height < 30 && i % 3) continue;
     if (phone && height < 16 && (y > 1700 || i % 2)) continue;
     const ring = [];
     for (let j = 2; j < building.length; j += 2) ring.push([building[j], building[j + 1]]);
@@ -113,10 +114,10 @@ function crown(batch: Batch, x: number, y: number, base: number, r: number, phon
   if (!phone && y < 350) batch.face(edge.map(([e, n]) => [e - r * .56, n, base + .3]), 0x597551);
 }
 
-function banks(phone: boolean) {
+function banks(phone: boolean, low: boolean) {
   const land = new Batch();
   const grid = data.terrain;
-  const step = phone ? 2 : 1;
+  const step = low ? 3 : phone ? 2 : 1;
   const vertex = (i: number, j: number) => {
     const x = i * 100 - 3500, n = j * 100 - 200;
     const approach = n >= 1100 && n <= 1900 && x >= -200 && x <= 500;
@@ -136,7 +137,7 @@ function banks(phone: boolean) {
       const a = bank[i - 1], b = bank[i];
       land.strip(a, b, 12, 8, 0xe5d4b2, 9);
       if (a[0] < -2700 || a[0] > 1450) continue;
-      const count = Math.floor(Math.hypot(a[0] - b[0], a[1] - b[1]) / (phone ? 17 : 10));
+      const count = Math.floor(Math.hypot(a[0] - b[0], a[1] - b[1]) / (low ? 29 : phone ? 17 : 10));
       for (let n = 0; n < count; n++) {
         const seed = i * 181 + n;
         const t = (n + scatter(seed)) / count;
@@ -257,13 +258,13 @@ function islands() {
   return batch.geometry();
 }
 
-export function createDiorama(phone: boolean) {
+export function createDiorama(phone: boolean, low = false) {
   const river = new Batch();
   river.face(data.banks.flat().map(p => [...p, 0]), 0x4d93aa, water);
   return {
     'Han water': river.geometry(),
-    'Riverbanks': banks(phone),
-    'Seoul skyline': skyline(phone),
+    'Riverbanks': banks(phone, low),
+    'Seoul skyline': skyline(phone, low),
     'Banpo and Jamsu': bridge(),
     'Sebitseom': islands(),
   };

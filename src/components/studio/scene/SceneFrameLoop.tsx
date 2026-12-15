@@ -1,9 +1,16 @@
 import { useThree } from '@react-three/fiber';
 import { useLayoutEffect, useRef } from 'react';
-import { usePhone } from './Device';
+import { usePhone, useRenderTier } from './Device';
+import { tierDensity, trackTier } from './renderTier';
+import type { RenderTier } from './renderTier';
 import { demandFrames, motionBudget } from './frameCadence';
 
-export function SceneFrameLoop({ active, settled }: { readonly active: boolean; readonly settled: boolean }) {
+export function SceneFrameLoop({ active, settled, onTierChange }: {
+  readonly active: boolean;
+  readonly settled: boolean;
+  readonly onTierChange?: (tier: RenderTier) => void;
+}) {
+  const tier = useRenderTier();
   const get = useThree(state => state.get);
   const phone = usePhone();
   const wake = useRef<((seconds?: number) => void) | null>(null);
@@ -22,12 +29,15 @@ export function SceneFrameLoop({ active, settled }: { readonly active: boolean; 
     const projection = camera.projectionMatrix.clone();
     const budget = motionBudget(phone);
     let motionTail = 0;
-    const loop = demandFrames(delta => {
+    const sample = trackTier(tier);
+    const loop = demandFrames((delta, intervalMs) => {
       const state = get();
       const { width, height } = state.size;
       const dpr = state.viewport.dpr;
       const preserve = dpr > 1.25 || studio?.hasAttribute('data-reading') || studio?.getAttribute('data-entry') === 'capture';
-      const density = motionTail > 0 && !preserve ? budget(delta, width * height, dpr) : dpr;
+      const moving = settled && motionTail > 0 && !preserve;
+      const resting = tierDensity(tier, width * height, dpr, false);
+      const density = moving ? Math.min(budget(delta, width * height, dpr), tierDensity(tier, width * height, dpr, true)) : resting;
       if (density !== gl.getPixelRatio()) gl.setPixelRatio(density);
       state.advance(state.clock.elapsedTime + delta);
       const changed = pose.elements.some((value, i) => Math.abs(value - camera.matrixWorld.elements[i]) > .00001)
@@ -35,14 +45,20 @@ export function SceneFrameLoop({ active, settled }: { readonly active: boolean; 
       pose.copy(camera.matrixWorld);
       projection.copy(camera.projectionMatrix);
       // Avoid reallocating the drawing buffer on a single quiet frame mid-drag.
-      motionTail = changed ? .1 : Math.max(0, motionTail - delta);
-      if (motionTail > 0 || density !== dpr) loop.wake();
+      motionTail = changed && settled ? .1 : Math.max(0, motionTail - delta);
+      if (motionTail > 0 || density !== resting) loop.wake();
+      if (onTierChange && settled) {
+        const next = sample(intervalMs, changed);
+        if (next !== tier) onTierChange(next);
+      }
     }, window);
 
     const refresh = () => loop.wake(settled ? .8 : .1);
     wake.current = loop.wake;
+    if (settled && onTierChange) loop.wake(2.6);
     const input = (event: Event) => {
       if (event.target instanceof Element && event.target.closest('.studio-dialog')) return;
+      if (tier !== 'high' && (event.type === 'wheel' || (event instanceof PointerEvent && event.buttons))) motionTail = .14;
       loop.wake(event.type === 'pointermove' ? .15 : .8);
     };
     const events = ['pointerdown', 'pointerup', 'pointermove', 'pointercancel', 'keydown', 'wheel'] as const;
@@ -55,7 +71,7 @@ export function SceneFrameLoop({ active, settled }: { readonly active: boolean; 
       for (const event of events) window.removeEventListener(event, input, true);
       for (const event of updates) window.removeEventListener(event, refresh, true);
     };
-  }, [active, get, phone, settled]);
+  }, [active, get, phone, settled, tier, onTierChange]);
   // Imperative prop effects (lighting, camera commands, reader state) may
   // change no JSX attributes, so wake on their parent commit as well.
   useLayoutEffect(() => { wake.current?.(settled ? .8 : .1); });

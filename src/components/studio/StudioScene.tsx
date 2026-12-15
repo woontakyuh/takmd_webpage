@@ -1,12 +1,14 @@
 import { useTexture } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { MathUtils, PCFShadowMap } from 'three';
+import { BasicShadowMap, MathUtils, PCFShadowMap } from 'three';
 import { OfficeRenderer } from './scene/OfficeRenderer';
 import { SceneFrameLoop } from './scene/SceneFrameLoop';
 import { GuidedViewProvider } from './scene/GuidedView';
 import { RoomReadyProvider } from './scene/DeferredAssets';
-import { DeviceProvider } from './scene/Device';
+import { DeviceProvider, RenderTierContext } from './scene/Device';
+import { detectTier } from './scene/renderTier';
+import type { RenderTier } from './scene/renderTier';
 import { servePhoneImages } from './scene/phoneImages';
 import type { StudioSceneProps } from './types';
 import { CameraRig } from './scene/CameraRig';
@@ -24,6 +26,13 @@ export function prepareOffice(mobile: boolean, night: boolean) {
 }
 
 export function StudioScene(props: StudioSceneProps & { readonly onContextLost: () => void }) {
+  const [hardware] = useState(detectTier);
+  const [tier, setTier] = useState<RenderTier>(hardware.tier);
+  useEffect(() => {
+    document.documentElement.dataset.tier = tier;
+    console.info('[office] render tier', tier, hardware.forced ? 'forced' : 'automatic');
+    return () => { delete document.documentElement.dataset.tier; };
+  }, [hardware, tier]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [visible, setVisible] = useState(true);
   const [coarsePointer, setCoarsePointer] = useState(() => window.matchMedia('(pointer: coarse)').matches);
@@ -57,11 +66,13 @@ export function StudioScene(props: StudioSceneProps & { readonly onContextLost: 
   const windowOpen = (props.blindLift[0] + props.blindLift[1]) / 2;
   return (
     <Canvas ref={canvas} frameloop="never" camera={{ position: [...TOUR[props.viewCommand.view].position], fov: 42, near: 0.015, far: 60 }}
-      dpr={props.entry === 'capture' ? 2 : [1, mobile ? 1 : props.selected === 'books' ? 2 : 1.25]} shadows={{ type: PCFShadowMap }}
-      gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
+      dpr={tier === 'low' ? 1 : tier === 'mid' ? [1, mobile ? 1 : 1.15] : props.entry === 'capture' ? 2 : [1, mobile ? 1 : props.selected === 'books' ? 2 : 1.25]}
+      shadows={{ type: tier === 'low' ? BasicShadowMap : PCFShadowMap }}
+      gl={{ alpha: true, antialias: hardware.tier !== 'low', powerPreference: 'high-performance' }}
       // A phone's web process is killed near 1.5 GB and the room held 858 MB of textures alone, fifteen of them 2048².
       // Three resizes any image above this limit on a canvas before upload, so capping it here caps every loader at once.
       onCreated={({ gl }) => {
+        if (hardware.software) gl.capabilities.getMaxAnisotropy = () => 1;
         gl.capabilities.maxTextureSize = Math.min(gl.capabilities.maxTextureSize, mobile ? 1024 : 2048);
         if (ACADEMIC_OFFICE || mobile) servePhoneImages(mobile);
         useTexture.preload(props.familyPhotoSrc);
@@ -69,9 +80,11 @@ export function StudioScene(props: StudioSceneProps & { readonly onContextLost: 
       }}
       style={{ touchAction: props.selected === 'ai' ? 'pan-y pinch-zoom' : 'none' }}>
       <DeviceProvider phone={mobile}>
+      <RenderTierContext.Provider value={tier}>
       <RoomReadyProvider ready={props.roomReady}>
       <GuidedViewProvider section={props.guidedSection ?? null}>
-      <SceneFrameLoop active={visible && (!props.paused || !props.roomReady)} settled={props.roomReady && (props.entry === 'complete' || props.entry === 'reading')} />
+      <SceneFrameLoop active={visible && (!props.paused || !props.roomReady)} settled={props.roomReady && (props.entry === 'complete' || props.entry === 'reading')}
+        onTierChange={hardware.forced || hardware.software ? undefined : setTier} />
       <Suspense fallback={null}>
         {RIVER_SHELL && <RiverView night={props.night} sky={sun.windowSky} overview={props.viewCommand.view === 0 && !props.selected} reducedMotion={props.reducedMotion} />}
         <OfficeDetails {...props} phone={mobile} daylight={skyFill} />
@@ -80,6 +93,7 @@ export function StudioScene(props: StudioSceneProps & { readonly onContextLost: 
       </Suspense>
       </GuidedViewProvider>
       </RoomReadyProvider>
+      </RenderTierContext.Provider>
       </DeviceProvider>
     </Canvas>
   );

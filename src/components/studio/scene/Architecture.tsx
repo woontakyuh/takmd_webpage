@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import type { BlindLift } from '../types';
 import type { Group } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { cornerSegments, usePhone } from './Device';
+import { cornerSegments, usePhone, useRenderTier } from './Device';
 import { INTERIOR, ROOM } from './config';
 import { RIVER_SHELL } from './roomEdition';
 import type { Point } from './config';
@@ -75,7 +75,8 @@ function PlasterWall({ size, position, axis, surface }: {
   readonly axis: 'x' | 'z';
   readonly surface: ReturnType<typeof createMineralSurface>;
 }) {
-  const segments = cornerSegments(usePhone());
+  const low = useRenderTier() === 'low';
+  const segments = cornerSegments(usePhone() || low);
   const geometry = useMemo(() => {
     const wall = new RoundedBoxGeometry(...size, segments, 0.012);
     const vertices = wall.getAttribute('position');

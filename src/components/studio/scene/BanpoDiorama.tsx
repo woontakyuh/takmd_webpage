@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { DoubleSide, ShaderMaterial, Vector4 } from 'three';
 import { createBridgeLights, createDiorama } from './BanpoDioramaGeometry';
 import { ROOM } from './config';
+import { useRenderTier } from './Device';
 
 const { leftX, window: opening } = ROOM.architecture;
 const vertexShader = `
@@ -84,7 +85,14 @@ const fragmentShader = `
 type Props = { readonly night: boolean; readonly reducedMotion: boolean; readonly phone: boolean };
 
 export function BanpoDiorama({ night, reducedMotion, phone }: Props) {
-  const geometry = useMemo(() => createDiorama(phone), [phone]);
+  const low = useRenderTier() === 'low';
+  const reduced = low || phone;
+  const geometry = useMemo(() => {
+    const start = performance.now();
+    const batches = createDiorama(reduced, low);
+    performance.measure('banpo-geometry', { start, detail: { reduced } });
+    return batches;
+  }, [reduced, low]);
   const invalidate = useThree(state => state.invalidate);
   const uniforms = useMemo(() => ({
     time: { value: 0 },

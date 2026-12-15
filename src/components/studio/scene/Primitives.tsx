@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
-import { Quaternion, Vector3 } from 'three';
+import { BoxGeometry, Quaternion, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { cornerSegments, usePhone } from './Device';
+import { cornerSegments, usePhone, useRenderTier } from './Device';
 import type { MeshStandardMaterialParameters, Texture } from 'three';
 import type { Point } from './config';
 
@@ -20,8 +20,11 @@ type BlockProps = {
 export function Block({ size, position = [0, 0, 0], rotation = [0, 0, 0], color,
   radius = 0.035, roughness = 0.65, metalness = 0, texture, material }: BlockProps) {
   const [width, height, depth] = size;
-  const segments = cornerSegments(usePhone());
-  const geometry = useMemo(() => new RoundedBoxGeometry(width, height, depth, segments, radius), [width, height, depth, radius, segments]);
+  const low = useRenderTier() === 'low';
+  const segments = cornerSegments(usePhone() || low);
+  const geometry = useMemo(() => low && radius < .006
+    ? new BoxGeometry(width, height, depth)
+    : new RoundedBoxGeometry(width, height, depth, segments, radius), [width, height, depth, radius, segments, low]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <mesh geometry={geometry} position={[...position]} rotation={[...rotation]} castShadow receiveShadow>
@@ -40,6 +43,7 @@ type RodProps = {
 };
 
 export function Rod({ from, to, radius, endRadius = radius, color, metalness = 0 }: RodProps) {
+  const low = useRenderTier() === 'low';
   const { midpoint, quaternion, length } = useMemo(() => {
     const start = new Vector3(...from);
     const end = new Vector3(...to);
@@ -52,7 +56,7 @@ export function Rod({ from, to, radius, endRadius = radius, color, metalness = 0
   }, [from, to]);
   return (
     <mesh position={midpoint} quaternion={quaternion} castShadow receiveShadow>
-      <cylinderGeometry args={[endRadius, radius, length, 16]} />
+      <cylinderGeometry args={[endRadius, radius, length, low ? 8 : 16]} />
       <meshStandardMaterial color={color} metalness={metalness} roughness={0.48} />
     </mesh>
   );

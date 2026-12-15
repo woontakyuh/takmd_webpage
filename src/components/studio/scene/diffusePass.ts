@@ -1,0 +1,51 @@
+import { MeshLambertMaterial, MeshStandardMaterial } from 'three';
+import type { Material, Mesh } from 'three';
+
+export function diffusePass() {
+  const cache = new Map<MeshStandardMaterial, MeshLambertMaterial>();
+  const originals = new Map<Mesh, Material | Material[]>();
+  function convert(source: Material) {
+    if (!(source instanceof MeshStandardMaterial)) return source;
+    let target = cache.get(source);
+    if (!target) {
+      target = new MeshLambertMaterial({
+        color: source.color, emissive: source.emissive, map: source.map,
+        alphaMap: source.alphaMap, emissiveMap: source.emissiveMap, vertexColors: source.vertexColors,
+        side: source.side, transparent: source.transparent, depthWrite: source.depthWrite,
+        depthTest: source.depthTest, alphaTest: source.alphaTest, toneMapped: source.toneMapped,
+        polygonOffset: source.polygonOffset, polygonOffsetFactor: source.polygonOffsetFactor,
+        polygonOffsetUnits: source.polygonOffsetUnits,
+      });
+      cache.set(source, target);
+      source.addEventListener('dispose', function release() {
+        source.removeEventListener('dispose', release);
+        cache.get(source)?.dispose();
+        cache.delete(source);
+      });
+    }
+    target.color.copy(source.color).multiplyScalar(1 - .44 * source.metalness);
+    target.emissive.copy(source.emissive);
+    target.emissiveIntensity = source.emissiveIntensity;
+    target.visible = source.visible;
+    target.opacity = source.opacity;
+    if (source.map !== target.map) {
+      target.map = source.map;
+      target.needsUpdate = true;
+    }
+    return target;
+  }
+  return {
+    apply(mesh: Mesh) {
+      originals.set(mesh, mesh.material);
+      mesh.material = Array.isArray(mesh.material) ? mesh.material.map(convert) : convert(mesh.material);
+    },
+    restore() {
+      for (const [mesh, original] of originals) mesh.material = original;
+      originals.clear();
+    },
+    dispose() {
+      for (const material of cache.values()) material.dispose();
+      cache.clear();
+    },
+  };
+}
