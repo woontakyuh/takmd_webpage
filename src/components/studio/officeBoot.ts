@@ -55,13 +55,22 @@ function localNight() {
 function posterPaint() {
   const image = document.querySelector<HTMLImageElement>('.office-poster-academic img');
   if (!image?.src || document.hidden) return;
+  const root = document.documentElement;
   return new Promise<void>(resolve => {
-    const deadline = window.setTimeout(resolve, 450);
+    let observer: PerformanceObserver | undefined;
     const finish = () => {
       window.clearTimeout(deadline);
+      observer?.disconnect();
+      root.dataset.officePainted = 'true';
       resolve();
     };
-    image.decode().then(() => requestAnimationFrame(() => requestAnimationFrame(finish)), finish);
+    const deadline = window.setTimeout(finish, 450);
+    if (window.PerformanceObserver?.supportedEntryTypes.includes('element')) {
+      observer = new PerformanceObserver(list => {
+        if (list.getEntries().some(entry => 'element' in entry && entry.element === image)) finish();
+      });
+      observer.observe({ type: 'element', buffered: true });
+    } else image.decode().then(() => requestAnimationFrame(() => requestAnimationFrame(finish)), finish);
   });
 }
 

@@ -4,6 +4,9 @@
 .office-poster[data-ready="true"] { opacity: 0; visibility: hidden; }
 .office-poster-academic { --studio-micro: 90ms; display: grid; place-items: center; color: var(--studio-ink); font: italic 24px/1.4 Georgia, serif; }
 .office-poster-academic picture { position: absolute; inset: 0; }
+@media (scripting: enabled) {
+  html:not([data-office-painted]) .studio[data-room-ready="false"]:has(.office-poster-academic:not([data-failed="true"])) .studio-stage > :not(.studio-scene) { visibility: hidden; }
+}
 .office-poster-academic > span { position: relative; text-align: center; padding: 8px 14px; border-radius: 20px; background: rgb(24 40 36 / 84%); color: #f8f6f0; font: 500 13px/1.4 var(--studio-sans); }
 .office-poster-academic[data-ready="false"] { pointer-events: auto; touch-action: none; background: #182824; }
 :is(html[data-tier="low"] .studio, .studio[data-room-ready="false"]) :is(.studio-header nav, .studio-tools button, .office-local-time, .office-help-toggle, .office-gesture-hint, .studio-exhibits, .office-room-panel, .office-device-header) {
