@@ -25,25 +25,28 @@ function finish(kind: 'walnut' | 'linen' | 'badge') {
     ctx.fillText('3a', 82, 48);
   } else if (kind === 'linen') {
     texture.wrapS = texture.wrapT = RepeatWrapping;
-    texture.repeat.set(5, 10);
+    texture.repeat.set(4, 8);
     const cloth = ctx.createImageData(128, 128);
     for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
-      const warp = ((x >> 2) + (y >> 2)) % 2 === 0;
-      const thread = Math.sin((warp ? x : y) * Math.PI / 4) ** 2;
-      const value = Math.round(164 + 62 * thread + 13 * Math.sin((warp ? x : y) * 1.7));
+      const warp = ((x >> 4) + (y >> 4)) % 2 === 0;
+      const across = warp ? x : y, along = warp ? y : x;
+      const yarn = Math.sin(((across % 8) + .5) * Math.PI / 8);
+      const arch = Math.sin(((along % 16) + .5) * Math.PI / 16);
+      const fleck = Math.sin(x * 73 + y * 149) * 9;
+      const value = Math.round(78 + 97 * yarn + 32 * arch + fleck + (warp ? -9 : 9));
       const offset = 4 * (128 * y + x);
-      cloth.data[offset] = value + 12;
+      cloth.data[offset] = value + 17;
       cloth.data[offset + 1] = value;
-      cloth.data[offset + 2] = value - 25;
+      cloth.data[offset + 2] = value - 31;
       cloth.data[offset + 3] = 255;
     }
     ctx.putImageData(cloth, 0, 0);
   } else {
-    ctx.fillStyle = '#8a5636';
+    ctx.fillStyle = '#694a31';
     ctx.fillRect(0, 0, 128, 128);
     for (let i = -8; i < 136; i++) {
       const wave = Math.sin(i * .11) * 8;
-      ctx.strokeStyle = i % 3 ? '#482617' : '#e7b47f';
+      ctx.strokeStyle = i % 3 ? '#38291c' : '#c69e70';
       ctx.globalAlpha = .07 + .16 * Math.cos(i * 4.7) ** 2;
       ctx.lineWidth = .5 + Math.cos(i * .23) ** 4;
       ctx.beginPath();
@@ -107,7 +110,7 @@ export function AR3aPair() {
         <Block size={[B.width - .063, B.height - .063, .004]} position={[0, 0, front + .002]}
           color="#ffffff" texture={surfaces.cloth} radius={.0015} roughness={.96}
           material={{ bumpMap: surfaces.cloth, bumpScale: .00025 }} />
-        <mesh name="AR 3a brass badge" position={[speaker.channel === 'left' ? .114 : -.114, -.261, front + .0046]}>
+        <mesh name="AR 3a brass badge" position={[-.121, .267, front + .0046]}>
           <planeGeometry args={[.042, .021]} />
           <meshStandardMaterial map={surfaces.badge} metalness={.42} roughness={.38} />
         </mesh>
