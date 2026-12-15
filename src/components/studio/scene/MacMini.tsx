@@ -33,6 +33,15 @@ export function MacMini({ position, onClaudeSticker }: MacMiniProps) {
   );
 }
 
+const enclosureOptions = {
+  depth: ENCLOSURE_BODY_HEIGHT - ENCLOSURE_BEVEL * 2,
+  bevelEnabled: true,
+  bevelSegments: 2,
+  bevelSize: ENCLOSURE_BEVEL,
+  bevelThickness: ENCLOSURE_BEVEL,
+  curveSegments: 16,
+};
+
 function MacMiniEnclosure() {
   const enclosureShape = useMemo(() => roundedRectangle(
     M4_MAC_MINI.size[0] - ENCLOSURE_BEVEL * 2,
@@ -41,14 +50,7 @@ function MacMiniEnclosure() {
   ), []);
   return <group>
     <mesh position={[0, ENCLOSURE_BASE + ENCLOSURE_BEVEL, 0]} rotation={[-Math.PI / 2, 0, 0]} castShadow receiveShadow>
-      <extrudeGeometry args={[enclosureShape, {
-        depth: ENCLOSURE_BODY_HEIGHT - ENCLOSURE_BEVEL * 2,
-        bevelEnabled: true,
-        bevelSegments: 2,
-        bevelSize: ENCLOSURE_BEVEL,
-        bevelThickness: ENCLOSURE_BEVEL,
-        curveSegments: 16,
-      }]} />
+      <extrudeGeometry args={[enclosureShape, enclosureOptions]} />
       <meshPhysicalMaterial color={PALETTE.aluminiumEdge} roughness={0.3} metalness={0.58}
         clearcoat={0.08} clearcoatRoughness={0.52} envMapIntensity={1.35} />
     </mesh>
@@ -163,14 +165,12 @@ type FacePlateProps = PlateProps & { readonly facing?: 'front' | 'rear' };
 function FacePlate({ size, position, color, radius, roughness, metalness, facing = 'front' }: FacePlateProps) {
   const [width, height] = size;
   const shape = useMemo(() => roundedRectangle(width, height, radius), [width, height, radius]);
+  const depth = size[2];
+  const options = useMemo(() => ({ depth, bevelEnabled: false, curveSegments: 12 }), [depth]);
   const depthDirection = facing === 'front' ? -1 : 1;
   return <mesh position={[position[0], position[1], position[2] + depthDirection * size[2] / 2]}
     rotation={facing === 'front' ? [0, 0, 0] : [0, Math.PI, 0]} castShadow receiveShadow>
-    <extrudeGeometry args={[shape, {
-      depth: size[2],
-      bevelEnabled: false,
-      curveSegments: 12,
-    }]} />
+    <extrudeGeometry args={[shape, options]} />
     <meshStandardMaterial color={color} roughness={roughness} metalness={metalness} side={DoubleSide} />
   </mesh>;
 }

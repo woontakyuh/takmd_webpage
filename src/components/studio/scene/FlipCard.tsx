@@ -1,6 +1,7 @@
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CanvasTexture, PlaneGeometry, SRGBColorSpace, type Group } from 'three';
+import { whenMotionIdle } from './motionIdle';
 import { Block } from './Primitives';
 import { CLOCK, type Point } from './config';
 
@@ -54,12 +55,14 @@ export function FlipCard({ value, size, position, reducedMotion }: Props) {
   }), [width, height]);
   useEffect(() => () => halves.forEach(geometry => geometry.dispose()), [halves]);
 
+  const invalidate = useThree(state => state.invalidate);
   useLayoutEffect(() => {
-    setFace(state => {
-      if (state.value === value && (!reducedMotion || !state.flipping)) return state;
-      return { value, previous: state.value, flipping: !reducedMotion && value !== state.value && !state.flipping };
+    if (value === face.value && (!reducedMotion || !face.flipping)) return;
+    return whenMotionIdle(() => {
+      setFace(state => ({ value, previous: state.value, flipping: !reducedMotion && value !== state.value && !state.flipping }));
+      invalidate();
     });
-  }, [value, reducedMotion]);
+  }, [value, reducedMotion, face.value, face.flipping, invalidate]);
   useLayoutEffect(() => { elapsed.current = 0; if (leaf.current) leaf.current.rotation.x = 0; }, [face.value]);
   useFrame(({ invalidate }, delta) => {
     if (!face.flipping || !leaf.current) return;

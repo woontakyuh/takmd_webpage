@@ -24,13 +24,15 @@ const STITCHES: readonly BlockPart[] = [
   }))),
 ];
 
+const matOptions = { depth: DESK_MAT.size[1] - 0.0006, bevelEnabled: true, bevelSize: 0.0003, bevelThickness: 0.0003, bevelSegments: 2, curveSegments: 12 };
+
 export function DeskMat() {
   const leather = useLeatherTexture();
   const outline = useMemo(() => roundedRectangle(DESK_MAT.size[0] - 0.0006, DESK_MAT.size[2] - 0.0006, 0.018), []);
   return (
     <group position={[...DESK_MAT.position]}>
       <mesh name="Leather desk mat" position={[0, -DESK_MAT.size[1] / 2 + 0.0003, 0]} rotation={[-Math.PI / 2, 0, 0]} castShadow receiveShadow>
-        <extrudeGeometry args={[outline, { depth: DESK_MAT.size[1] - 0.0006, bevelEnabled: true, bevelSize: 0.0003, bevelThickness: 0.0003, bevelSegments: 2, curveSegments: 12 }]} />
+        <extrudeGeometry args={[outline, matOptions]} />
         <meshPhysicalMaterial color={PALETTE.white} map={leather} roughness={0.68} metalness={0.02}
           clearcoat={0.05} clearcoatRoughness={0.78} />
       </mesh>

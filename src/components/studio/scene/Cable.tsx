@@ -10,7 +10,8 @@ type CableProps = {
 };
 
 export function Cable({ points, radius = 0.0032, segments = 36 }: CableProps) {
-  const curve = useMemo(() => new CatmullRomCurve3(points.map(point => new Vector3(...point))), [points]);
+  const path = points.join('|');
+  const curve = useMemo(() => new CatmullRomCurve3(points.map(point => new Vector3(...point))), [path]);
   return (
     <mesh castShadow receiveShadow>
       <tubeGeometry args={[curve, segments, radius, 8, false]} />

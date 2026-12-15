@@ -117,7 +117,7 @@ function createSlopedDialShell() {
   return geometry;
 }
 
-function useHaloDialDisplay(halo: StudioSceneProps['halo']) {
+function useHaloDialDisplay({ power, brightness, temperature }: StudioSceneProps['halo']) {
   const { canvas, texture } = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 768;
@@ -130,9 +130,9 @@ function useHaloDialDisplay(halo: StudioSceneProps['halo']) {
   useEffect(() => {
     const context = canvas.getContext('2d');
     if (!context) return;
-    drawDialDisplay(context, canvas.width, canvas.height, halo);
+    drawDialDisplay(context, canvas.width, canvas.height, { power, brightness, temperature });
     texture.needsUpdate = true;
-  }, [canvas, halo, texture]);
+  }, [canvas, power, brightness, temperature, texture]);
   useEffect(() => () => texture.dispose(), [texture]);
   return texture;
 }
