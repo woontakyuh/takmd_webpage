@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ALBUM_IDS, MUSIC_ALBUMS } from './MusicAlbums';
+import { clampDial, readSettings, receiverGraph, storageKey, type Dial, type Settings } from './receiver';
 import { trackAudio } from './MusicTracks';
 
 export const stereoTracks = ALBUM_IDS.flatMap(id => {
@@ -21,10 +22,8 @@ function createPlayer() {
   const context = typeof AudioContext === 'undefined' ? null : new AudioContext();
   const envelope = context?.createGain();
   const gain = context?.createGain();
-  if (context && envelope && gain) {
-    envelope.gain.value = 0;
-    context.createMediaElementSource(audio).connect(envelope).connect(gain).connect(context.destination);
-  }
+  if (envelope) envelope.gain.value = 0;
+  const tune = context && envelope && gain ? receiverGraph(context, audio, envelope, gain) : null;
   return {
     audio, context,
     output(open: boolean) {
@@ -38,9 +37,9 @@ function createPlayer() {
       envelope.gain.setValueAtTime(0, now);
       if (open) envelope.gain.linearRampToValueAtTime(1, now + .2);
     },
-    volume(level: number) {
-      if (gain) gain.gain.value = level / 90;
-      else audio.volume = level / 90;
+    apply(settings: Settings, initial = false) {
+      if (tune) tune(settings, initial);
+      else audio.volume = settings.volume / 90;
     },
     dispose() {
       audio.onpause = audio.onended = audio.onerror = null;
@@ -62,7 +61,8 @@ export function useStereo() {
   const landing = useRef<(() => void) | null>(null);
   const [cue, setCue] = useState<RecordCue>({ id: 0, transfer: false, resume: false });
   const [index, setIndex] = useState(0);
-  const [volume, setVolume] = useState(32);
+  const [settings, setSettings] = useState(readSettings);
+  const current = useRef(settings);
   const [status, setStatus] = useState<Playback>('paused');
   const active = status === 'cueing' || status === 'needle-down' || status === 'playing';
 
@@ -109,7 +109,7 @@ export function useStereo() {
     setStatus('cueing');
     if (!media.current) {
       media.current = createPlayer();
-      media.current.volume(volume);
+      media.current.apply(current.current, true);
     }
     const player = media.current;
     const { audio, context } = player;
@@ -155,11 +155,20 @@ export function useStereo() {
     play(index, false, status === 'paused' && (media.current?.audio.currentTime ?? 0) > 0);
   }
 
-  function changeVolume(value: number) {
-    const level = Math.max(0, Math.min(90, value));
-    setVolume(level);
-    media.current?.volume(level);
+  function update(patch: Partial<Settings>) {
+    const next = { ...current.current, ...patch };
+    current.current = next;
+    media.current?.apply(next);
+    setSettings(next);
+    try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { return; }
   }
 
-  return { status, active, cue, needleDown, volume, index, play, toggle, changeVolume };
+  function tune(name: Dial, value: number) {
+    const clamped = clampDial(name, value);
+    if (current.current[name] !== clamped) update({ [name]: clamped });
+  }
+
+  return { status, active, cue, needleDown, index, play, toggle, settings, tune,
+    toggleLoudness: () => update({ loudness: !current.current.loudness }),
+    volume: settings.volume, changeVolume: (value: number) => tune('volume', value) };
 }

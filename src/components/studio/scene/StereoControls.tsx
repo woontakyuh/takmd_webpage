@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react';
 import { OfficeIcon } from '../OfficeIcon';
 import { PlaybackGlyph } from './PlaybackGlyph';
 import { stereoTracks, type useStereo } from './useStereo';
+import { TonePanel } from './ReceiverControls';
 import './stereo.css';
 
 type Player = ReturnType<typeof useStereo>;
@@ -58,7 +59,8 @@ function Transport({ player }: { readonly player: Player }) {
   </>;
 }
 
-export function StereoControls({ player, focused, close, browse }: {
+export function StereoControls({ player, focused, close, browse, equalizing, toggleEQ }: {
+  readonly equalizing: boolean; readonly toggleEQ: () => void;
   readonly browse: () => void;
   readonly player: Player; readonly focused: boolean; readonly close: () => void;
 }) {
@@ -80,6 +82,7 @@ export function StereoControls({ player, focused, close, browse }: {
         <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" strokeWidth="1.6" aria-hidden="true"><path d="M6 5v14m12-14L8 12l10 7Z" /></svg>
       </button>
       <Transport player={player} />
+      <TonePanel player={player} open={equalizing} toggle={toggleEQ} />
       <button type="button" aria-label="Next track" onClick={() => player.play(player.index + 1)}>
         <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" strokeWidth="1.6" aria-hidden="true"><path d="M18 5v14M6 5l10 7-10 7Z" /></svg>
       </button>

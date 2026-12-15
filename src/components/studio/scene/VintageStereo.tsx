@@ -7,10 +7,13 @@ import { useRenderTier } from './Device';
 import { FLOATING_LP_CENTER } from './LpRack';
 import { MUSIC_ALBUMS } from './MusicAlbums';
 import type { AlbumId } from './MusicAlbums';
-import type { RecordCue } from './useStereo';
+import type { useStereo } from './useStereo';
+import { dialAngle, dialNames, dials } from './receiver';
+import { ReceiverTargets } from './ReceiverControls';
 
 const nickel = '#dbd6c9', steel = '#928d82', black = '#262422', trim = '#544e42';
-const controls = [-157, -121, -84, -46, -8, 30, 85];
+const movingControl = { staticMerge: 'receiver-control' };
+const controls = [-157, -121, -84, ...dialNames.map(name => dials[name].x)];
 const keys = ['LOUD', 'LOW', '◀', '▶', 'HIGH', 'MUTE'];
 
 function surface(width: number, height: number, paint: (ctx: CanvasRenderingContext2D) => void) {
@@ -153,6 +156,20 @@ function parts() {
   };
 }
 
+function knob() {
+  const p = parts();
+  p.round(0, 0, -7, 10, 13, steel, true);
+  p.round(0, 0, 0, 9.4, 1.8, nickel, true);
+  p.box(0, 6, 1, 1.6, 6, .6, black);
+  return p.finish();
+}
+
+function loudnessButton() {
+  const p = parts();
+  p.round(0, 0, 0, 4, 9, '#ffffff', true);
+  return p.finish();
+}
+
 function receiver() {
   const p = parts();
   for (const x of [-175, 175]) for (const z of [-135, 135]) p.round(x, 4, z, 16, 8, black);
@@ -162,13 +179,14 @@ function receiver() {
   controls.forEach((x, i) => {
     const r = i === 6 ? 13 : 10;
     p.round(x, 38, 187, r + 1, 3, black, true);
+    if (i >= 3) return;
     p.round(x, 38, 194, r, 13, steel, true);
     p.round(x, 38, 201, r - .6, 1.8, nickel, true);
     p.box(x, 38 + r - 3, 202, 1, 5, .6, trim);
   });
   keys.forEach((_, i) => {
     const x = 115 + i * 12;
-    p.round(x, 38, 189, 3.2, 8, i === 2 || i === 3 ? black : steel, true);
+    if (i) p.round(x, 38, 189, 3.2, 8, i === 2 || i === 3 ? black : steel, true);
     p.round(x, 71, 188, 5, 5, trim, true);
     p.round(x, 71, 193, 3.5, 9, i ? '#bfa46b' : steel, true);
   });
@@ -223,13 +241,13 @@ function tonearm() {
 }
 
 type StereoProps = {
-  readonly active: boolean;
-  readonly cue: RecordCue;
-  readonly needleDown: (id: number) => void;
+  readonly player: ReturnType<typeof useStereo>;
+  readonly focused: boolean;
   readonly album: AlbumId; readonly reducedMotion: boolean;
 };
 
-export function VintageStereo({ active, cue, needleDown, album, reducedMotion }: StereoProps) {
+export function VintageStereo({ player, focused, album, reducedMotion }: StereoProps) {
+  const { active, cue, needleDown } = player;
   const low = useRenderTier() === 'low';
   const invalidate = useThree(state => state.invalidate);
   const arm = useRef<Group>(null), record = useRef<Group>(null);
@@ -238,7 +256,7 @@ export function VintageStereo({ active, cue, needleDown, album, reducedMotion }:
   const label = useMemo(() => vinyl(album), [album]);
   useEffect(() => () => label.dispose(), [label]);
   const assets = useMemo(() => ({
-    wood: walnut(), panel: receiver(), deck: turntable(), platter: platter(), arm: tonearm(),
+    wood: walnut(), panel: receiver(), dial: knob(), button: loudnessButton(), deck: turntable(), platter: platter(), arm: tonearm(),
     unlit: receiverFace(false), lit: receiverFace(true),
     badge: surface(96, 72, c => {
       c.fillStyle = '#cfb279'; c.fillRect(0, 0, 96, 72);
@@ -306,6 +324,15 @@ export function VintageStereo({ active, cue, needleDown, album, reducedMotion }:
       <mesh name="Fisher knobs, pushbuttons and ventilation grille" geometry={assets.panel}>
         <meshStandardMaterial vertexColors roughness={.38} metalness={.43} />
       </mesh>
+      {dialNames.map(name => <mesh key={name} name={'Fisher ' + name} geometry={assets.dial} userData={movingControl}
+        position={[dials[name].x, 38, 201]} scale={name === 'volume' ? [1.3, 1.3, 1] : 1}
+        rotation={[0, 0, dialAngle(name, player.settings[name])]}>
+        <meshStandardMaterial vertexColors roughness={.38} metalness={.43} />
+      </mesh>)}
+      <mesh name="Fisher loudness" geometry={assets.button} userData={movingControl} position={[115, 38, player.settings.loudness ? 187 : 191]}>
+        <meshStandardMaterial vertexColors color={player.settings.loudness ? '#ffb450' : steel} roughness={.38} metalness={.43} />
+      </mesh>
+      {focused && <ReceiverTargets player={player} />}
       <mesh name="Fisher FM AM dial and signal meter" position={[0, 65, 185.2]}>
         <planeGeometry args={[400, 96]} />
         <meshBasicMaterial map={active ? assets.lit : assets.unlit} toneMapped={false} />
