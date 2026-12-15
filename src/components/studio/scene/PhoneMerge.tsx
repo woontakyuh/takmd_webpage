@@ -1,5 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
+import { useRenderTier } from './Device';
 import { Matrix4, Mesh, MeshStandardMaterial } from 'three';
 import type { BufferGeometry, Material, Object3D } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -59,6 +60,7 @@ function materialKey(mesh: Mesh, material: MeshStandardMaterial, anchor: Object3
 }
 
 export function PhoneMerge() {
+  const low = useRenderTier() === 'low';
   const scene = useThree(state => state.scene);
   const groups = useRef<MergedGroup[]>([]);
   const unstable = useRef(new WeakSet<Object3D>());
@@ -87,7 +89,7 @@ export function PhoneMerge() {
       release(group);
       return false;
     });
-    if (frames.current % SWEEP_FRAMES !== 0) return;
+    if (frames.current % SWEEP_FRAMES !== 0 && !(low && frames.current === 1)) return;
 
     groups.current = groups.current.filter(group => {
       if (group.merged.parent === group.anchor && group.anchor.parent === scene) return true;

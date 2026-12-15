@@ -1,4 +1,5 @@
 import { constrainOrbit, orbitLimits } from './orbitBounds';
+import { useRenderTier, usePhone } from './Device';
 import { ACADEMIC_OFFICE } from './roomEdition';
 import { useArrangement, moveFocus } from '../arrangement';
 import { OrbitControls } from '@react-three/drei';
@@ -89,6 +90,8 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   const screenFocused = selected === 'education' || selected === 'ai';
   const cameraLocked = !roomReady || editing || (reading && (selected === 'ai' || selected === 'research')) || Boolean(readingObject);
   const { camera, size, gl, raycaster, scene } = useThree();
+  const phone = usePhone();
+  const shortWindow = useRenderTier() === 'low' && !phone && size.height < 720;
   const controls = useRef<OrbitControlsImpl>(null);
   const transition = useRef<Transition | null>(null);
   const savedFreePose = useRef<SavedPose | null>(null);
@@ -537,7 +540,8 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
 
   return (
     <OrbitControls ref={controls} makeDefault enabled={!cameraLocked} {...orbitLimits}
-      enablePan enableRotate enableDamping={!reducedMotion} dampingFactor={0.12}
+      enablePan enableRotate rotateSpeed={shortWindow ? size.height / 720 : 1}
+      enableDamping={!reducedMotion} dampingFactor={0.12}
       onStart={interrupt} onChange={() => {
         if (controls.current) constrainOrbit(camera.position, controls.current.target);
       }} />
