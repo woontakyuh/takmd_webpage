@@ -52,6 +52,48 @@ function observe() {
   };
 }
 
+async function measureFrames(dial) {
+  const frames = [];
+  const tasks = [];
+  const observer = new PerformanceObserver(list => {
+    for (const entry of list.getEntries()) tasks.push(entry.duration);
+  });
+  observer.observe({ type: 'longtask' });
+  let request;
+  const record = time => {
+    frames.push(time);
+    request = requestAnimationFrame(record);
+  };
+  try {
+    await new Promise(resolve => requestAnimationFrame(time => { record(time); resolve(); }));
+    if (dial) {
+      const { x, y, pointerId } = dial;
+      const target = document.elementFromPoint(x, y);
+      if (!target?.hasPointerCapture(pointerId)) throw new Error('Bass dial did not capture the mouse');
+      await new Promise(resolve => {
+        let step = 0;
+        const timer = setInterval(() => {
+          target.dispatchEvent(new PointerEvent('pointermove', {
+            bubbles: true, pointerId, pointerType: 'mouse', buttons: 1, clientX: x, clientY: y - 1.6 * ++step,
+          }));
+          if (step === 50) {
+            clearInterval(timer);
+            resolve();
+          }
+        }, 34);
+      });
+    } else {
+      await new Promise(resolve => setTimeout(resolve, 2000));
+    }
+    await new Promise(resolve => requestAnimationFrame(resolve));
+  } finally {
+    cancelAnimationFrame(request);
+    observer.disconnect();
+  }
+  const gaps = frames.slice(1).map((time, i) => time - frames[i]).sort((a, b) => a - b);
+  return { samples: gaps.length, p90: gaps[Math.ceil(gaps.length * .9) - 1], max: gaps.at(-1), tasks };
+}
+
 async function check(mode, origin) {
   const phone = mode === 'phone', low = mode === 'low';
   const browser = phone ? await webkit.launch({ headless: true }) : await chromium.launch({
@@ -142,36 +184,25 @@ async function check(mode, origin) {
       for (const name of ['Bass', 'Treble']) await page.getByRole('slider', { name, exact: true }).press('End');
     } else {
       const { x, y, width, height } = await dial('bass').boundingBox();
-      await page.mouse.move(x + width / 2, y + height / 2);
+      const center = { x: x + width / 2, y: y + height / 2 };
+      await page.mouse.move(center.x, center.y);
+      await dial('bass').evaluate(el => {
+        el.addEventListener('pointerdown', event => { el.dataset.dragPointer = String(event.pointerId); }, { once: true });
+      });
       await page.mouse.down();
-      await page.evaluate(() => {
-        const record = time => {
-          framesForDial.push(time);
-          window.receiverRequestId = requestAnimationFrame(record);
-        };
-        window.receiverTasks = [];
-        window.dialTaskMonitor = new PerformanceObserver(list => {
-          for (const e of list.getEntries()) window.receiverTasks.push(e.duration);
-        });
-        window.dialTaskMonitor.observe({ type: 'longtask' });
-        window.framesForDial = [];
-        window.receiverRequestId = requestAnimationFrame(record);
-      });
-      for (let i = 1; i <= 50; i++) {
-        await page.mouse.move(x + width / 2, y + height / 2 - 1.6 * i);
-        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
-      }
+      const pointerId = Number(await dial('bass').getAttribute('data-drag-pointer'));
+      const { samples, p90, max, tasks } = await page.evaluate(measureFrames, { ...center, pointerId });
       await page.mouse.up();
-      const gaps = await page.evaluate(() => {
-        window.dialTaskMonitor.disconnect();
-        cancelAnimationFrame(window.receiverRequestId);
-        return framesForDial.slice(1).map((t, i) => t - framesForDial[i]).sort((a, b) => a - b);
-      });
-      console.log(mode, 'drag p90/max', gaps[Math.ceil(gaps.length * .9) - 1], gaps.at(-1), await page.evaluate(() => read()));
-      console.log('drag long tasks', await page.evaluate(() => window.receiverTasks));
-      assert(gaps.length >= 45);
-      assert(gaps[Math.ceil(gaps.length * .9) - 1] <= (low ? 33 : 20));
-      assert(gaps.at(-1) <= (low ? 100 : 50));
+      console.log(mode, 'drag p90/max', p90, max, await page.evaluate(() => read()));
+      console.log('drag long tasks', tasks);
+      if (samples < 45 || p90 > (low ? 33 : 20) || max > (low ? 100 : 50)) {
+        console.log(mode, 'no input, playing', await page.evaluate(measureFrames));
+        await page.goto('about:blank');
+        console.log(mode, 'no input, blank page', await page.evaluate(measureFrames));
+      }
+      assert(samples >= 45);
+      assert(p90 <= (low ? 33 : 20));
+      assert(max <= (low ? 100 : 50));
       await page.waitForFunction(() => read()[0] > 9.9);
       await capture('tip');
       await dial('balance').hover();
