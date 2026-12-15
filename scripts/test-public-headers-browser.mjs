@@ -79,12 +79,14 @@ try {
   const externalRequests = [];
   const decoderResponses = new Set();
   const modelRequests = [];
+  const modelResponses = new Map();
   page.on('request', request => {
     const { pathname } = new URL(request.url());
     if (/\.glb$/i.test(pathname) || pathname.startsWith('/vendor/draco/')) modelRequests.push(pathname);
   });
   page.on('response', response => {
     const url = new URL(response.url());
+    if (url.origin === productionPreview.origin && url.pathname.endsWith('.glb')) modelResponses.set(url.pathname, response);
     if (url.origin === productionPreview.origin && url.pathname.startsWith('/vendor/draco/') && response.ok()) decoderResponses.add(url.pathname);
   });
   await context.route('**/*', route => {
@@ -106,7 +108,13 @@ try {
     if (path === '/') {
       if (academic) {
         await page.locator('.office-poster').waitFor({ state: 'hidden', timeout: 120000 });
-        assert.deepEqual(modelRequests, [], 'The academic office must reveal without requesting GLBs or Draco');
+        assert.deepEqual(modelRequests.toSorted(), ['/studio/lounge/eames-lounge.glb', '/studio/lounge/eames-ottoman.glb'],
+          'Only the Eames chair and ottoman may load before reveal, with no Draco requests');
+        for (const pathname of modelRequests) {
+          const model = modelResponses.get(pathname);
+          assert.ok(model?.ok(), pathname + ' must load from the site before reveal');
+          assert.equal((await model.body()).toString('ascii', 0, 4), 'glTF');
+        }
         const [guitar, wrapper, wasm] = await Promise.all([
           page.waitForResponse(productionPreview.origin + '/studio/lounge/stratocaster.glb'),
           page.waitForResponse(productionPreview.origin + '/vendor/draco/draco_wasm_wrapper.js'),
@@ -117,7 +125,7 @@ try {
         assert.equal((await guitar.body()).toString('ascii', 0, 4), 'glTF');
         assert.equal(await wrapper.finished(), null);
         assert.equal(await wasm.finished(), null);
-        console.log('PASS: academic poster reveals without GLBs or Draco, then Fender inspection loads the local guitar and decoder');
+        console.log('PASS: academic office reveals with both Eames models, then Fender inspection loads the local guitar and decoder');
       }
       assert.ok(decoderResponses.has('/vendor/draco/draco_wasm_wrapper.js'), 'Draco wrapper must load from the site');
       assert.ok(decoderResponses.has('/vendor/draco/draco_decoder.wasm'), 'Draco WebAssembly must load from the site');

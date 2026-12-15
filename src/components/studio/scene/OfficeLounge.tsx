@@ -1,6 +1,5 @@
 import { useTexture } from '@react-three/drei';
-import { useFrame, useLoader, useThree } from '@react-three/fiber';
-import { useLayoutEffect, useRef } from 'react';
+import { useLoader } from '@react-three/fiber';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { FenderMusicCorner, FENDER_MUSIC_CORNER_BOUNDS } from './FenderMusicCorner';
 import { Movable } from './Movable';
@@ -10,28 +9,18 @@ import { NoguchiTable } from './NoguchiTable';
 import { Beosound9000 } from './Beosound9000';
 import { Beolab8000Pair } from './Beolab8000';
 import { UsmLowboard } from './UsmLowboard';
-import { RIVER_SHELL } from './roomEdition';
 import { ROOM } from './config';
 import { BEOSOUND_ALBUMS } from './BeosoundAlbums';
 import { sleeveTexture } from './loungeAssets';
 
 const TABLE_POSITION = [0.78, 0.0185, 1.08] as const;
 
-// This chunk is imported only after the indoor scene's first complete draw.
-useLoader.preload(SVGLoader, '/models/fender/fender-logo.svg');
-for (const album of Object.values(BEOSOUND_ALBUMS)) useTexture.preload(sleeveTexture(album.cover));
+export function preloadLounge() {
+  useLoader.preload(SVGLoader, '/models/fender/fender-logo.svg');
+  for (const album of Object.values(BEOSOUND_ALBUMS)) useTexture.preload(sleeveTexture(album.cover));
+}
 
 export function OfficeLounge({ reducedMotion }: { readonly reducedMotion: boolean }) {
-  const invalidate = useThree(state => state.invalidate);
-  useLayoutEffect(() => { invalidate(); }, [invalidate]);
-  const reported = useRef(false);
-  // OfficeRenderer draws at priority 1. This hook is mounted only with the complete lounge.
-  useFrame(({ scene, gl }) => {
-    if (reported.current || gl.getContext().isContextLost()) return;
-    if (RIVER_SHELL && !scene.getObjectByName('Banpo diorama') && !scene.getObjectByName('Banpo Han River outlook')) return;
-    reported.current = true;
-    window.dispatchEvent(new Event('office:surroundings'));
-  }, 2);
   return <group name="Office lounge">
     <Movable id="sofa"><LoungeSofa /></Movable>
     <Movable id="table"><NoguchiTable position={[...TABLE_POSITION]} rotation={[0, Math.PI / 2, 0]} /></Movable>

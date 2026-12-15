@@ -2,6 +2,8 @@ import { useGLTF, useTexture } from '@react-three/drei';
 import { useLoader } from '@react-three/fiber';
 import { ImageLoader } from 'three';
 import { profileImage } from '../../../data/cv';
+import { preloadLounge } from './OfficeLounge';
+import { preloadEames } from './EamesLounge';
 import { BEOSOUND_ALBUMS } from './BeosoundAlbums';
 import { STICKERS_TEXTURES } from './MacMiniStickers';
 import { HALLYM_PLAQUE_TEXTURES } from './HallymPlaque';
@@ -20,6 +22,9 @@ import { ACADEMIC_OFFICE } from './roomEdition';
 // These objects all appear before the room is ready. Start them together instead of waiting for each
 // suspended sibling to resolve; call after the phone texture URL modifier has been installed.
 export function preloadRoomAssets(phone: boolean, _night: boolean): void {
+  preloadEames();
+  preloadLounge();
+  useTexture.preload('/models/garments/chamjoeun-pocket-embroidery.webp');
   useLoader.preload(ImageLoader, profileImage);
   useTexture.preload('/models/personal-art/painting-2018.webp');
   useTexture.preload(TEXTURED_ARTWORK_TEXTURES);
