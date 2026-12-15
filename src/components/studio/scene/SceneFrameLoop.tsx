@@ -48,7 +48,7 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
     const budget = motionBudget(phone);
     const gesture = gestureWindow();
     const visible = riverVisibility(scene);
-    const river = settled && !new URLSearchParams(location.search).has('river3d');
+    const river = settled;
     const canAnimate = () => river && !!lift.current && !document.hidden && !gesture.busy && visible(camera, lift.current);
     let ambientPending = false;
     const ambient = riverCadence(windowView ? 'high' : tier, !windowView && phone, () => {
@@ -93,7 +93,7 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
       const ratio = bufferDensity(width, height, tierDensity(tier, width * height, dpr, false));
       if (ratio !== gl.getPixelRatio()) gl.setPixelRatio(ratio);
       const limit = software && ratio === 1
-        ? Math.min(1, Math.max(.5, Math.sqrt(280_000 / (width * height))))
+        ? Math.min(1, Math.max(.5, Math.sqrt(176_000 / (width * height))))
         : tierDensity(tier, width * height, dpr, true);
       if (surface && (surface.width !== width || surface.height !== height || surface.cap !== limit)) {
         surface.dispose();

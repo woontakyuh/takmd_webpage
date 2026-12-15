@@ -15,7 +15,7 @@ export function WindowBay({ rear = false, blindLift, night }: {
     disabled: !!inspection,
     onActivate: () => setInspection(rear
       ? { id: 'window', position: [-.69, 1.6185, -farZ + .54], target: [-.69, 1.59, -farZ + .08] }
-      : { id: 'window', position: [-leftX - .68, 1.6185, 0], target: [-leftX - .22, 1.59, 0] }),
+      : { id: 'window', position: [-leftX - .42, 1.6185, 0], target: [-leftX - .06, 1.5962, 0] }),
   });
   const frame = '#302c29';
   return <group position={rear ? [0, 0, -farZ] : [-leftX, 0, 0]} rotation={[0, rear ? 0 : -Math.PI / 2, 0]}>

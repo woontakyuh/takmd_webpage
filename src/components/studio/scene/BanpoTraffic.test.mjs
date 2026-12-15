@@ -8,13 +8,16 @@ function setup() {
   return { ...createBanpoTraffic(uniforms), uniforms };
 }
 
-test('all four roads use deterministic two-way lanes and one shared GPU clock', () => {
+test('both expressways and all road bridges use deterministic two-way lanes and one shared GPU clock', () => {
   const { mesh, dispose, uniforms } = setup();
   const copy = setup();
   const lane = mesh.geometry.getAttribute('lane');
   expect(mesh.isInstancedMesh).toBe(true);
   expect(mesh.count).toBeGreaterThan(300);
-  expect(mesh.userData.routes.map(r => r.name)).toEqual(['Banpo', 'Jamsu', 'Olympic-daero', 'Gangbyeonbuk-ro']);
+  expect(mesh.userData.routes.slice(0, 4).map(r => r.name)).toEqual(['Banpo', 'Jamsu', 'Olympic-daero', 'Gangbyeonbuk-ro']);
+  const names = mesh.userData.routes.map(r => r.name);
+  for (const name of ['Dongjak', 'Hannam', 'Dongho', 'Seongsu', 'Hangang North', 'Hangang South']) expect(names).toContain(name);
+  expect(names).not.toContain('Hangang Railway');
   expect(lane.array).toEqual(copy.mesh.geometry.getAttribute('lane').array);
   expect(mesh.instanceColor.array).toEqual(copy.mesh.instanceColor.array);
   for (const { first, count, length } of mesh.userData.routes) {
@@ -51,13 +54,14 @@ test('sampled vehicle paths follow actual bridge decks, Jamsu crest and both exp
   const material = new MeshBasicMaterial({ side: DoubleSide });
   const decks = new Mesh(geometry['Banpo and Jamsu'], material);
   const banks = new Mesh(geometry.Riverbanks, material);
-  for (let road = 0; road < 4; road++) {
+  for (let road = 0; road < data.height; road++) {
     const errors = [];
     for (let i = 8; i < data.width - 1; i += 13) {
       const start = 4 * (road * data.width + i);
       const [x, north, y] = data.data.slice(start, start + 3);
-      const hits = new Raycaster(new Vector3(x, 100, north), new Vector3(0, -1, 0))
-        .intersectObject(road < 2 ? decks : banks);
+      const twin = mesh.userData.routes[road].name === 'Hannam';
+      const hits = new Raycaster(new Vector3(x + (twin ? 10.4 : 0), 100, north + (twin ? 7.8 : 0)), new Vector3(0, -1, 0))
+        .intersectObject(road === 2 || road === 3 ? banks : decks);
       errors.push(Math.min(...hits.map(hit => Math.abs(hit.point.y - y))));
     }
     expect(Math.max(...errors)).toBeLessThan(.08);

@@ -4,16 +4,23 @@ import {
   InstancedBufferAttribute, InstancedMesh, Matrix4, RGBAFormat, ShaderMaterial,
 } from 'three';
 import type { Vector4 } from 'three';
-import { bridgeLength, bridgePoint, expressways } from './BanpoDioramaGeometry';
+import { crossings } from './HanCrossings';
+import { crossingHeight, banpoSpine, bridgePoint, expressways } from './BanpoDioramaGeometry';
 import { JAMSU, jamsuHeight } from './BanpoJamsu';
 
-const samples = 512;
+const samples = 1024;
 const routes = [
-  { name: 'Banpo', points: [[...bridgePoint(0), 21], [...bridgePoint(bridgeLength), 21]], lanes: [4.4, 10.4], speed: 18, spacing: 37 },
+  { name: 'Banpo', points: banpoSpine.map(([, x, y]) => [x, y, 21]), lanes: [4.4, 10.4], speed: 18, spacing: 37 },
   { name: 'Jamsu', points: Array.from({ length: JAMSU.length / 15 + 1 }, (_, i) =>
     [...bridgePoint(JAMSU.southStation + i * 15), jamsuHeight(i * 15)]), lanes: [2.8], speed: 10, spacing: 41 },
-  { name: 'Olympic-daero', points: expressways[0], lanes: [4], speed: 23, spacing: 32 },
-  { name: 'Gangbyeonbuk-ro', points: expressways[1], lanes: [4], speed: 21, spacing: 32 },
+  { name: 'Olympic-daero', points: expressways[0], lanes: [4], speed: 23, spacing: 53 },
+  { name: 'Gangbyeonbuk-ro', points: expressways[1], lanes: [4], speed: 21, spacing: 53 },
+  ...crossings.filter(r => !r.kind.startsWith('rail') && !['Dangsan', 'Magok'].includes(r.name))
+    .map(({ name, from, to, kind }) => ({
+      name, points: [from, to].map(p => [...p, crossingHeight(name)]),
+      lanes: kind === 'twin' ? [6, 17] : [kind === 'truss' || name === 'Dongjak' ? 11 : 6],
+      speed: 18, spacing: Math.abs(from[0]) > 5200 ? 125 : 47,
+    })),
 ];
 
 function sampleRoute(points: number[][], table: Float32Array, row: number) {
@@ -26,7 +33,7 @@ function sampleRoute(points: number[][], table: Float32Array, row: number) {
   let i = 1;
   for (let j = 0; j <= samples; j++) {
     const distance = length * j / samples;
-    while (distance > distances[i]) i++;
+    while (i < distances.length - 1 && distance > distances[i]) i++;
     const t = (distance - distances[i - 1]) / (distances[i] - distances[i - 1]);
     const index = 4 * (row * (samples + 1) + j);
     for (let k = 0; k < 3; k++) table[index + k] = points[i - 1][k] * (1 - t) + points[i][k] * t;
@@ -124,7 +131,7 @@ export function createBanpoTraffic(uniforms: TrafficUniforms) {
   const colors = [0xfffdf7, 0xf6f6f3, 0x191c24, 0x27272a, 0xc0c6ce, 0xd8d9dc, 0xe33628];
   for (let i = 0; i < mesh.count; i++) {
     const size = .88 + random() * .24;
-    mesh.setMatrixAt(i, matrix.makeScale(3.8 * size, 3.1 * size, 8.5 * size));
+    mesh.setMatrixAt(i, matrix.makeScale(2.6 * size, 2.3 * size, 6 * size));
     mesh.setColorAt(i, paint.setHex(colors[Math.floor(random() * colors.length)]).convertLinearToSRGB());
   }
   mesh.name = 'Banpo traffic';

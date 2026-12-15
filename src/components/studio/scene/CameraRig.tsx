@@ -86,7 +86,7 @@ function isVisibleSurface(object: Object3D): boolean {
 
 export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, viewCommand, roomReady, bookshelfVisit, reading, entry, onEntryComplete, readingObject = null }: CameraRigProps) {
   const { editing, layout } = useArrangement();
-  const { inspection, setInspection, awardSubject, setAwardSubject } = useSceneInspection();
+  const { inspection, setInspection, awardSubject, setAwardSubject, windowZoom } = useSceneInspection();
   const screenFocused = selected === 'education' || selected === 'ai';
   const windowView = inspection?.id === 'window';
   const cameraLocked = windowView || !roomReady || editing || (reading && (selected === 'ai' || selected === 'research')) || Boolean(readingObject);
@@ -142,13 +142,13 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   const lastViewSequence = useRef(viewCommand.sequence);
   useLayoutEffect(() => {
     if (roomReady) gl.domElement.dispatchEvent(new Event('office:motion'));
-  }, [gl, viewCommand.sequence, inspection, selected, awardSubject, readingObject, tvTeachingPath]);
+  }, [gl, viewCommand.sequence, inspection, selected, awardSubject, readingObject, tvTeachingPath, windowZoom]);
   const previousSelected = useRef(selected);
   const previousReading = useRef(reading);
   const previousAward = useRef(awardSubject);
   const previousTeaching = useRef(Boolean(tvTeachingPath));
   const userMoved = useRef(false);
-  const desiredFov = windowView ? Math.min(91, 2 * Math.atan(.94 * size.height / size.width) * 180 / Math.PI)
+  const desiredFov = windowView ? 2 * Math.atan(Math.min(Math.tan(91 * Math.PI / 360), .94 * size.height / size.width) / windowZoom) * 180 / Math.PI
     : (inspection?.collection || (ACADEMIC_OFFICE && selected === 'award-photo')) ? focusFov(null, compact, size.width, size.height)
     : ((selected === 'education' && tvTeachingPath) || (ACADEMIC_OFFICE && !selected && viewCommand.view === 2)) ? teachingWallFov(size.width, size.height)
       : selected === 'ai' ? monitorReadingFov(size.width, size.height)
@@ -391,14 +391,33 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     if (!windowView || !inspection) return;
     const canvas = gl.domElement;
     let down: PointerEvent | undefined;
-    let azimuth = 0;
-    let start = 0;
+    const dx0 = inspection.target[0] - inspection.position[0];
+    const dz0 = inspection.target[2] - inspection.position[2];
+    const radius = Math.hypot(dx0, dz0);
+    const limit = .35 + Math.atan(.94) - Math.atan(.94 / windowZoom);
+    let start = 0, pitch = 0;
+    const aim = (yaw: number, tilt: number) => {
+      const orbit = controls.current;
+      if (!orbit) return;
+      const angle = MathUtils.clamp(yaw, -limit, limit);
+      orbit.target.set(inspection.position[0] + dx0 * Math.cos(angle) + dz0 * Math.sin(angle),
+        inspection.position[1] + radius * Math.tan(MathUtils.clamp(tilt, -.58, .13)),
+        inspection.position[2] + dz0 * Math.cos(angle) - dx0 * Math.sin(angle));
+      camera.lookAt(orbit.target);
+      canvas.dispatchEvent(new Event('office:motion'));
+    };
+    const angles = (): [number, number] => {
+      const target = controls.current!.target;
+      const x = target.x - inspection.position[0], z = target.z - inspection.position[2];
+      return [Math.atan2(x * dz0 - z * dx0, x * dx0 + z * dz0), Math.atan2(target.y - inspection.position[1], radius)];
+    };
+    if (!transition.current && controls.current) aim(...angles());
     let dragged = false;
     const press = (event: PointerEvent) => {
       if (!event.isPrimary || event.button !== 0) return;
       event.stopImmediatePropagation();
       down = event;
-      start = azimuth;
+      [start, pitch] = angles();
       dragged = false;
       canvas.setPointerCapture(event.pointerId);
     };
@@ -409,13 +428,8 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       dragged ||= Math.hypot(dx, event.clientY - down.clientY) >= 5;
       const orbit = controls.current;
       if (!dragged || transition.current || !orbit) return;
-      azimuth = MathUtils.clamp(start - dx / size.width, -.35, .35);
-      const dx0 = inspection.target[0] - inspection.position[0];
-      const dz0 = inspection.target[2] - inspection.position[2];
-      orbit.target.set(inspection.position[0] + dx0 * Math.cos(azimuth) + dz0 * Math.sin(azimuth), inspection.target[1],
-        inspection.position[2] + dz0 * Math.cos(azimuth) - dx0 * Math.sin(azimuth));
-      camera.lookAt(orbit.target);
-      canvas.dispatchEvent(new Event('office:motion'));
+      const speed = 1 / Math.sqrt(windowZoom);
+      aim(start - dx / size.width * speed, pitch + (event.clientY - down.clientY) / size.height * speed);
     };
     const release = (event: PointerEvent) => {
       if (!down || down.pointerId !== event.pointerId) return;
@@ -433,7 +447,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       canvas.removeEventListener('pointerup', release, true);
       canvas.removeEventListener('pointercancel', release, true);
     };
-  }, [camera, gl, inspection, setInspection, size.width, windowView]);
+  }, [camera, gl, inspection, setInspection, size.width, size.height, windowView, windowZoom]);
 
   const sheetReturnPose = useRef<SavedPose | null>(null);
   useEffect(() => {

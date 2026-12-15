@@ -2,7 +2,7 @@ import { BanpoDiorama } from './BanpoDiorama';
 import { usePhone } from './Device';
 
 export function RiverView({ night, sky, ambient }: {
-  readonly night: boolean;
+  readonly night: number;
   readonly sky: readonly [string, string];
   readonly ambient: boolean;
 }) {

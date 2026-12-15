@@ -304,6 +304,12 @@ body:has(.studio:is([data-selected], [data-inspecting])) { overflow: clip; }
 body:has(.studio[data-inspecting]) { position: fixed; inset: 0; width: 100%; overflow: clip !important; }
 
 .office-overview-return { position: fixed; top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); z-index: 90; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--studio-line); border-radius: 12px; background: var(--studio-paper); color: var(--studio-ink); font-size: 12px; cursor: pointer; }
+.han-optics {
+  position: fixed; bottom: max(20px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  z-index: 90; display: flex; gap: 2px; padding: 3px; border-radius: 14px; background: var(--studio-paper);
+}
+.han-optics button { width: 46px; height: 44px; font: inherit; font-size: 13px; border-radius: 11px; border: 0; background: none; color: var(--studio-ink); cursor: pointer; }
+.han-optics button[aria-pressed="true"] { background: var(--studio-ink); color: var(--studio-paper); }
 .office-overview-return svg { width: 18px; height: 18px; }
 .office-overview-return:focus-visible { outline: 2px solid var(--studio-ink); outline-offset: 3px; }
 

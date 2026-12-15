@@ -1,0 +1,99 @@
+import { Mesh } from 'three';
+import type { Group, Material, BufferGeometry } from 'three';
+import { whenMotionIdle } from './motionIdle';
+import { riverFacades, riverPark, riverStructures, riverTile } from './BanpoDioramaGeometry';
+import { tiles } from './banpo-diorama.json';
+
+type Clip = Pick<Mesh, 'onBeforeRender' | 'onAfterRender'>;
+
+export function streamRiver(root: Group, material: Material, invalidate: () => void, clip?: Clip) {
+  const controller = new AbortController();
+  const layers: Mesh[] = [];
+  const pending = new Map<number, Uint8Array>();
+  const builders = [riverStructures, riverFacades, riverPark];
+  let next = 0, queued = false;
+  let cancel = () => {};
+  const state = { expected: tiles.count + builders.length, uploaded: 0, failures: 0 };
+  root.userData.detail = state;
+  performance.mark('han-detail-start');
+
+  function schedule() {
+    if (queued || controller.signal.aborted) return;
+    while (pending.get(next - builders.length)?.length === 0) {
+      pending.delete(next++ - builders.length);
+    }
+    const tile = next - builders.length;
+    const bytes = pending.get(tile);
+    if (tile >= 0 && !bytes) return;
+    queued = true;
+    cancel = whenMotionIdle(() => {
+      const geometry: BufferGeometry = bytes ? riverTile(bytes) : builders[next]();
+      pending.delete(tile);
+      const mesh = new Mesh(geometry, material);
+      mesh.name = 'Han detail ' + next;
+      mesh.frustumCulled = false;
+      mesh.raycast = () => undefined;
+      // The portrait Front can face away from both windows. Stage the buffer
+      // outside the culled group until Three has uploaded it, even in that pose.
+      mesh.onBeforeRender = (...args) => {
+        geometry.setDrawRange(0, root.visible ? Infinity : 0);
+        clip?.onBeforeRender(...args);
+      };
+      mesh.onAfterRender = (...args) => {
+        clip?.onAfterRender(...args);
+        geometry.setDrawRange(0, Infinity);
+        mesh.onBeforeRender = clip?.onBeforeRender ?? (() => {});
+        mesh.onAfterRender = clip?.onAfterRender ?? (() => {});
+        root.add(mesh);
+        state.uploaded++;
+        performance.mark('han-detail-upload-' + next);
+        next++;
+        queued = false;
+        if (state.uploaded === state.expected) performance.mark('han-detail-complete');
+        schedule();
+      };
+      layers.push(mesh);
+      (root.parent ?? root).add(mesh);
+      invalidate();
+    });
+  }
+
+  async function load(index: number) {
+    const url = '/models/han-river/map/' + tiles.revision + '-' + index + '.bin';
+    const response = await fetch(url, { signal: controller.signal, priority: 'low' });
+    if (!response.ok || !response.body) throw Error('Han tile ' + response.status);
+    const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
+    pending.set(index, new Uint8Array(await new Response(stream).arrayBuffer()));
+    schedule();
+  }
+
+  async function worker(first: number) {
+    for (let i = first; i < tiles.count && !controller.signal.aborted; i += 2) {
+      try { await load(i); }
+      catch {
+        if (controller.signal.aborted) return;
+        try { await load(i); }
+        catch {
+          if (controller.signal.aborted) return;
+          state.failures++;
+          pending.set(i, new Uint8Array());
+          schedule();
+        }
+      }
+    }
+  }
+  cancel = whenMotionIdle(() => {
+    schedule();
+    void worker(0);
+    void worker(1);
+  });
+  return () => {
+    controller.abort();
+    cancel();
+    for (const layer of layers) {
+      layer.removeFromParent();
+      layer.geometry.dispose();
+    }
+    pending.clear();
+  };
+}

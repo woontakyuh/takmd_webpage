@@ -1,6 +1,6 @@
 # Banpo Han River pilot
 
-This geographic scene is the default office exterior, with Banpo Bridge retained in the overview composition.
+The office now uses one mapped Han River scene behind both windows. See the [map database, source licenses and build instructions](map/README.md). The original pilot sources are documented below.
 
 ## Geometry sources
 

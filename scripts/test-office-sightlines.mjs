@@ -95,7 +95,7 @@ async function run(phone, hour) {
     await page.locator('.studio-header').waitFor({ state: 'hidden' });
     await snap('window');
     const [x, y, z] = await eye();
-    assert.ok(Math.abs(y - 1.6185) < .01 && (phone ? Math.abs(z + 2.82) < .01 && Math.abs(x + .69) < .01 : Math.abs(x - 2.08) < .01));
+    assert.ok(Math.abs(y - 1.6185) < .01 && (phone ? Math.abs(z + 2.82) < .01 && Math.abs(x + .69) < .01 : Math.abs(x - 2.34) < .01 && Math.abs(z) < .01));
     const glass = await inspect(phone ? 'Desk window glass' : 'Window glass');
     assert.equal(glass.samples, 9);
     if (phone) await button('Close window view').click();

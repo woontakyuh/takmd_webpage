@@ -5,6 +5,9 @@ import { BackSide, Box3, Color, DoubleSide, Frustum, Matrix4, PerspectiveCamera,
 import type { Group, WebGLRenderer } from 'three';
 import { createGlassProjector, looksTowardRear } from './WindowRenderRegion';
 import { createBridgeLights, createDiorama, createWalkTrees, setDioramaMotion } from './BanpoDioramaGeometry';
+import { createRiverCuller } from './riverSectors';
+import { streamRiver } from './streamRiver';
+import { useRoomReady } from './DeferredAssets';
 import { useSceneInspection } from './SceneInspection';
 import { cameraMoving } from './motionIdle';
 import { ROOM } from './config';
@@ -93,15 +96,35 @@ const fragmentShader = `
     vec3 normal = normalize(cross(dFdx(geo), dFdy(geo)));
     float shade = .70 + .30 * abs(dot(normal, normalize(vec3(.4, .9, .12))));
     vec3 color = surface.rgb * shade * mix(vec3(1.), vec3(.25,.32,.44), night);
-    if (surface.a == 1.) {
-      vec2 grid = vec2((geo.x + geo.z * .73) / 6., geo.y / 5.);
+    if (surface.a == 1. || (surface.a >= 5. && surface.a <= 7.)) {
+      bool tower = surface.a == 7.;
+      bool residential = surface.a == 5. || surface.a == 6.;
+      vec2 axis = normalize(vec2(normal.z,-normal.x) + vec2(.00001));
+      vec2 grid = vec2(dot(geo.xz,axis) / (tower ? 2.4 : 3.9), geo.y / (residential ? 3.05 : 3.7));
       vec2 cell = abs(fract(grid) - .5);
-      vec2 aa = min(vec2(.5), .5 * fwidth(grid));
-      vec2 coverage = 1. - smoothstep(vec2(.32) - aa, vec2(.32) + aa + .001, cell);
-      float occupancy = hash(floor(grid));
-      vec3 glass = mix(vec3(.28,.44,.55), vec3(.05,.11,.19), night);
-      if (occupancy > .59) glass = mix(glass, mix(vec3(1.,.74,.39), vec3(1.,.96,.81), occupancy), night);
+      vec2 aa = clamp(fwidth(grid) * .45, vec2(.01), vec2(.5));
+      vec2 size = tower ? vec2(.46,.43) : (residential ? vec2(.41,.325) : vec2(.34,.315));
+      vec2 coverage = 1. - smoothstep(size - aa, size + aa, cell);
+      float occupancy = hash(floor(grid) + floor(normal.xz * 10.));
+      vec3 reflected = mix(vec3(.19,.31,.39), vec3(.59,.73,.79), smoothstep(5.,110.,geo.y));
+      vec3 glass = mix(reflected * (.8 + occupancy * .22), vec3(.036,.076,.125), night);
+      if (occupancy > (residential ? .63 : .55)) {
+        vec3 lit = mix(vec3(1.,.71,.37),vec3(.88,.95,1.),hash(floor(grid)*.91));
+        glass = mix(glass, lit * (.6 + .55 * occupancy), night);
+      }
+      float ledge = smoothstep(.37-aa.y,.37+aa.y,cell.y);
+      color *= 1. - ledge * .18;
       color = mix(color, glass, coverage.x * coverage.y);
+      float rail = 1. - smoothstep(.012,.03 + aa.y,abs(fract(grid.y)-.28));
+      if (residential) color = mix(color, vec3(.69,.74,.73)*(1.-.8*night), rail * .48 * (1. - aa.y * 2.));
+    } else if (surface.a == 8.) {
+      float slope = clamp(geo.y / 770.,0.,1.);
+      color = mix(surface.rgb * (.72 + .26 * slope), vec3(.035,.082,.125),night);
+    } else if (surface.a == 9.) {
+      float leaf = .6*hash(floor(geo.xz/14.))+.4*hash(floor(geo.xz/5.));
+      float tree = smoothstep(35., 130., geo.y + leaf * 27.);
+      vec3 terrain = mix(surface.rgb, vec3(.24,.42,.31),tree) * (.83 + .21*leaf);
+      color = mix(terrain * shade, vec3(.055,.086,.119)*(1.-.33*tree),night);
     } else if (surface.a == 2.) {
       color = mix(mix(surface.rgb, vec3(.96,.89,.75), .28), surface.rgb * 1.33, night);
     } else if (surface.a == 3.) {
@@ -113,18 +136,24 @@ const fragmentShader = `
       float wave = sin(reach * .23 + time * 1.2 + 2. * sin(geo.x * .09) + sin(geo.z * .17));
       float ripple = hash(floor(vec2(across * 64., reach * .45 + wave + time * .6)));
       float detail = 1. - smoothstep(2., 10., fwidth(reach));
-      float distanceToBridge = dot(geo.xz - vec2(611., -65.), vec2(.959,.283));
+      float distanceToBridge = dot(geo.xz - vec2(584., 38.), vec2(.934,.356));
       float glint = exp(-abs(distanceToBridge - wave * 6. - 24.) * .024);
       float dongjak = abs(dot(geo.xz - vec2(-1019.9, -445.3), vec2(.97, -.24)) - wave * 12. - 25.);
+      float hannam = abs(dot(geo.xz - vec2(2190.5,1467.9),vec2(.802,.598)) + wave * 10.);
+      float dongho = abs(dot(geo.xz - vec2(2923.,2298.1),vec2(.875,.484)) + wave * 14.);
+      float seongsu = abs(dot(geo.xz - vec2(3745.,2452.),vec2(.992,-.129)) + wave * 12.);
       float city = pow(hash(vec2(floor(across * 52. + ripple * .8), 1.)), 3.);
       vec3 day = mix(vec3(.16,.48,.58), vec3(.53,.73,.79), smoothstep(500., 3300., reach));
       color = mix(day, vec3(.055,.15,.25), night) + (.019 * wave + .07 * (ripple - .5)) * detail;
       color += vec3(1.,.65,.25) * glint * (.24 + .74 * ripple) * night;
       color += vec3(.38,.57,.88) * exp(-dongjak * .021) * ripple * night;
+      color += (vec3(1.,.57,.22) * exp(-hannam*.027) + vec3(.92,.28,.18)*exp(-dongho*.027) +
+        vec3(.31,.67,.97)*exp(-seongsu*.025)) * ripple * night;
       color += vec3(.86,.82,.73) * city * pow(ripple, 3.) * night * smoothstep(650., 1600., reach);
       color *= mix(.58, 1., smoothstep(0., 35., abs(distanceToBridge)));
     }
-    float fog = smoothstep(1200., 5700., reach) * .73;
+    float fog = .33 * smoothstep(650., 6000., reach) + .65 * smoothstep(4200., 19900., reach);
+    fog *= mix(1., .82, night);
     gl_FragColor = vec4(mix(color, horizon, fog), 1.);
   }
 `;
@@ -148,7 +177,7 @@ const skyFragment = `
   }
 `;
 
-type Props = { readonly sky: readonly [string, string]; readonly night: boolean; readonly ambient: boolean; readonly phone: boolean };
+type Props = { readonly sky: readonly [string, string]; readonly night: number; readonly ambient: boolean; readonly phone: boolean };
 
 export function BanpoDiorama({ sky, night, ambient, phone }: Props) {
   const close = useSceneInspection().inspection?.id === 'window';
@@ -173,7 +202,7 @@ export function BanpoDiorama({ sky, night, ambient, phone }: Props) {
     uniforms, vertexShader, fragmentShader, toneMapped: false, side: DoubleSide,
   }), [uniforms]);
   const lights = useMemo(() => createBridgeLights(material), [material]);
-  const trees = useMemo(() => createWalkTrees(material, reduced), [material, reduced]);
+  const trees = useMemo(() => createWalkTrees(material, false), [material]);
   useLayoutEffect(() => () => {
     trees.dispose();
     trees.geometry.dispose();
@@ -191,14 +220,22 @@ export function BanpoDiorama({ sky, night, ambient, phone }: Props) {
   useLayoutEffect(() => {
     uniforms.zenith.value.set(sky[0]).convertLinearToSRGB();
     uniforms.horizon.value.set(sky[1]).convertLinearToSRGB();
-    uniforms.night.value = Number(night);
+    uniforms.night.value = night;
     invalidate();
   }, [invalidate, geometry, uniforms, night, sky]);
   const group = useRef<Group>(null);
   const clip = useMemo(windowClip, []);
+  const cull = useMemo(createRiverCuller, []);
+  const ready = useRoomReady();
+  useLayoutEffect(() => {
+    if (ready && group.current) return streamRiver(group.current, material, invalidate, low ? clip : undefined);
+  }, [ready, material, invalidate, low, clip]);
   const bounds = low ? { onBeforeRender: clip.onBeforeRender, onAfterRender: clip.onAfterRender } : {};
   useFrame(({ camera, gl }) => {
-    if (group.current) group.current.visible = !(camera instanceof PerspectiveCamera) || clip.update(camera, gl);
+    if (group.current) {
+      group.current.visible = !(camera instanceof PerspectiveCamera) || clip.update(camera, gl);
+      if (group.current.visible) cull(group.current, camera);
+    }
     if (ambient) uniforms.time.value = performance.now() / 1000;
     setDioramaMotion(geometry, cameraMoving() && (phone || tier !== 'high'), close);
   }, .5);

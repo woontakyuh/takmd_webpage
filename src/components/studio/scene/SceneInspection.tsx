@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState } from 'react';
+import { createContext, useContext, useMemo, useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import type { Point } from './config';
 
@@ -14,6 +14,8 @@ export type SceneInspection = {
 export type AwardSubject = 'KOSESS Best Shorts Award' | 'Award photo interaction';
 
 type InspectionContext = {
+  readonly windowZoom: number;
+  readonly setWindowZoom: (zoom: number) => void;
   readonly awardSubject: AwardSubject | null;
   readonly setAwardSubject: (value: AwardSubject | null) => void;
   readonly inspection: SceneInspection | null;
@@ -25,7 +27,10 @@ const Context = createContext<InspectionContext | null>(null);
 export function SceneInspectionProvider({ children }: { readonly children: ReactNode }) {
   const [inspection, setInspection] = useState<SceneInspection | null>(null);
   const [awardSubject, setAwardSubject] = useState<AwardSubject | null>(null);
-  const value = useMemo(() => ({ inspection, setInspection, awardSubject, setAwardSubject }), [inspection, awardSubject]);
+  const [windowZoom, setWindowZoom] = useState(1);
+  useEffect(() => { if (inspection?.id !== 'window') setWindowZoom(1); }, [inspection]);
+  const value = useMemo(() => ({ inspection, setInspection, awardSubject, setAwardSubject, windowZoom, setWindowZoom }),
+    [inspection, awardSubject, windowZoom]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

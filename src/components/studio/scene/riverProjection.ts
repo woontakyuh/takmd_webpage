@@ -1,4 +1,4 @@
-export const riverOrigin = [1090, 315, 155] as const;
+export const riverOrigin = [1400, -280, 300] as const;
 export const riverHeading = 24 * Math.PI / 180;
 
 export const riverProjection = `
@@ -9,7 +9,7 @@ export const riverProjection = `
   }
   vec4 riverClip(vec3 ray) {
     vec4 clip = projectionMatrix * vec4(mat3(viewMatrix) * ray, 1.);
-    clip.z = clip.w * .99999 - .14;
+    clip.z = clip.w * .999999 - .51;
     return clip;
   }
 `;

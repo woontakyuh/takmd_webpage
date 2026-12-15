@@ -1,6 +1,7 @@
+import { orderedSectors } from './riverSectors';
 import { riverOrigin } from './riverProjection';
-import { BufferGeometry, Float32BufferAttribute, InstancedMesh, Matrix4, ShapeUtils, Uint8BufferAttribute, Vector2 } from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { InterleavedBuffer, InterleavedBufferAttribute, BufferGeometry, Float32BufferAttribute, InstancedMesh, Matrix4, ShapeUtils, Uint8BufferAttribute, Vector2 } from 'three';
+import { crossings } from './HanCrossings';
 import type { Material } from 'three';
 import data from './banpo-diorama.json';
 import { JAMSU, jamsuHeight } from './BanpoJamsu';
@@ -60,6 +61,23 @@ class Batch {
     else this.face(ring.map(p => [...p, high]), color, kind);
   }
 
+  upload() {
+    const geometry = new BufferGeometry();
+    const count = this.indices.length + this.detail.length;
+    const values = new Float32Array(count * 7);
+    let offset = 0;
+    const sectors = orderedSectors(this.xyz, [this.indices, this.detail]);
+    for (const sector of sectors) for (const i of sector.indices) {
+      for (let j = 0; j < 3; j++) values[offset++] = this.xyz[3 * i + j];
+      for (let j = 0; j < 4; j++) values[offset++] = this.paint[4 * i + j];
+    }
+    geometry.userData.ranges = sectors.map(({ bounds, first, end }) => ({ bounds, first, end }));
+    const buffer = new InterleavedBuffer(values, 7);
+    geometry.setAttribute('position', new InterleavedBufferAttribute(buffer, 3, 0));
+    geometry.setAttribute('paint', new InterleavedBufferAttribute(buffer, 4, 3));
+    return geometry;
+  }
+
   geometry() {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(this.xyz, 3));
@@ -70,48 +88,63 @@ class Batch {
   }
 }
 
-function skyline(phone: boolean, low: boolean) {
-  const city = new Batch();
-  const colors = [0xe1d8c8, 0xb4c6d3, 0xf3ebe2, 0xc3c8cc, 0xd8d9d3];
-  for (const [i, building] of data.buildings.entries()) {
-    const [base, height, x, y] = building;
-    if (low && height < 30 && i % 3) continue;
-    if (phone && height < 16 && (y > 1700 || i % 2)) continue;
-    const ring = [];
-    for (let j = 2; j < building.length; j += 2) ring.push([building[j], building[j + 1]]);
-    const roof = base + height;
-    city.fine = height < 40 && i % 4 !== 0;
-    city.prism(ring, Math.min(8, base), roof, colors[i % colors.length], 0xf1eadc, facade);
-    city.fine = true;
-    if (height > 55) city.strip([x, y], ring[1], 6, roof + 5, 0xc6c3bd, 5);
+function addBuilding(city: Batch, building: number[], pass: 'shell' | 'detail' | 'full' = 'full') {
+  const [style, base, decimetres, x, y] = building;
+  const height = decimetres / 10, roof = base + height;
+  const ring: number[][] = [];
+  for (let j = 3; j < building.length; j += 2) ring.push([building[j], building[j + 1]]);
+  const seed = scatter(x + 3 * y);
+  const walls = style === 3 ? [0x7f9ca8, 0x859ca7, 0x6b8997] : [0xe1d9cc, 0xc7ced0, 0xd6d8d8, 0xe0dad0, 0xb7c2c7];
+  const color = style === 2 ? 0xe5daca : walls[Math.floor(seed * walls.length)];
+  const cap = style === 3 ? 0x8b9ea3 : seed > .65 ? 0x93b3a6 : 0xc8c8bf;
+  if (pass !== 'shell' && Math.hypot(x - riverOrigin[0], y - riverOrigin[1]) < 4700) {
+    const shadow = ring.map(([a, b]) => [a - height * .22, b + height * .14, 6.8]);
+    city.face(shadow, 0x707d76);
   }
-  const district = [0xcac6ba, 0xcdd5d9, 0xe0d9cc, 0xbac5ca];
-  for (let block = -2; block < 18; block++) {
-    for (let row = 0; row < 9; row++) {
-      const id = block * 11 + row + 30;
-      if ((low && row > 3 && id % 3) || (phone && row > 5 && id % 2)) continue;
-      const offset = 72 + 112 * row;
-      const x = 1360 + 104 * block + offset;
-      const n = 740 + 110 * block - offset;
-      const high = 58 + 82 * scatter(id * 3) + (row > 2 ? 37 : 0);
-      city.fine = row > 2 && id % 2 === 0;
-      for (let j = 0; j < (phone ? 1 : 2); j++) {
-        const east = x + j * 58, north = n + 46 * j;
-        city.strip([east - 13, north + 11], [east + 13, north - 11], 22, high, district[id % 4], high - 6, facade);
-        if (!phone && row < 3) city.strip([east - 6, north], [east + 6, north], 9, high + 4, 0xbcc0bf, 5);
+  if (pass !== 'detail') city.prism(ring, 5, roof, color, cap, style === 3 ? 7 : style === 2 ? 6 : style === 1 ? 5 : facade);
+  if (pass === 'shell' || (style < 2 && height < 55)) return;
+  const u = ring.reduce((s, p) => s + p[0], 0) / ring.length;
+  const v = ring.reduce((s, p) => s + p[1], 0) / ring.length;
+  city.fine = true;
+  city.strip([u - 4, v], [u + 4, v], 6, roof + 3.2, 0xc1c6c6, 3.3);
+  if (style === 2 || (style === 1 && height > 55)) {
+    for (let j = 0; j < ring.length; j++) {
+      const a = ring[j], b = ring[(j + 1) % ring.length];
+      const length = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (length < 21) continue;
+      city.strip(a, b, 1.8, roof + .8, 0xefece1, 1.2);
+      for (let k = 8; k < length - 4; k += 15) {
+        const point = (s: number) => [a[0] + (b[0] - a[0]) * s / length, a[1] + (b[1] - a[1]) * s / length];
+        city.strip(point(k), point(k + 2), 2.7, roof + 1, 0xc3beb2, height, 5);
       }
     }
   }
   city.fine = false;
-  for (let i = 0; i < 38; i++) {
-    const x = 1470 + 88 * i;
-    const n = 2730 + 96 * i;
-    city.strip([x, n], [x + 45, n], 24, 130 + 82 * scatter(i), district[i % 4], 210, facade);
+}
+
+const shellBuildings = data.buildings.map(values => {
+  const row = values.slice();
+  for (let i = 5; i < row.length; i++) row[i] += row[i - 2];
+  return row;
+});
+
+function skyline() {
+  const city = new Batch();
+  for (const building of shellBuildings) {
+    city.fine = building[2] < 360;
+    addBuilding(city, building, 'shell');
   }
-  // N Seoul Tower, same summit and deck elevation as the full landscape.
-  for (const [base, top, width] of [[236, 365, 19], [361, 384, 53], [384, 473, 7]]) {
-    city.strip([-343 - width / 2, 4550], [-343 + width / 2, 4550], width, top, 0xf7e6d7, top - base, top === 384 ? lamp : 0);
-  }
+  city.fine = false;
+  const tower = (base: number, top: number, diameter: number, color: number, kind = 0) => {
+    const ring = Array.from({ length: 12 }, (_, i) => [-343 + diameter * .5 * Math.cos(i * Math.PI / 6),
+      4550 + diameter * .5 * Math.sin(i * Math.PI / 6)]);
+    city.prism(ring, base, top, color, color, kind);
+  };
+  tower(225, 367, 16, 0xe6eceb);
+  tower(362, 385, 38, 0x84969a, 7);
+  for (const z of [362, 369, 376, 384]) tower(z, z + 2.5, 43, 0xffe6af, lamp);
+  tower(385, 473, 5, 0xf2e5d9);
+  for (let z = 400; z <= 470; z += 14) tower(z, Math.min(473, z + 4), 6, 0xfb5846, lamp);
   return city.geometry();
 }
 
@@ -121,23 +154,32 @@ function scatter(seed: number) {
   return value - Math.floor(value);
 }
 
-function crown(batch: Batch, x: number, y: number, base: number, r: number, phone: boolean) {
+function crown(batch: Batch, x: number, y: number, base: number, r: number) {
   const seed = scatter(x + y);
   const colors = [0x528053, 0x4b805e, 0x73994c, 0x859e44, 0x367062, 0x94ab54];
   const color = colors[Math.floor(seed * colors.length)];
   const distant = Math.hypot(x - riverOrigin[0], y - riverOrigin[1]) > 1450;
-  const count = phone || distant ? 4 : 5;
+  const count = distant ? 5 : 7;
   const edge = Array.from({ length: count }, (_, i) => {
     const angle = i * 2 * Math.PI / count + seed * 3;
     return [x + Math.cos(angle) * r, y + Math.sin(angle) * r, base + r * (1.2 + .36 * scatter(i + x))];
   });
   for (let i = 0; i < count; i++) {
     const pair = [edge[i], edge[(i + 1) % count]];
-    batch.face([...pair, [x + r * .24, y, base + r * (1.9 + seed * .53)]], color);
+    const tip = [x + r * .14, y, base + r * (1.96 + seed * .48)];
+    if (distant) batch.face([...pair, tip], color);
+    else {
+      const [a, b] = pair.map(([e, n]) => [x + .68*(e-x), y + .68*(n-y), tip[2] - r*.24]);
+      batch.face([...pair, b, a], color);
+      batch.face([a, b, tip], color);
+    }
     if (!distant && pair[0][0] + pair[1][0] - 2 * x > pair[0][1] + pair[1][1] - 2 * y)
       batch.face([...pair, [x, y, base]], 0x365e40);
   }
-  if (!phone && !distant && y < 350) batch.face(edge.map(([e, n]) => [e - r * .56, n, base + .3]), 0x597551);
+  if (!distant) {
+    batch.face(edge.map(([e, n]) => [e - r * .56, n, base + .3]), 0x597551);
+    batch.face([[x-.28,y,base],[x+.28,y,base],[x+.28,y,base+r],[x-.28,y,base+r]], 0x655c48);
+  }
 }
 
 const southBank = data.banks[0];
@@ -235,23 +277,31 @@ export function createWalkTrees(material: Material, reduced: boolean) {
   return trees;
 }
 
-export const expressways = [
-  [...data.roads[86].slice(0, 9).reverse(), ...data.roads[7].slice(0, 2),
-    [1000, 154], [1190, 335], [1248, 572], [1360, 740], [1510, 894],
-    [1832, 1260], [2160, 1622], [2488, 1982], [2830, 2380], [3120, 2600],
-  ].map(([x, y]) => [x, y, 12]),
-  [...data.roads[0]].reverse().concat(data.roads[14]).map(([x, y]) => {
-    const distance = Math.abs(x + y * .295 - 592);
-    return [x, y, Math.min(27, 12 + Math.max(0, distance - 24) * .09)];
-  }),
-];
+export const expressways = data.highways.map((line, side) => line.map(([x, y]) => {
+  const approach = Math.abs(x + y * .295 - 592);
+  return [x, y, side ? Math.min(22, 12 + Math.max(0, approach - 32) * .05) : 12];
+}));
 
-function banks(phone: boolean, low: boolean) {
+function mountains(land: Batch) {
+  data.ridges.forEach((band, layer) => {
+    const peak = (i: number, fraction: number) => {
+      const [range, height] = band[i % band.length];
+      const angle = i * 2 * Math.PI / band.length;
+      return [riverOrigin[0] + range * 10 * Math.sin(angle), riverOrigin[1] + range * 10 * Math.cos(angle),
+        height * fraction - (1 - fraction) * 20];
+    };
+    for (let i = 0; i < band.length; i++) {
+      land.face([peak(i, 0), peak(i + 1, 0), peak(i + 1, 1), peak(i, 1)], layer ? 0x6c8799 : 0x597d74, 8);
+    }
+  });
+}
+
+function banks() {
   const land = new Batch();
   const grid = data.terrain;
-  const step = low ? 3 : phone ? 2 : 1;
+  const step = 1;
   const vertex = (i: number, j: number) => {
-    const x = i * 100 - 3500, n = j * 100 - 200;
+    const x = i * 200 - 3500, n = j * 200 - 200;
     const approach = n >= 1100 && n <= 1900 && x >= -200 && x <= 500;
     return [x, n, approach ? Math.min(16, grid[j][i]) : grid[j][i]];
   };
@@ -260,33 +310,28 @@ function banks(phone: boolean, low: boolean) {
       const cell = [vertex(i, j), vertex(i + step, j), vertex(i + step, j + step), vertex(i, j + step)];
       if (cell.some(p => p[2] < 0) || cell[0][1] < 400) continue;
       if (cell.some(([x, y]) => x >= 700 && x <= 1600 && y <= x - 240 && y >= x - 790)) continue;
-      land.face(cell, cell[0][2] > 85 ? 0x5c826e : 0x91a181);
+      land.face(cell, 0x919e94, 9);
     }
   }
+  mountains(land);
   riverWalk(land);
+  for (const ring of data.islands) land.prism(ring, -1, 9, 0x7a846a, 0x839967);
   for (const [side, bank] of shoreline.entries()) {
-    const limit = side ? 6900 : -2200;
-    land.face([...bank, [bank[bank.length - 1][0], limit], [bank[0][0], limit]].map(p => [...p, 6]), side ? 0x92af73 : 0x91a67d);
+    const limit = side ? 23000 : -21500;
+    land.face([...bank, [bank[bank.length - 1][0], limit], [bank[0][0], limit]].map(p => [...p, 6]), 0xa4ab9f, 9);
     for (let i = 1; i < bank.length; i++) {
       if (!side && i > walkStart && i < walkStart + promenade.length) continue;
       const a = bank[i - 1], b = bank[i];
-      land.strip(a, b, 12, 8, 0xe5d4b2, 9);
-      if (a[0] < -2700 || a[0] > 2650) continue;
-      const segment = !side && i > walkStart ? i - promenade.length + walkEnd - walkStart + 1 : i;
-      const count = Math.floor(Math.hypot(a[0] - b[0], a[1] - b[1]) / (low ? 34 : phone ? 27 : 15));
-      for (let n = 0; n < count; n++) {
-        const seed = segment * 181 + n;
-        const t = (n + scatter(seed)) / count;
-        const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
-        const offset = side ? 1 : -1;
-        if (Math.abs(x + y * .295 - 592) < 28) continue;
-        land.fine = n % 2 === 1;
-        crown(land, x, y + offset * (12 + scatter(seed + 1) * 24), 6, 4 + scatter(seed + 2) * 7, phone);
-        land.fine = true;
-        if (scatter(seed + 3) < .55) crown(land, x + 7, y + offset * (35 + scatter(seed + 4) * 52), 6, 6 + scatter(seed + 5) * 8, phone);
-        land.fine = false;
-        if (n % 3 === 0) land.face([[x, y, 10], [x + 3, y, 10], [x + 3, y, 13], [x, y, 13]], 0xffcc85, lamp);
-      }
+      const reach = Math.hypot(a[0] - riverOrigin[0], a[1] - riverOrigin[1]);
+      const inset = side ? 1 : -1;
+      const slope = (p: Point, d: number, z: number) => [p[0], p[1] + inset * d, z];
+      land.face([slope(a, -3, -.2), slope(b, -3, -.2), slope(b, 1, 7), slope(a, 1, 7)], 0xa8a493);
+      land.face([slope(a, 1, 7), slope(b, 1, 7), slope(b, 54, 6.4), slope(a, 54, 6.4)], 0x819660);
+      if (reach > 4700) continue;
+      land.strip(slope(a, 6, 7), slope(b, 6, 7), 5, 7.6, 0xe6d9c0);
+      land.fine = true;
+      land.strip(slope(a, 14, 7), slope(b, 14, 7), 4, 7.6, 0xb47764);
+      land.fine = false;
     }
   }
   for (const { kind, p } of data.park) {
@@ -294,12 +339,6 @@ function banks(phone: boolean, low: boolean) {
     else if (kind === 'pier') land.prism(p, 2, 6, 0xbfa982, 0xf6e6c9);
     else if (kind === 'building') land.prism(p, 6, 14, 0xc99f82, 0xebe0d3, facade);
     else land.face(p.map(v => [...v, 6.4]), kind === 'lawn' ? 0xb1c778 : kind === 'parking' ? 0x737979 : 0xc69a73);
-  }
-  for (const road of [...data.roads, ...data.streets]) {
-    if (road === data.roads[0] || road === data.roads[14]) continue;
-    for (let i = 1; i < road.length; i++) {
-      if (road[i][1] > 700 && road[i][1] < 2200) land.strip(road[i - 1], road[i], 13, 18, 0x737b80);
-    }
   }
   for (const road of expressways) {
     const edge = road.map(([x, y, height], i) => {
@@ -313,43 +352,26 @@ function banks(phone: boolean, low: boolean) {
       for (const side of [-9, 9]) land.face([a(side), b(side), b(side, 6), a(side, 6)], 0x96978a);
     }
   }
-  for (const [i, [a, b]] of data.paths.entries()) {
-    land.strip(a, b, 4, 7, 0xdec9a7);
-    if (i % 6 === 0) land.strip(a, [a[0] + 2, a[1]], 2, 10, 0xffc977, 2, lamp);
-    if (b[0] > 800 && b[1] > 365) continue;
-    if (i % (phone ? 5 : 2) === 0 && b[0] > 120 && Math.abs(b[0] + b[1] * .295 - 592) > 25)
-      crown(land, b[0] - 6, b[1] - 8, 6, 4 + scatter(i) * 5, phone);
+  land.fine = true;
+  for (const path of data.paths) {
+    for (let i = 1; i < path.length; i++) land.strip(path[i - 1], path[i], 3, 7, 0xdec9a7);
   }
-  for (let row = 0; row < (low ? 3 : 7); row++) {
-    const d = row * 112 + 22;
-    land.strip([1100 + d, 465 - d], [3190 + d, 2680 - d], 16, 8, 0x737b80);
-  }
-  for (let i = 0; i < 20; i++) {
-    const x = 1204 + i * 104, n = 566 + i * 110;
-    land.strip([x, n], [x + 960, n - 960], 9, 8, 0x96978a);
-    land.strip([x + 108, n - 54], [x + 111, n - 54], 3, 17, 0xffcc85, 4, lamp);
-  }
-  const hill = (i: number) => {
-    const a = i * .033;
-    return [1090 + 4050 * Math.cos(a), 315 + 4050 * Math.sin(a),
-      190 + 49 * Math.cos(12 * a) + 44 * Math.sin(6 * a) + scatter(i) * 35];
-  };
-  for (let i = -48; i < 45; i++) {
-    const a = hill(i), b = hill(i + 1);
-    land.face([[a[0], a[1], -90], a, b, [b[0], b[1], -90]], 0x63838a);
-  }
-  // Low distant ridges behind the western edge of the terrain tile.
-  for (let n = -4200; n < 6500; n += 115) {
-    const ridge = (y: number) => [-3900, y, Math.min(1, (6550 - y) / 2100)
-      * (185 + 47 * Math.cos(y / 420) + 26 * Math.sin(y / 166) + scatter(y) * 35)];
-    land.face([[-3900, n, -20], ridge(n), ridge(n + 115), [-3900, n + 115, -20]], 0x62868b);
-  }
+  land.fine = false;
   return land.geometry();
 }
 
 export const bridgeLength = Math.hypot(445, 1510);
-const at = (s: number, side = 0) => [611 + (1510 * side - 445 * s) / bridgeLength, -65 + (1510 * s + 445 * side) / bridgeLength];
-export { at as bridgePoint };
+export const banpoSpine = [[0, 611, -65], [62, 593.5, -5.5], [107, 584, 38],
+  [1110, 226, 975], [1237, 196, 1099], [bridgeLength, 166, 1445]];
+export function bridgePoint(station: number, side = 0) {
+  let i = 1;
+  while (i + 1 < banpoSpine.length && station > banpoSpine[i][0]) i++;
+  const [s, x, y] = banpoSpine[i - 1], [end, u, v] = banpoSpine[i];
+  const t = (station - s) / (end - s);
+  const length = Math.hypot(u - x, v - y);
+  return [x + (u - x) * t + (v - y) * side / length, y + (v - y) * t - (u - x) * side / length];
+}
+const at = bridgePoint;
 const stations = Array.from({ length: Math.ceil((bridgeLength - 75) / 30) }, (_, i) => 45 + 30 * i);
 
 export function createBridgeLights(material: Material) {
@@ -368,11 +390,283 @@ export function createBridgeLights(material: Material) {
   return lights;
 }
 
+export function crossingHeight(name: string) {
+  return name === 'Dongjak' ? 24 : name === 'Hannam' ? 25 : name === 'Dongho' ? 26 : name === 'Cheongdam' ? 32 : 23;
+}
+
+function crossing(deck: Batch, route: typeof crossings[number], detail: boolean) {
+  const { from: [x, y], to: [u, v], name, kind } = route;
+  const length = Math.hypot(u - x, v - y);
+  const dx = (u - x) / length, dy = (v - y) / length;
+  const z = crossingHeight(name);
+  const p = (s: number, side = 0, up = 0) => [x + dx * s + dy * side, y + dy * s - dx * side, z + up];
+  const beam = (a: Point, b: Point, width: number, color: number, lit = false) => {
+    const slope = (b[2] - a[2]) / Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1]));
+    const radius = width / 2 / Math.hypot(1, slope);
+    const edge = (point: Point, sign: number) => [point[0] - dx * sign * radius * slope,
+      point[1] - dy * sign * radius * slope, point[2] + sign * radius];
+    deck.face([edge(a, -1), edge(a, 1), edge(b, 1), edge(b, -1)], color, lit ? lamp : 0);
+  };
+  const pier = (s: number, side: number, width: number) => {
+    deck.strip(p(s - 2.4, side), p(s + 2.4, side), width, z - 2, 0xb8b8b2, z);
+    if (detail) deck.strip(p(s - 3, side), p(s + 3, side), width + 6, z - 1, 0xd2cfc3, 3);
+  };
+  const near = Math.hypot(x - riverOrigin[0], y - riverOrigin[1]) < 5400;
+  const rail = kind === 'rail' || kind === 'railbeam';
+  const wide = kind === 'twin';
+  const width = wide ? 51.2 : name === 'Dongjak' ? 36 : name === 'Dongho' ? 35 : kind === 'rail' ? 55 : rail ? 23 : 30;
+  const steel = name === 'Dongjak' ? 0x579cc3 : kind === 'truss' ? 0xd67b46 : kind === 'under' ? 0x78bed6 :
+    kind === 'rail' ? 0x5e8275 : 0xc6c8c5;
+  const light = name === 'Dongjak' ? 0x75caff : kind === 'truss' ? 0xff7445 : kind === 'under' ? 0x6fcdff :
+    kind === 'arch' ? 0xffdc92 : wide ? 0xffbc63 : 0xffdfac;
+  const spans = name === 'Dongjak' ? 13 : wide ? 27 : kind === 'truss' ? 16 : Math.max(3, Math.round(length / (near ? 72 : 115)));
+  const bay = length / spans;
+  if (!detail) {
+    for (const side of wide ? [-13, 13] : [0]) {
+      deck.strip(p(0, side), p(length, side), wide ? 24 : width, z, rail ? 0x596977 : 0x687680, 3.4);
+      if (near || wide) deck.strip(p(0, side), p(length, side), 1.6, z + .35, 0xe8e0c8);
+    }
+    if (kind === 'double') deck.strip(p(0), p(length), 19, z - 9, 0x677880, 3);
+    if (name !== 'Seogang' && !rail) {
+      for (const side of [-1, 1]) beam(p(0, side * width / 2, -1), p(length, side * width / 2, -1), 2.4, light, true);
+    }
+    if (near) {
+      for (let j = 0; j < spans; j++) {
+        const s = (j + (wide ? .5 : 0)) * bay;
+        if (wide) { pier(s, -13, 9); pier(s, 13, 9); }
+        else pier(s, 0, width * .48);
+      }
+      if (!wide) pier(length, 0, width * .48);
+    }
+    return;
+  }
+  if (!near) {
+    for (let j = 0; j < spans; j++) {
+      const s = (j + .5) * bay;
+      deck.face([p(s - 3, 0, -z), p(s + 3, 0, -z), p(s + 3), p(s - 3)], 0xbcc1bf);
+    }
+  }
+  if (wide) for (const side of [-13, 13]) {
+    for (const offset of [-8, -2.7, 2.7, 8]) {
+      const k = side + offset;
+      deck.strip(p(0, k), p(length, k), 1.6, z - 2.8, 0x8b9d9c, 3.5);
+    }
+    for (let j = 0; j < spans; j++) {
+      const s = (j + .5) * bay;
+      deck.strip(p(s - 3, side), p(s + 3, side), 20, z - 4, 0xc1beb4, 3);
+      beam(p(s - 4, side, -5.5), p(s + 4, side, -5.5), 2.5, 0xffb763, true);
+    }
+  }
+  if (kind === 'arch') {
+    const dongjak = name === 'Dongjak';
+    const count = dongjak ? 13 : Math.max(1, Math.round(length / (name.startsWith('Hangang') ? 82 : 380)));
+    const span = length / count;
+    for (const side of [-1, 1]) {
+      const margin = side * (dongjak ? 5 : width / 2);
+      const n = dongjak ? 10 : 8;
+      const rise = dongjak ? 10.5 : Math.min(55, span * .16);
+      for (let j = 0; j < count; j++) {
+        const arch = (t: number) => p((j + t) * span, margin, 1.2 + 4 * t * (1 - t) * rise);
+        for (let i = 0; i < n; i++) {
+          const t = i / n;
+          beam(arch(t), arch((i + 1) / n), dongjak ? 1.9 : 2.6, light, true);
+          if (i && i % 2 === 0) {
+            const a = arch(t), b = p((j + t) * span, margin);
+            deck.face([a, b, [b[0] + dx, b[1] + dy, b[2]], [a[0] + dx, a[1] + dy, a[2]]], steel);
+          }
+        }
+      }
+      if (dongjak) deck.strip(p(0, side * 3), p(length, side * 3), 4.4, z + .5, 0x344559);
+    }
+  }
+  if (kind === 'rail' || kind === 'truss' || kind === 'under') {
+    const below = kind === 'under';
+    const count = kind === 'truss' ? 8 : spans;
+    const step = length / count;
+    const offsets = kind === 'rail' ? [-22, -7, 7, 22] : [-(below ? 15 : 6), below ? 15 : 6];
+    for (const side of offsets) {
+      for (let j = 0; j < count; j++) {
+        const node = (k: number, top: boolean) => {
+          const high = kind === 'truss' ? [4, 10, 16, 10, 4][k] : below ? 7 + Math.abs(k - 2) * 3 : 10;
+          return p((j + k / 4) * step, side, (top ? high : 1) * (below ? -1 : 1));
+        };
+        for (let i = 0; i < 4; i++) {
+          beam(node(i, true), node(i + 1, true), 2.3, rail ? steel : light, !rail);
+          beam(node(i, i % 2 === 0), node(i + 1, i % 2 === 1), 1.6, steel);
+        }
+      }
+    }
+  }
+  if (kind === 'cable') {
+    const s = length / 2;
+    deck.strip(p(s - 6), p(s + 6), 10, z + 88, 0xf4eee4, 88);
+    for (let i = -9; i <= 9; i++) if (i) beam(p(s, 0, 86), p(s + i * 22), 1.4, light, true);
+  }
+  if (near && !rail) for (let s = 12; s < length; s += 36) {
+    for (const k of [-width / 2, width / 2]) {
+      const a = p(s, k);
+      deck.face([a, p(s + .5, k), p(s + .5, k, 7), p(s, k, 7)], 0x656b6d);
+      deck.strip(p(s - 1.1, k), p(s + 1.1, k), 2, z + 7, 0xffdd9b, 1.5, lamp);
+    }
+  }
+}
+
+export function riverStructures() {
+  const deck = new Batch();
+  for (const route of crossings) crossing(deck, route, true);
+  for (const side of [-1, 1]) {
+    const edge = (s: number, offset: number, h: number) => [...at(s, side * offset), h];
+    for (let s = 300; s < 1170; s += 5) {
+      const i = Math.floor((s - 300) / 48) % 7;
+      const color = [0x74bbff, 0x9490ff, 0xf584bb, 0xffb988, 0xffe695, 0x73dcbe, 0x70cafa][i];
+      deck.face([edge(s, 16.2, 18.7), edge(s + 4.6, 16.2, 18.7), edge(s + 4.6, 16.2, 20), edge(s, 16.2, 20)], color, lamp);
+      deck.strip(at(s, side * 15.8), at(s, side * 17.4), .7, 19.6, 0x78949c, .8);
+    }
+    for (let s = 45; s < bridgeLength - 22; s += 30) {
+      deck.strip(at(s - 2, side * 8), at(s + 2, side * 8), 13, 17.6, 0xb8b7b1, 2.1);
+      deck.face([edge(s - 1.9, 13.6, 3), edge(s + 1.9, 13.6, 3), edge(s + 1.9, 13.6, 16), edge(s - 1.9, 13.6, 16)], 0x88c9e9, lamp);
+    }
+    for (let i = 0; i < JAMSU.length; i += 15) {
+      const rail = (t: number, h: number) => edge(JAMSU.southStation + t, JAMSU.width / 2, jamsuHeight(t) + h);
+      deck.face([rail(i, 0), rail(i + 15, 0), rail(i + 15, 1.2), rail(i, 1.2)], 0xe1c399);
+    }
+  }
+  return deck.upload();
+}
+
+export function riverPark() {
+  const park = new Batch();
+  const avenue = (a: Point, b: Point, shift: number, spacing: number, base: number, seed: number) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const length = Math.hypot(dx, dy);
+    const center = (s: number, d: number) => [a[0] + (dx * s - dy * d) / length, a[1] + (dy * s + dx * d) / length];
+    for (let s = spacing / 2; s < length; s += spacing) {
+      const [x, y] = center(s, shift + 4 * scatter(seed + s));
+      if (Math.abs(x + y * .37 - 598) < 21) continue;
+      if (s < spacing || (s - spacing / 2) % (spacing * 4) === 0) {
+        const [e, n] = center(s, shift * .55);
+        park.strip([e - 1.15, n], [e + 1.15, n], 2, base + 6, 0xffcf7c, 1.6, lamp);
+      }
+      crown(park, x, y, base, 3.1 + 2 * scatter(s + seed * 2));
+    }
+  };
+  for (const [i, line] of shoreline.entries()) {
+    for (let j = 1; j < line.length; j++) {
+      const a = line[j - 1], b = line[j];
+      if (Math.abs(a[0]) > 5600 || (!i && j > walkStart && j < walkStart + promenade.length)) continue;
+      avenue(a, b, 25, 24, 7, j);
+      avenue(a, b, 42, 40, 7, j + 313);
+    }
+  }
+  for (const road of expressways) {
+    for (let i = 1; i < road.length; i++) {
+      const a = road[i - 1], b = road[i];
+      if (Math.abs(a[0]) > 7200) continue;
+      const h = Math.max(a[2], b[2]);
+      park.strip(a, b, 1.3, h + .5, 0xc4b590);
+      avenue(a, b, 16, 38, h - 2, i);
+    }
+  }
+  for (const { kind, p } of data.park) {
+    if (kind === 'fountain' || kind === 'stage') {
+      park.prism(p, 6.3, 8.4, 0xa89985, kind === 'fountain' ? 0x67bcca : 0x908780);
+      for (const [x, y] of p) park.strip([x, y], [x + .6, y], .75, 9.5, 0xffce90, 1.3, lamp);
+    }
+    if (kind === 'court' || kind === 'parking') {
+      const [a, b] = p.map((p0, i) => [p0, p[(i + 1) % p.length]])
+        .sort(([a, b], [c, d]) => Math.hypot(c[0]-d[0], c[1]-d[1]) - Math.hypot(a[0]-b[0], a[1]-b[1]))[0];
+      const length = Math.hypot(b[0]-a[0], b[1]-a[1]);
+      const dx = (b[0]-a[0]) / length, dy = (b[1]-a[1]) / length;
+      const sign = Math.sign(p.reduce((area, q, i) => area + q[0]*p[(i+1)%p.length][1]-q[1]*p[(i+1)%p.length][0], 0));
+      const at = (s: number, t: number) => [a[0]+s*dx-t*dy*sign, a[1]+s*dy+t*dx*sign];
+      if (kind === 'court') {
+        for (const [i, q] of p.entries()) park.strip(q, p[(i+1)%p.length], .4, 6.9, 0xfff6da);
+        park.strip(at(length/2, 0), at(length/2, 15), .35, 7, 0xfff8ef);
+      } else for (let j = 6; j < length - 6; j += 3.4) {
+        park.strip(at(j, 1), at(j, 6), .22, 7, 0xf4eee7);
+        if (scatter(j + a[0]) < .58) park.strip(at(j + 1.6, 1), at(j + 1.6, 5.6), 2.2, 8.4,
+          [0x4a5e6a, 0xf0f1ee, 0x9caaa9, 0xb26a51][Math.floor(scatter(j) * 4)], 1.6);
+      }
+    }
+  }
+  for (const side of [-1, 1]) {
+    const edge = [[507,267],[523,259],[542,256],[558,251],[574,250],[591,253],[608,264],[623,280],[635,296],[647,305]];
+    for (let j = 1; j < edge.length; j++) {
+      const offset = (p: Point) => [p[0], p[1] + side * 2];
+      park.strip(offset(edge[j-1]), offset(edge[j]), 2.5, 8 + side * .45, 0xd1c1a6);
+    }
+  }
+  return park.upload();
+}
+
+export function riverFacades() {
+  const city = new Batch();
+  for (const row of shellBuildings) addBuilding(city, row, 'detail');
+  return city.upload();
+}
+
+export function riverTile(bytes: Uint8Array) {
+  const batch = new Batch();
+  let pos = 0, x = 0, y = 0;
+  function take() {
+    let n = 0, shift = 0;
+    while (pos < bytes.length && shift < 32) {
+      const b = bytes[pos++];
+      n |= (b & 127) << shift;
+      if (!(b & 128)) return (n >>> 1) ^ -(n & 1);
+      shift += 7;
+    }
+    throw Error('Invalid Han River coordinate');
+  }
+  while (pos < bytes.length) {
+    const count = take(), kind = take(), value = take(), elevation = take();
+    if (count < 5 || !(count % 2) || count > bytes.length) throw Error('Invalid Han River feature');
+    const row = [kind, value, elevation];
+    for (let j = 3; j < count; j += 2) row.push(x += take(), y += take());
+    if (kind >= 0) addBuilding(batch, row);
+    else if (kind === -4) {
+      const angle = value % 8 * Math.PI / 8;
+      const dx = Math.cos(angle), dy = Math.sin(angle);
+      const size = Math.floor(value / 64) * 3;
+      const point = (s: number) => [x * 5 + s * dx, y * 5 + s * dy];
+      const variation = scatter(x + y * 3);
+      const roof = Math.max(7, elevation * 4 - 5) + 8 + variation * 15;
+      batch.strip(point(-size), point(size), ((value >> 3) % 8) * 5, roof,
+        [0xbaafa4, 0xa5b0ac, 0xbfc3c1, 0xbcb8ae][Math.floor(variation * 4)], roof - 4, facade);
+    }
+    else if (kind === -3) crown(batch, x, y, elevation, Math.min(value / 10, 4));
+    else {
+      const street = kind === -2;
+      const width = street ? value : value / 10;
+      const z = street ? 10 : 7.1;
+      for (let j = 5; j < row.length; j += 2) {
+        const a = row.slice(j - 2, j), b = row.slice(j, j + 2);
+        batch.strip(a, b, width, z, street ? 0x80868a : elevation ? 0xb2806c : 0xdacbae);
+        if (street && width >= 7) batch.strip(a, b, .65, z + .4, 0xcac9b7);
+        if (street && width >= 10) {
+          const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy);
+          for (let s = 18; s < d; s += 48) {
+            const offset = width * .55 + 2;
+            const e = a[0] + (s * dx - dy * offset) / d, n = a[1] + (s * dy + dx * offset) / d;
+            crown(batch, e, n, z, 3.2 + 1.5 * scatter(e));
+            batch.strip([e - 1, n], [e + 1, n], 2, z + 10, 0xffca81, 1.6, lamp);
+          }
+        }
+      }
+    }
+  }
+  return batch.upload();
+}
+
 function bridge() {
   const deck = new Batch();
   const length = bridgeLength;
-  deck.strip(at(0), at(length), 32, 21, 0x6b7280, 4);
-  deck.strip(at(0), at(length), 1.4, 21.3, 0xffdc94);
+  for (let i = 1; i < banpoSpine.length; i++) {
+    const a = banpoSpine[i - 1][0], b = banpoSpine[i][0];
+    deck.strip(at(a - .9), at(b + .9), 32, 21, 0x596471, 4);
+    deck.strip(at(a), at(b), 1.4, 21.3, 0xffdc94);
+    for (const side of [-16, 16]) deck.strip(at(a, side), at(b, side), 1.4, 22, 0xffcc83, 1.4, lamp);
+  }
   deck.strip(at(length), at(length + 465), 32, 20.5, 0x636b78, 6);
   deck.strip(at(length), at(length + 465), 1.4, 21, 0xe5bf71);
   for (const side of [-1, 1]) {
@@ -392,24 +686,11 @@ function bridge() {
     }
   }
   for (const side of [-1, 1]) {
-    deck.strip(at(0, side * 16), at(length, side * 16), 2, 22, 0xffba67, 3, lamp);
     for (const s of stations) {
       deck.strip(at(s - 2, side * 11), at(s + 2, side * 11), 5, 17, 0xced0c8, 18);
     }
   }
-  const dongjak = (t: number) => [-1019.9 + 230.5 * t, -445.3 + 929.5 * t];
-  deck.strip(dongjak(0), dongjak(1), 41, 24, 0x618baa, 7);
-  for (let i = 0; i < 14; i++) {
-    const a = dongjak(i / 13), b = dongjak((i + 1) / 13);
-    deck.strip(a, dongjak((i + .11) / 13), 27, 20, 0xb8bab8, 21);
-    if (i === 13) break;
-    const arch = (t: number, offset: number) => [...dongjak((i + t) / 13), 24 + 50 * t * (1 - t) + offset];
-    for (let j = 0; j < 6; j++) {
-      const u = j / 6, v = (j + 1) / 6;
-      deck.face([arch(u, 0), arch(v, 0), arch(v, 3), arch(u, 3)], 0x5097cc, lamp);
-    }
-    deck.strip(a, b, 3, 26, 0xffc589, 3, lamp);
-  }
+  for (const route of crossings) crossing(deck, route, false);
   return deck.geometry();
 }
 
@@ -417,7 +698,7 @@ function islands() {
   const batch = new Batch();
   batch.strip([268, 270], [276, 210], 7, 5, 0xf4e2bf, 2);
   batch.strip([290, 272], [350, 266], 7, 5, 0xf4e2bf, 2);
-  for (const [i, ring] of data.islands.entries()) {
+  for (const [i, ring] of data.sebit.entries()) {
     batch.prism(ring, -1, 5, 0x516372, 0xede5d7);
     const cx = ring.reduce((sum, p) => sum + p[0], 0) / ring.length;
     const cy = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
@@ -431,23 +712,13 @@ function islands() {
   return batch.geometry();
 }
 
-export function createDiorama(phone: boolean, low = false, prepareWindow = false) {
-  function scalable(build: typeof banks) {
-    const base = build(phone, low);
-    if (!phone || !prepareWindow) return base;
-    const detail = build(false, false);
-    const combined = mergeGeometries([base, detail])!;
-    combined.userData.motionCount = base.userData.motionCount;
-    combined.userData.roomCount = base.getIndex()!.count;
-    combined.setDrawRange(0, combined.userData.roomCount);
-    return combined;
-  }
+export function createDiorama(_phone: boolean, _low = false, _prepareWindow = false) {
   const river = new Batch();
   river.face(shoreline.flat().map(p => [...p, 0]), 0x4d93aa, water);
   return {
     'Han water': river.geometry(),
-    'Riverbanks': scalable(banks),
-    'Seoul skyline': scalable(skyline),
+    'Riverbanks': banks(),
+    'Seoul skyline': skyline(),
     'Banpo and Jamsu': bridge(),
     'Sebitseom': islands(),
   };
@@ -455,8 +726,6 @@ export function createDiorama(phone: boolean, low = false, prepareWindow = false
 
 export function setDioramaMotion(batches: ReturnType<typeof createDiorama>, moving: boolean, windowView = false) {
   for (const geometry of [batches.Riverbanks, batches['Seoul skyline']]) {
-    const { roomCount, motionCount } = geometry.userData;
-    if (windowView) geometry.setDrawRange(roomCount ?? 0, Infinity);
-    else geometry.setDrawRange(0, moving ? motionCount : roomCount ?? Infinity);
+    geometry.setDrawRange(0, moving && !windowView ? geometry.userData.motionCount : Infinity);
   }
 }
