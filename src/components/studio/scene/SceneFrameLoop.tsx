@@ -2,13 +2,14 @@ import { useThree } from '@react-three/fiber';
 import { useLayoutEffect, useRef } from 'react';
 import { usePhone, useRenderTier } from './Device';
 import { setCameraMotion } from './motionIdle';
-import { tierDensity, trackTier } from './renderTier';
+import { bufferDensity, tierDensity, trackTier } from './renderTier';
 import type { RenderTier } from './renderTier';
-import { demandFrames, gestureWindow, motionBudget, refineDensity } from './frameCadence';
+import { demandFrames, gestureWindow, motionBudget } from './frameCadence';
 
-export function SceneFrameLoop({ active, settled, onTierChange }: {
+export function SceneFrameLoop({ active, settled, minimumTier, onTierChange }: {
   readonly active: boolean;
   readonly settled: boolean;
+  readonly minimumTier: 'low' | 'mid';
   readonly onTierChange?: (tier: RenderTier) => void;
 }) {
   const tier = useRenderTier();
@@ -32,20 +33,19 @@ export function SceneFrameLoop({ active, settled, onTierChange }: {
     const gesture = gestureWindow();
     const menus = '[role="menu"]:not([hidden]), [aria-expanded="true"]' +
       (CSS.supports('selector(:popover-open)') ? ', :popover-open' : '');
-    const sample = trackTier(tier);
+    const sample = trackTier(tier, minimumTier);
     const webgl = gl.getContext();
     const context = tier === 'low' && 'fenceSync' in webgl ? webgl : null;
     const pending: WebGLSync[] = [];
     let advancing = false;
     let skippedMs = 0;
-    const crop = tier === 'low' && CSS.supports('object-view-box', 'inset(50% 50% 0 0)');
-    let previousDensity = gl.getPixelRatio();
-    let refining = false;
+    let renderedInMotion = false;
     const loop = demandFrames((delta, intervalMs) => {
       while (context && pending.length) {
         const fence = pending[0];
         if (context.clientWaitSync(fence, 0, 0) === context.TIMEOUT_EXPIRED) {
-          if (pending.length === 1 && advancing && gesture.moving && refining) break;
+          // Submit the final sharp frame even when a slow GPU still has the drag frame queued.
+          if (renderedInMotion && (!gesture.moving || (pending.length === 1 && advancing))) break;
           skippedMs += intervalMs;
           loop.wake();
           return;
@@ -60,22 +60,12 @@ export function SceneFrameLoop({ active, settled, onTierChange }: {
       const { width, height } = state.size;
       const dpr = state.viewport.dpr;
       const moving = settled && gesture.moving && studio?.getAttribute('data-entry') !== 'capture';
-      const resting = tierDensity(tier, width * height, dpr, false);
-      const density = moving
-        ? budget(refining ? elapsed / 1000 : 0, width * height, tierDensity(tier, width * height, dpr, true))
-        : refining ? refineDensity(previousDensity, resting) : resting;
-      refining = density < resting;
-      setCameraMotion(moving || refining);
-      previousDensity = density;
-      const ratio = crop ? resting : density;
+      const cap = tierDensity(tier, width * height, dpr, moving);
+      const density = moving ? budget(renderedInMotion ? elapsed / 1000 : 0, width * height, cap) : cap;
+      setCameraMotion(moving);
+      renderedInMotion = moving;
+      const ratio = bufferDensity(width, height, density);
       if (ratio !== gl.getPixelRatio()) gl.setPixelRatio(ratio);
-      if (crop) {
-        const canvas = gl.domElement;
-        const w = Math.floor(width * density), h = Math.floor(height * density);
-        gl.setViewport(0, 0, w / ratio, h / ratio);
-        const inset = refining ? `inset(${100 * (1 - h / canvas.height)}% ${100 * (1 - w / canvas.width)}% 0 0)` : '';
-        canvas.style.setProperty('object-view-box', inset);
-      }
       state.advance(state.clock.elapsedTime + step);
       if (context && settled) {
         const fence = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -86,10 +76,10 @@ export function SceneFrameLoop({ active, settled, onTierChange }: {
       pose.copy(camera.matrixWorld);
       projection.copy(camera.projectionMatrix);
       advancing = changed;
-      gesture.advance(step, changed && settled);
-      if (gesture.settling || (refining && !gesture.moving)) loop.wake();
+      gesture.advance(changed && settled);
+      if (moving || gesture.busy) loop.wake();
       if (onTierChange && settled) {
-        const next = sample(elapsed, changed, gesture.busy || refining || !!studio?.querySelector(menus));
+        const next = sample(elapsed, changed, gesture.busy || moving || !!studio?.querySelector(menus));
         if (next !== tier) onTierChange(next);
       }
     }, window);
@@ -114,15 +104,11 @@ export function SceneFrameLoop({ active, settled, onTierChange }: {
       wake.current = null;
       setCameraMotion(false);
       loop.stop();
-      if (crop) {
-        gl.domElement.style.removeProperty('object-view-box');
-        gl.setViewport(0, 0, get().size.width, get().size.height);
-      }
       for (const fence of pending) context?.deleteSync(fence);
       for (const event of events) window.removeEventListener(event, input, true);
       for (const event of updates) window.removeEventListener(event, refresh, true);
     };
-  }, [active, get, phone, settled, tier, onTierChange]);
+  }, [active, get, phone, settled, tier, minimumTier, onTierChange]);
   // Imperative prop effects (lighting, camera commands, reader state) may
   // change no JSX attributes, so wake on their parent commit as well.
   useLayoutEffect(() => { wake.current?.(settled ? .8 : .1); });

@@ -42,43 +42,33 @@ export function motionBudget(phone: boolean) {
         samples = slow = 0;
       }
     }
-    return Math.max(.4, Math.min(cap, Math.sqrt((phone ? 400_000 : 800_000) / pixels)) * scale);
+    const floor = Math.max(1, Math.min(1.25, cap));
+    return Math.max(floor, Math.min(cap, Math.sqrt((phone ? 800_000 : 2_000_000) / pixels)) * scale);
   };
 }
 
-export function refineDensity(previous: number, resting: number) {
-  for (const step of [.75, 1, 1.5]) {
-    if (step > previous && step < resting) return step;
-  }
-  return resting;
-}
-
-export function gestureWindow() {
+// The camera's animation delta is clamped for physics. Resolution restoration must use wall time,
+// including skipped GPU frames and a finger that is still touching the screen without moving.
+export function gestureWindow(now = () => performance.now()) {
   const pointers = new Set<number>();
-  let tail = 0;
-  let moving = false;
+  let motionUntil = 0;
+  let busyUntil = 0;
+  function moved() {
+    motionUntil = busyUntil = now() + 180;
+  }
   return {
     input(type: string, id: number, scene: boolean) {
-      if (type === 'pointerdown') pointers.add(id);
+      if (type === 'pointerdown' && scene) pointers.add(id);
       if (type === 'pointerup' || type === 'pointercancel') pointers.delete(id);
       if (type === 'blur') pointers.clear();
       if (type === 'pointermove' && !pointers.has(id)) return;
-      if (scene && (type === 'pointerdown' || type === 'wheel' || type === 'pointermove' || type === 'office:motion')) moving = true;
-      tail = .18;
+      if (scene && (type === 'pointerdown' || type === 'wheel' || type === 'pointermove' || type === 'office:motion')) moved();
+      else busyUntil = now() + 180;
     },
-    advance(delta: number, changed: boolean) {
-      if (changed) {
-        moving = true;
-        tail = .18;
-      } else if (!pointers.size) {
-        tail = Math.max(0, tail - delta);
-        if (!tail) {
-          moving = false;
-        }
-      }
+    advance(changed: boolean) {
+      if (changed) moved();
     },
-    get busy() { return pointers.size > 0 || tail > 0; },
-    get settling() { return !pointers.size && tail > 0; },
-    get moving() { return moving; },
+    get busy() { return now() < busyUntil; },
+    get moving() { return now() < motionUntil; },
   };
 }

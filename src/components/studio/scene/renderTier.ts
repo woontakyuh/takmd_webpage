@@ -6,13 +6,27 @@ type Capabilities = {
   readonly memory?: number;
   readonly pixels: number;
   readonly touch: boolean;
+  readonly platform?: string;
+  readonly userAgent?: string;
 };
 
-export function selectTier({ renderer, cores, memory, pixels, touch }: Capabilities): RenderTier {
-  if (/swiftshader|llvmpipe|microsoft basic render|intel|\buhd\b|\biris\b/i.test(renderer)) return 'low';
-  if (/apple (?:m\d|gpu)/i.test(renderer) && !touch) return 'high';
-  if ((cores > 0 && cores <= 4) || (memory && memory <= 4)) return 'low';
-  if (touch || cores <= 6 || (pixels > 5_000_000 && cores < 12)) return 'mid';
+const SOFTWARE = /swiftshader|llvmpipe|softpipe|microsoft basic render|software rasterizer|\bwarp\b/i;
+const INTEL = /intel|\buhd\b|\biris\b/i;
+
+function appleGraphics({ renderer, platform = '', userAgent = '', touch }: Capabilities) {
+  if (SOFTWARE.test(renderer) || INTEL.test(renderer)) return false;
+  if (/\bapple (?:[am]\d|gpu|metal)/i.test(renderer)) return true;
+  // WebKit may mask the GPU, and iPadOS can present itself as a desktop Mac.
+  return /iPhone|iPad|iPod/i.test(platform + ' ' + userAgent)
+    || (touch && /MacIntel|Macintosh/i.test(platform + ' ' + userAgent))
+    || /Mac.*arm/i.test(platform);
+}
+
+export function selectTier(device: Capabilities): RenderTier {
+  const { renderer, cores, memory, pixels, touch } = device;
+  if (SOFTWARE.test(renderer)) return 'low';
+  if (appleGraphics(device)) return 'high';
+  if (INTEL.test(renderer) || (memory && memory <= 4) || touch || cores <= 6 || (pixels > 5_000_000 && cores < 12)) return 'mid';
   return 'high';
 }
 
@@ -35,20 +49,24 @@ function rendererName() {
   return cachedRenderer;
 }
 
-export function detectTier() {
+export function detectTier(): {
+  tier: RenderTier; forced: boolean; software: boolean; minimum: 'low' | 'mid';
+} {
   const param = new URLSearchParams(location.search).get('tier');
   const forced = param === 'low' || param === 'mid' || param === 'high';
-  const renderer = forced ? '' : rendererName();
+  if (forced) return { tier: param, forced, software: false, minimum: 'low' };
+  const renderer = rendererName();
   const memory = 'deviceMemory' in navigator && typeof navigator.deviceMemory === 'number' ? navigator.deviceMemory : undefined;
-  const tier: RenderTier = forced ? param : selectTier({
+  const device = {
     renderer, cores: navigator.hardwareConcurrency, memory,
     pixels: screen.width * screen.height * devicePixelRatio ** 2,
-    touch: navigator.maxTouchPoints > 0,
-  });
-  return { tier, forced, software: /swiftshader|llvmpipe|microsoft basic render/i.test(renderer) };
+    touch: navigator.maxTouchPoints > 0, platform: navigator.platform, userAgent: navigator.userAgent,
+  };
+  const minimum = appleGraphics(device) ? 'mid' : 'low';
+  return { tier: selectTier(device), forced, software: SOFTWARE.test(renderer), minimum };
 }
 
-export function trackTier(initial: RenderTier) {
+export function trackTier(initial: RenderTier, minimum: 'low' | 'mid' = 'low') {
   let current = initial;
   let pending: RenderTier | undefined;
   let warmup = true;
@@ -72,7 +90,7 @@ export function trackTier(initial: RenderTier) {
     slow = over ? slow + (warmup && p90 > 50 ? 2 : 1) : 0;
     fast = p90 < 18 && !warmup ? fast + 1 : 0;
     if (slow >= 2 || fast >= 5) {
-      const next = slow >= 2 ? (current === 'high' ? 'mid' : 'low') : (current === 'low' ? 'mid' : 'high');
+      const next = slow >= 2 ? (current === 'high' ? 'mid' : minimum) : (current === 'low' ? 'mid' : 'high');
       if (busy && next !== current) pending = next;
       else current = next;
       slow = fast = 0;
@@ -84,9 +102,18 @@ export function trackTier(initial: RenderTier) {
   };
 }
 
-export function tierDensity(tier: RenderTier, pixels: number, dpr: number, moving: boolean) {
-  if (moving) return Math.min(dpr, tier === 'low' ? .5 : tier === 'mid' ? .625 : .75);
-  if (tier === 'high') return Math.max(.75, dpr);
-  if (tier === 'low') return Math.max(.75, Math.min(1, dpr));
-  return Math.max(.75, Math.min(dpr, 1.15, Math.sqrt(1_400_000 / pixels)));
+export function tierDensity(tier: RenderTier, _pixels: number, dpr: number, moving: boolean) {
+  // Keep low-density software canvases at 1x, then ramp up to full Retina resolution.
+  const resting = tier === 'low'
+    ? Math.max(1, Math.min(2, 1 + (dpr - 1.25) / .75))
+    : Math.max(1, Math.min(2, dpr));
+  return moving ? Math.min(resting, tier === 'high' ? 1.5 : tier === 'mid' ? 1.375 : 1.25) : resting;
+}
+
+// Three floors each backing dimension. Round the ratio up enough for both axes on odd phone sizes.
+export function bufferDensity(width: number, height: number, density: number) {
+  if (width <= 0 || height <= 0) return density;
+  if (Number.isInteger(width * density) && Number.isInteger(height * density)) return density;
+  const ratio = Math.max(Math.ceil(width * density) / width, Math.ceil(height * density) / height);
+  return Math.min(2, ratio + Number.EPSILON);
 }

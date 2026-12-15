@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { detectTier, selectTier, tierDensity, trackTier } from './renderTier';
+import { bufferDensity, detectTier, selectTier, tierDensity, trackTier } from './renderTier';
 import { demandFrames, gestureWindow } from './frameCadence';
 
 const desktop = { renderer: '', cores: 8, memory: 8, pixels: 1920 * 1080, touch: false };
@@ -19,8 +19,8 @@ test.each([true, false])('renderer probe is cached without explicit context loss
   const saved = Object.getOwnPropertyDescriptors(globalThis);
   try {
     for (const [key, value] of Object.entries(mocks)) Object.defineProperty(globalThis, key, { value, configurable: true });
-    expect(detectTier().tier).toBe('low');
-    expect(detectTier().tier).toBe('low');
+    expect(detectTier().tier).toBe('mid');
+    expect(detectTier().tier).toBe('mid');
     expect(calls).toEqual(['offscreen', ...offscreen ? [] : ['html'], 'WEBGL_debug_renderer_info']);
   } finally {
     for (const key of Object.keys(mocks)) {
@@ -31,11 +31,14 @@ test.each([true, false])('renderer probe is cached without explicit context loss
 });
 
 test('GPU hints and device constraints set initial quality', () => {
-  for (const renderer of ['Intel Graphics', 'UHD 630', 'Iris Xe', 'Microsoft Basic Render Driver', 'ANGLE SwiftShader', 'llvmpipe']) {
+  for (const renderer of ['Microsoft Basic Render Driver', 'ANGLE SwiftShader', 'llvmpipe', 'Mesa softpipe', 'Software Rasterizer']) {
     expect(selectTier({ ...desktop, renderer })).toBe('low');
   }
-  expect(selectTier({ ...desktop, memory: 4 })).toBe('low');
-  expect(selectTier({ ...desktop, cores: 4 })).toBe('low');
+  for (const renderer of ['Intel Graphics', 'UHD 630', 'Iris Xe']) {
+    expect(selectTier({ ...desktop, renderer })).toBe('mid');
+  }
+  expect(selectTier({ ...desktop, memory: 4 })).toBe('mid');
+  expect(selectTier({ ...desktop, cores: 4 })).toBe('mid');
   expect(selectTier({ ...desktop, touch: true })).toBe('mid');
   expect(selectTier({ ...desktop, pixels: 8e6 })).toBe('mid');
   expect(selectTier({ ...desktop, renderer: 'NVIDIA RTX 3080' })).toBe('high');
@@ -71,45 +74,80 @@ test('downgrades require two slow windows, promotion waits five fast windows', (
   expect(run(79, 16)).toBe('mid');
 });
 
-test('motion limits pixel density without sacrificing resting detail', () => {
-  for (const pixels of [815 * 440, 1280 * 720, 8e6]) {
-    expect(tierDensity('low', pixels, 1, true)).toBe(.5);
-    expect(tierDensity('mid', pixels, 1, true)).toBeGreaterThan(.5);
+test('masked iOS, iPad desktop mode and Apple Silicon start high even with little reported memory', () => {
+  for (const hint of [
+    { renderer: 'Apple GPU' }, { renderer: 'Apple A17 Pro' }, { renderer: 'ANGLE Metal Renderer: Apple M3 Max' },
+    { renderer: 'WebKit WebGL', platform: 'iPhone' }, { userAgent: 'Mozilla/5.0 (iPad; CPU OS 17_2 like Mac OS X)' },
+    { platform: 'MacIntel' }, { platform: 'MacARM64', touch: false },
+  ]) {
+    expect(selectTier({ ...desktop, pixels: 12e6, memory: 2, cores: 4, touch: true, ...hint })).toBe('high');
   }
-  expect(tierDensity('high', 8e6, 2, false)).toBe(2);
-  expect(tierDensity('high', 8e6, 2, true)).toBe(.75);
-  expect(tierDensity('mid', 360000, 2, false)).toBe(1.15);
-  expect(tierDensity('low', 360000, 2, false)).toBe(1);
-  for (const tier of ['mid', 'low']) {
-    expect(tierDensity(tier, 1280 * 720, 2, true)).toBeLessThan(tierDensity(tier, 1280 * 720, 2, false));
+  expect(selectTier({ ...desktop, platform: 'iPhone', touch: true, renderer: 'SwiftShader' })).toBe('low');
+});
+
+test('sustained pressure never takes Apple GPUs below mid, including pending tier changes', () => {
+  const sample = trackTier('high', 'mid');
+  for (let i = 0; i < 48; ++i) expect(sample(80, true, true)).toBe('high');
+  expect(sample(80, true, false)).toBe('mid');
+  for (let i = 0; i < 256; ++i) expect(sample(120, true)).toBe('mid');
+});
+
+test.each(['low', 'mid', 'high'])('all canvas sizes respect CSS and Retina pixel floors on %s', tier => {
+  for (const [width, height] of [[307, 800], [393, 852], [815, 440], [1280, 720], [3840, 2160]]) {
+    for (const dpr of [.75, 1, 1.25, 1.5, 1.99, 2, 3]) {
+      for (const moving of [false, true]) {
+        const density = tierDensity(tier, width * height, dpr, moving);
+        const ratio = bufferDensity(width, height, density);
+        const floor = dpr < 2 ? 1 : moving ? 1.25 : 2;
+        expect(ratio).toBeLessThanOrEqual(2);
+        expect(Math.floor(width * ratio) / width).toBeGreaterThanOrEqual(floor);
+        expect(Math.floor(height * ratio) / height).toBeGreaterThanOrEqual(floor);
+      }
+    }
   }
 });
 
-test('drag and pinch retain motion mode until the final pointer settles', () => {
-  const gesture = gestureWindow();
+test('software rendering preserves 1x at 815×440 and smoothly approaches Retina', () => {
+  for (const moving of [false, true]) {
+    const sample = dpr => tierDensity('low', 815 * 440, dpr, moving);
+    expect(sample(1.25)).toBe(1);
+    expect(Math.abs(sample(1.99) - sample(2))).toBeLessThan(.02);
+  }
+});
+
+test('pinch follows the moving finger and exits even without a final pointerup', () => {
+  let now = 0;
+  const gesture = gestureWindow(() => now);
   gesture.input('pointerdown', 1, true);
   gesture.input('pointerdown', 2, true);
   gesture.input('pointerup', 1, true);
-  gesture.advance(2, false);
+  now = 150;
+  gesture.input('pointermove', 2, true);
+  now = 300;
+  expect(gesture.moving).toBe(true);
+  now = 400;
+  expect(gesture.moving).toBe(false);
+  expect(gesture.busy).toBe(false);
+  gesture.input('pointermove', 2, true);
   expect(gesture.moving).toBe(true);
   gesture.input('pointercancel', 2, true);
-  gesture.advance(.15, false);
-  expect(gesture.busy).toBe(true);
-  gesture.advance(.2, false);
-  expect(gesture.busy).toBe(false);
+  now = 640;
+  gesture.input('pointermove', 2, true);
+  expect(gesture.moving).toBe(false);
 });
 
 test('tier change waits through wheel, camera damping and open menu', () => {
   const sample = trackTier('high');
-  const gesture = gestureWindow();
+  let now = 0;
+  const gesture = gestureWindow(() => now);
   for (let i = 0; i < 50; i++) {
     gesture.input('wheel', -1, true);
-    gesture.advance(.05, false);
+    now += 50;
     expect(sample(60, true, gesture.busy)).toBe('high');
   }
-  gesture.advance(.4, true);
+  gesture.advance(true);
   expect(sample(60, true, gesture.busy)).toBe('high');
-  gesture.advance(.4, false);
+  now += 400;
   expect(gesture.busy).toBe(false);
   const menuOpen = true;
   expect(sample(60, false, gesture.busy || menuOpen)).toBe('high');

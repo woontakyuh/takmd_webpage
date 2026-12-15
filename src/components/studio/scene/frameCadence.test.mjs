@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { detailQueue } from './motionIdle';
-import { demandFrames, gestureWindow, motionBudget, refineDensity } from './frameCadence';
+import { demandFrames, gestureWindow, motionBudget } from './frameCadence';
 
 function frameClock() {
   let id = 0;
@@ -54,16 +54,15 @@ test('a stage gets multiple frames and unmount cancels any outstanding animation
   expect(clock.count).toBe(0);
 });
 
-test.each([false, true])('motion caps pixels and reduces density only for sustained slow frames (phone=%s)', phone => {
+test.each([false, true])('sustained pressure respects the physical floor (phone=%s)', phone => {
   const budget = motionBudget(phone);
-  const sample = delta => budget(delta, 2_000_000, 2);
-  const full = sample(.05);
-  expect(full * full * 2_000_000).toBeLessThanOrEqual(phone ? 400_001 : 1_600_001);
-  for (let i = 0; i < 11; i++) expect(sample(.016)).toBe(full);
-  for (let i = 0; i < 12; i++) sample(.04);
-  const reduced = sample(.016);
-  expect(reduced).toBeLessThan(full);
-  for (let i = 0; i < 24; i++) expect(sample(.016)).toBe(reduced);
+  for (const cap of [1, 1.15, 1.25, 1.5, 2]) {
+    for (let frame = 0; frame < 60; ++frame) {
+      const ratio = budget(.09, 3840 * 2160, cap);
+      expect(ratio).toBeGreaterThanOrEqual(Math.min(cap, 1.25));
+      expect(ratio).toBeLessThanOrEqual(cap);
+    }
+  }
 });
 
 test('camera input cancels idle delivery until refinement ends, one task per frame', () => {
@@ -85,27 +84,31 @@ test('camera input cancels idle delivery until refinement ends, one task per fra
   expect(clock.count).toBe(0);
 });
 
-test('a new focus interrupts refinement immediately, without waiting for a pose delta', () => {
-  const input = gestureWindow();
+test('focus, damping and wheel use elapsed time, independent of the animation delta clamp', () => {
+  let now = 0;
+  const input = gestureWindow(() => now);
   input.input('wheel', -1, true);
   expect(input.moving).toBe(true);
-  input.advance(.17, false);
+  now = 170;
   expect(input.moving).toBe(true);
-  input.advance(.02, false);
+  now = 190;
   expect(input.moving).toBe(false);
-  expect(refineDensity(.5, 1.25)).toBe(.75);
   input.input('office:motion', -1, true);
   expect(input.moving).toBe(true);
-  for (let i = 0; i < 20; i++) input.advance(.016, true);
-  expect(input.moving).toBe(true);
-  input.advance(.2, false);
+  for (let i = 0; i < 20; i++) {
+    now += 100;
+    input.advance(true);
+    expect(input.moving).toBe(true);
+  }
+  now += 270;
   expect(input.busy).toBe(false);
+  expect(input.moving).toBe(false);
 });
 
-test('coarse resolution recovers after four fast windows without exceeding the tier cap', () => {
+test('resolution budget recovers after four fast windows without exceeding its cap', () => {
   const budget = motionBudget(false);
-  const frame = delta => budget(delta, 815 * 440, .5);
+  const frame = delta => budget(delta, 815 * 440, 1.5);
   for (let i = 0; i < 12; i++) frame(.04);
-  for (let i = 0; i < 47; i++) expect(frame(.016)).toBeLessThan(.5);
-  expect(frame(.016)).toBe(.5);
+  for (let i = 0; i < 47; i++) expect(frame(.016)).toBeLessThan(1.5);
+  expect(frame(.016)).toBe(1.5);
 });

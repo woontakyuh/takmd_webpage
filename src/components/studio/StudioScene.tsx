@@ -86,13 +86,14 @@ export function StudioScene(props: StudioSceneProps & {
   const windowOpen = (props.blindLift[0] + props.blindLift[1]) / 2;
   return (
     <Canvas ref={canvas} frameloop="never" camera={{ position: [...TOUR[props.viewCommand.view].position], fov: 42, near: 0.015, far: 60 }}
-      dpr={tier === 'low' ? 1 : tier === 'mid' ? [1, mobile ? 1 : 1.15] : props.entry === 'capture' ? 2 : [1, mobile ? 1 : props.selected === 'books' ? 2 : 1.25]}
+      dpr={props.entry === 'capture' ? 2 : [1, 2]}
       shadows={{ type: tier === 'low' ? BasicShadowMap : PCFShadowMap }}
       gl={{ alpha: true, antialias: hardware.tier !== 'low', powerPreference: 'high-performance' }}
       // A phone's web process is killed near 1.5 GB and the room held 858 MB of textures alone, fifteen of them 2048².
       // Three resizes any image above this limit on a canvas before upload, so capping it here caps every loader at once.
       onCreated={({ gl }) => {
         renderer.current = gl;
+        gl.domElement.style.imageRendering = 'auto';
         limitTextures(gl, hardware.software, mobile);
         if (ACADEMIC_OFFICE || mobile) servePhoneImages(mobile);
         useTexture.preload(props.familyPhotoSrc);
@@ -104,7 +105,7 @@ export function StudioScene(props: StudioSceneProps & {
       <RoomReadyProvider ready={props.roomReady}>
       <GuidedViewProvider section={props.guidedSection ?? null}>
       <SceneFrameLoop active={!props.contextLost && visible && (!props.paused || !props.roomReady)} settled={props.roomReady && (props.entry === 'complete' || props.entry === 'reading')}
-        onTierChange={hardware.forced || hardware.software ? undefined : setTier} />
+        minimumTier={hardware.minimum} onTierChange={hardware.forced || hardware.software ? undefined : setTier} />
       <Suspense fallback={null}>
         {RIVER_SHELL && <RiverView night={props.night} sky={sun.windowSky} overview={props.viewCommand.view === 0 && !props.selected} reducedMotion={props.reducedMotion} />}
         <OfficeDetails {...props} phone={mobile} daylight={skyFill} />
