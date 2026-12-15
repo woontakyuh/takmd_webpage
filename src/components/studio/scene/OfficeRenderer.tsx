@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { BasicShadowMap, Frustum, Matrix4, Mesh, MeshPhysicalMaterial, PCFShadowMap, Vector3, Vector4 } from 'three';
+import { Frustum, Matrix4, Mesh, MeshPhysicalMaterial, PCFShadowMap, SpotLight, Vector3, Vector4 } from 'three';
 import type { BufferGeometry } from 'three';
 import type { StudioSceneProps } from '../types';
 import { DistantGlass } from './DistantGlass';
@@ -10,6 +10,7 @@ import { cameraMoving } from './motionIdle';
 import { bufferDensity, tierDensity } from './renderTier';
 import { useRoomReady } from './DeferredAssets';
 import { diffusePass } from './diffusePass';
+import { updateSpotShadow } from './roomShadows';
 
 type ShadowSnapshot = {
   readonly matrix: Matrix4;
@@ -61,9 +62,9 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
     };
   }, [gl]);
   useLayoutEffect(() => {
-    gl.shadowMap.type = low ? BasicShadowMap : PCFShadowMap;
+    gl.shadowMap.type = PCFShadowMap;
     gl.shadowMap.needsUpdate = true;
-  }, [gl, lighting, tier, low]);
+  }, [gl, lighting.position, tier]);
 
   // Run after controls and all object animation callbacks, then render once.
   useFrame(({ scene, camera, size, invalidate }) => {
@@ -82,6 +83,7 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
     glass.beginFrame();
     scene.traverseVisible(object => {
       if (object.userData.animating === true) invalidate();
+      if (object instanceof SpotLight && object.castShadow && updateSpotShadow(object)) gl.shadowMap.needsUpdate = true;
       if (!(object instanceof Mesh)) return;
       if (warm && object.frustumCulled) {
         object.frustumCulled = false;

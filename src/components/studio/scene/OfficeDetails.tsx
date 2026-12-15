@@ -1,4 +1,7 @@
 import { Movable } from './Movable';
+import { useLayoutEffect, useRef } from 'react';
+import type { DirectionalLight } from 'three';
+import { fitRoomShadow, SHADOW_SIZE } from './roomShadows';
 import { Environment, Lightformer } from '@react-three/drei';
 import { StaticMerge } from './StaticMerge';
 import { PhoneMerge } from './PhoneMerge';
@@ -26,7 +29,10 @@ export function OfficeDetails(props: StudioSceneProps & { readonly phone: boolea
   const { phone: mobile, daylight: skyFill, lighting: { sun, position } } = props;
   const tier = useRenderTier();
   const low = tier === 'low';
-  const shadowSize = low ? 512 : mobile || tier === 'mid' ? 1024 : 2048;
+  const sunlight = useRef<DirectionalLight>(null);
+  useLayoutEffect(() => {
+    if (sunlight.current) fitRoomShadow(sunlight.current);
+  }, [position]);
   return <>
     <StaticMerge />
     {(mobile || low) && <PhoneMerge />}
@@ -34,10 +40,8 @@ export function OfficeDetails(props: StudioSceneProps & { readonly phone: boolea
     <ambientLight intensity={low ? .48 + skyFill * .86 + sun.lamp * .84 : 0.06 + skyFill * 0.16}
       color={low && sun.lamp > .1 ? props.roomPalette.color : PALETTE.paperLight} />
     <hemisphereLight args={[low ? PALETTE.paperLight : sun.skyColor, PALETTE.walnut, low ? .4 + skyFill * .79 + sun.lamp * .76 : 0.10 + skyFill * 0.48]} />
-    <directionalLight key={shadowSize} position={[...position]} intensity={sun.sunIntensity}
-      color={sun.sunColor} castShadow shadow-mapSize={[shadowSize, shadowSize]}
-      shadow-camera-left={-5} shadow-camera-right={5} shadow-camera-top={6} shadow-camera-bottom={-5}
-      shadow-normalBias={0.018} shadow-bias={-0.0001} shadow-radius={3} />
+    <directionalLight ref={sunlight} name="Window sunlight" position={[...position]} intensity={sun.sunIntensity}
+      color={sun.sunColor} castShadow shadow-mapSize={[SHADOW_SIZE, SHADOW_SIZE]} />
     <directionalLight position={[4, 4, -3]} intensity={low ? .44 + sun.lamp * .92 : 0.04 + skyFill * 0.18} color={low ? props.roomPalette.color : PALETTE.paperLight} />
     <spotLight visible={!low} name="Room ceiling fill" position={[0, ROOM.architecture.height - 0.13, 0]} intensity={sun.lamp * 0.85} distance={7} decay={2}
       angle={1.3} penumbra={1} color={props.roomPalette.color} />

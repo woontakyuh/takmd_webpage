@@ -1,7 +1,7 @@
 import { useTexture } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { BasicShadowMap, MathUtils, PCFShadowMap, type WebGLRenderer } from 'three';
+import { MathUtils, PCFShadowMap, type WebGLRenderer } from 'three';
 import { OfficeRenderer } from './scene/OfficeRenderer';
 import { SceneFrameLoop } from './scene/SceneFrameLoop';
 import { GuidedViewProvider } from './scene/GuidedView';
@@ -87,7 +87,7 @@ export function StudioScene(props: StudioSceneProps & {
   return (
     <Canvas ref={canvas} frameloop="never" camera={{ position: [...TOUR[props.viewCommand.view].position], fov: 42, near: 0.015, far: 60 }}
       dpr={props.entry === 'capture' ? 2 : [1, 2]}
-      shadows={{ type: tier === 'low' ? BasicShadowMap : PCFShadowMap }}
+      shadows={{ type: PCFShadowMap }}
       gl={{ alpha: true, antialias: hardware.tier !== 'low', powerPreference: 'high-performance' }}
       // A phone's web process is killed near 1.5 GB and the room held 858 MB of textures alone, fifteen of them 2048².
       // Three resizes any image above this limit on a canvas before upload, so capping it here caps every loader at once.
