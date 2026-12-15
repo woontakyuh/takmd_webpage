@@ -24,6 +24,48 @@ export function observeScene() {
     }
   }, true);
 
+  window.openingSight = subject => {
+    const { scene, camera, raycaster, controls } = window.office();
+    scene.updateMatrixWorld(true);
+    camera.updateMatrixWorld();
+    const ray = new raycaster.constructor();
+    ray.camera = camera;
+    const near = [], lamps = [];
+    scene.traverseVisible(mesh => {
+      if (subject === 'Front' && mesh.name === 'Linen floor lamp') {
+        mesh.traverse(child => { if (child.isMesh) lamps.push(child); });
+      }
+      if (!mesh.isMesh) return;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      if (!materials.some(m => m.visible && m.colorWrite && m.opacity >= .2)) return;
+      for (let node = mesh; node; node = node.parent) if (node.name === 'Banpo diorama') return;
+      if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+      if (!mesh.isInstancedMesh && mesh.geometry.boundingSphere.clone().applyMatrix4(mesh.matrixWorld)
+        .distanceToPoint(camera.position) > 1.6) return;
+      near.push(mesh);
+    });
+    const blocked = new Set();
+    let samples = 0;
+    for (let x = 0; x <= 32; x++) for (let y = 0; y <= 24; y++) {
+      ray.setFromCamera({ x: x / 16 - 1, y: y / 12 - 1 }, camera);
+      samples++;
+      const hits = [];
+      ray.far = 1.6;
+      for (const mesh of near) {
+        if (mesh.userData.staticMerge === 'merged') mesh.constructor.prototype.raycast.call(mesh, ray, hits);
+        else mesh.raycast(ray, hits);
+      }
+      for (const hit of hits) {
+        let owner = hit.object;
+        while (!owner.name && owner.parent) owner = owner.parent;
+        blocked.add(owner.name || hit.object.type);
+      }
+      ray.far = camera.far;
+      if (ray.intersectObjects(lamps, false).length) blocked.add('Linen floor lamp');
+    }
+    return { subject, eye: camera.position.toArray(), target: controls.target.toArray(), fov: camera.getEffectiveFOV(),
+      samples, lamps: lamps.length, blocked: [...blocked] };
+  };
   window.deskSight = () => {
     const { scene, camera, raycaster } = window.office();
     scene.updateMatrixWorld(true);

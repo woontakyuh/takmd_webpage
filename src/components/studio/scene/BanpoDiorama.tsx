@@ -4,7 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { BackSide, Box3, Color, DoubleSide, Frustum, Matrix4, PerspectiveCamera, ShaderMaterial, Vector3, Vector4 } from 'three';
 import type { Group, WebGLRenderer } from 'three';
 import { createGlassProjector, looksTowardRear } from './WindowRenderRegion';
-import { createBridgeLights, createDiorama, setDioramaMotion } from './BanpoDioramaGeometry';
+import { createBridgeLights, createDiorama, createWalkTrees, setDioramaMotion } from './BanpoDioramaGeometry';
 import { useSceneInspection } from './SceneInspection';
 import { cameraMoving } from './motionIdle';
 import { ROOM } from './config';
@@ -173,6 +173,11 @@ export function BanpoDiorama({ sky, night, ambient, phone }: Props) {
     uniforms, vertexShader, fragmentShader, toneMapped: false, side: DoubleSide,
   }), [uniforms]);
   const lights = useMemo(() => createBridgeLights(material), [material]);
+  const trees = useMemo(() => createWalkTrees(material, reduced), [material, reduced]);
+  useLayoutEffect(() => () => {
+    trees.dispose();
+    trees.geometry.dispose();
+  }, [trees]);
   const traffic = useMemo(() => createBanpoTraffic(uniforms), [uniforms]);
   useLayoutEffect(() => traffic.dispose, [traffic]);
   useLayoutEffect(() => () => {
@@ -205,6 +210,7 @@ export function BanpoDiorama({ sky, night, ambient, phone }: Props) {
     </mesh>
     <primitive {...bounds} object={traffic.mesh} />
     <primitive {...bounds} object={lights} name="Banpo bridge lights" frustumCulled={false} raycast={() => undefined} />
+    <primitive {...bounds} object={trees} name="Han riverside walk trees" frustumCulled={false} raycast={() => undefined} />
     {Object.entries(geometry).map(([name, batch]) =>
       <mesh {...bounds} key={name} name={name} geometry={batch} material={material}
         frustumCulled={false} raycast={() => undefined} />)}

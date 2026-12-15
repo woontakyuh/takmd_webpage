@@ -125,7 +125,8 @@ function crown(batch: Batch, x: number, y: number, base: number, r: number, phon
   const seed = scatter(x + y);
   const colors = [0x528053, 0x4b805e, 0x73994c, 0x859e44, 0x367062, 0x94ab54];
   const color = colors[Math.floor(seed * colors.length)];
-  const count = phone ? 4 : 5;
+  const distant = Math.hypot(x - riverOrigin[0], y - riverOrigin[1]) > 1450;
+  const count = phone || distant ? 4 : 5;
   const edge = Array.from({ length: count }, (_, i) => {
     const angle = i * 2 * Math.PI / count + seed * 3;
     return [x + Math.cos(angle) * r, y + Math.sin(angle) * r, base + r * (1.2 + .36 * scatter(i + x))];
@@ -133,10 +134,105 @@ function crown(batch: Batch, x: number, y: number, base: number, r: number, phon
   for (let i = 0; i < count; i++) {
     const pair = [edge[i], edge[(i + 1) % count]];
     batch.face([...pair, [x + r * .24, y, base + r * (1.9 + seed * .53)]], color);
-    if (pair[0][0] + pair[1][0] - 2 * x > pair[0][1] + pair[1][1] - 2 * y)
+    if (!distant && pair[0][0] + pair[1][0] - 2 * x > pair[0][1] + pair[1][1] - 2 * y)
       batch.face([...pair, [x, y, base]], 0x365e40);
   }
-  if (!phone && y < 350) batch.face(edge.map(([e, n]) => [e - r * .56, n, base + .3]), 0x597551);
+  if (!phone && !distant && y < 350) batch.face(edge.map(([e, n]) => [e - r * .56, n, base + .3]), 0x597551);
+}
+
+const southBank = data.banks[0];
+const walkStart = southBank.findIndex(([x]) => x <= 1600);
+const walkEnd = southBank.findIndex(([x]) => x < 740);
+const promenade = southBank.slice(walkStart, walkEnd + 1).flatMap(([x, y], i, points) => {
+  if (!i || i === points.length - 1) return [[x, y]];
+  const [ax, ay] = points[i - 1], [bx, by] = points[i + 1];
+  return [0, .5].map(t => [x + ((ax - x) * (1 - t) ** 2 + (bx - x) * t * t) / 2,
+    y + ((ay - y) * (1 - t) ** 2 + (by - y) * t * t) / 2]);
+});
+const shoreline = [
+  [...southBank.slice(0, walkStart), ...promenade, ...southBank.slice(walkEnd + 1)],
+  data.banks[1],
+];
+const walkEdge = promenade.map(([x, y], i) => {
+  const a = promenade[Math.max(0, i - 1)], b = promenade[Math.min(promenade.length - 1, i + 1)];
+  const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy);
+  return (inset: number, up = 6.6) => [x - dy * inset / length, y + dx * inset / length, up];
+});
+
+function alongPromenade(spacing: number, inset: number) {
+  const points: number[][] = [];
+  let next = spacing / 2;
+  for (let i = 1; i < walkEdge.length; i++) {
+    const [x, y] = walkEdge[i - 1](inset), [u, v] = walkEdge[i](inset);
+    const length = Math.hypot(u - x, v - y);
+    for (; next < length; next += spacing) points.push([x + (u - x) * next / length, y + (v - y) * next / length]);
+    next -= length;
+  }
+  return points;
+}
+
+const parkLoop = [[1132, 580], [1163, 627], [1175, 651], [1185, 682], [1196, 702], [1214, 717],
+  [1242, 731], [1278, 744], [1311, 761], [1335, 783], [1377, 839], [1418, 900], [1458, 952], [1472, 982], [1474, 1016]];
+
+function riverWalk(land: Batch) {
+  for (let i = 1; i < walkEdge.length; i++) {
+    const a = walkEdge[i - 1], b = walkEdge[i];
+    const band = (left: number, right: number, color: number, bottom = 6.6) =>
+      land.face([a(left, bottom), b(left, bottom), b(right), a(right)], color);
+    band(-7, 0, 0x928c7b, -.4);
+    band(0, 3, 0x9aa17a);
+    band(3, 7, 0xe0d1b8);
+    band(7, 11, 0x7b9164);
+    band(11, 13.1, 0xad7361);
+    band(13.1, 13.42, 0xf3d4a3);
+    band(13.42, 15.52, 0xad7361);
+    band(15.52, 21, 0x869c70);
+  }
+  for (let i = 1; i < parkLoop.length; i++) land.strip(parkLoop[i - 1], parkLoop[i], 4, 7, 0xdec9a7);
+  land.strip(parkLoop[6], [1239, 818], 3, 7, 0xd2c1a4);
+  land.strip(parkLoop[3], [1157, 685], 3, 7, 0xd2c1a4);
+  for (const [x, y] of alongPromenade(32, 7.8)) {
+    land.face([[x - .15, y, 6.6], [x + .15, y, 6.6], [x + .15, y, 11], [x - .15, y, 11]], 0x495150);
+    land.strip([x - .55, y], [x + .55, y], 1.1, 11.5, 0xffcd83, .8, lamp);
+  }
+}
+
+export function createWalkTrees(material: Material, reduced: boolean) {
+  const tree = new Batch(true);
+  const count = reduced ? 5 : 7;
+  const ring = (i: number, radius: number, height: number) => {
+    const angle = 2 * Math.PI * i / count;
+    return [radius * Math.cos(angle), radius * Math.sin(angle), height];
+  };
+  tree.face([[-.13, 0, 0], [.13, 0, 0], [.13, 0, 3], [-.13, 0, 3]], 0x645240);
+  for (let i = 0; i < count; i++) {
+    const a = ring(i, 2.35, 3.8), b = ring(i + 1, 2.35, 3.8);
+    const c = ring(i, 1.7, 5.6), d = ring(i + 1, 1.7, 5.6);
+    if (!reduced) tree.face([a, b, [0, 0, 1.4]], 0x315846);
+    tree.face([a, b, d, c], 0x52774c);
+    if (!reduced) tree.face([c, d, [.25, 0, 6.1]], 0x85a35d);
+  }
+  if (reduced) tree.face(Array.from({ length: count }, (_, i) => ring(i, 1.7, 5.6)), 0x85a35d);
+  else tree.face(Array.from({ length: count }, (_, i) => {
+    const [x, y] = ring(i, 2.2, 0);
+    return [x - 1, y + .6, .24];
+  }), 0x607853);
+  const sites = alongPromenade(16, 18.5);
+  parkLoop.forEach(([x, y], i) => {
+    sites.push([x + 6, y - 6]);
+    if (!reduced) sites.push([x - 8, y + 8]);
+    if (i > 1 && i < 10) sites.push([x - 18 + scatter(i) * 10, y + 30 + scatter(i + 8) * 12]);
+  });
+  for (const [i, [, [x, y]]] of data.paths.entries()) {
+    if (x > 800 && y > 365 && i % (reduced ? 5 : 3) === 0) sites.push([x - 6, y - 8]);
+  }
+  const trees = new InstancedMesh(tree.geometry(), material, sites.length);
+  const matrix = new Matrix4();
+  sites.forEach(([x, y], i) => {
+    const size = .75 + scatter(i) * .5;
+    trees.setMatrixAt(i, matrix.makeScale(size, .9 + .25 * scatter(i + 4), size).setPosition(x, 6.6, y));
+  });
+  return trees;
 }
 
 export const expressways = [
@@ -163,19 +259,23 @@ function banks(phone: boolean, low: boolean) {
     for (let i = 0; i < grid[j].length - step; i += step) {
       const cell = [vertex(i, j), vertex(i + step, j), vertex(i + step, j + step), vertex(i, j + step)];
       if (cell.some(p => p[2] < 0) || cell[0][1] < 400) continue;
+      if (cell.some(([x, y]) => x >= 700 && x <= 1600 && y <= x - 240 && y >= x - 790)) continue;
       land.face(cell, cell[0][2] > 85 ? 0x5c826e : 0x91a181);
     }
   }
-  for (const [side, bank] of data.banks.entries()) {
+  riverWalk(land);
+  for (const [side, bank] of shoreline.entries()) {
     const limit = side ? 6900 : -2200;
-    land.face([...bank, [bank[bank.length - 1][0], limit], [bank[0][0], limit]].map(p => [...p, 6]), 0x92af73);
+    land.face([...bank, [bank[bank.length - 1][0], limit], [bank[0][0], limit]].map(p => [...p, 6]), side ? 0x92af73 : 0x91a67d);
     for (let i = 1; i < bank.length; i++) {
+      if (!side && i > walkStart && i < walkStart + promenade.length) continue;
       const a = bank[i - 1], b = bank[i];
       land.strip(a, b, 12, 8, 0xe5d4b2, 9);
       if (a[0] < -2700 || a[0] > 2650) continue;
+      const segment = !side && i > walkStart ? i - promenade.length + walkEnd - walkStart + 1 : i;
       const count = Math.floor(Math.hypot(a[0] - b[0], a[1] - b[1]) / (low ? 34 : phone ? 27 : 15));
       for (let n = 0; n < count; n++) {
-        const seed = i * 181 + n;
+        const seed = segment * 181 + n;
         const t = (n + scatter(seed)) / count;
         const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
         const offset = side ? 1 : -1;
@@ -185,7 +285,7 @@ function banks(phone: boolean, low: boolean) {
         land.fine = true;
         if (scatter(seed + 3) < .55) crown(land, x + 7, y + offset * (35 + scatter(seed + 4) * 52), 6, 6 + scatter(seed + 5) * 8, phone);
         land.fine = false;
-        if (n % 3 === 0) land.strip([x, y], [x + 3, y], 3, 13, 0xffcc85, 4, lamp);
+        if (n % 3 === 0) land.face([[x, y, 10], [x + 3, y, 10], [x + 3, y, 13], [x, y, 13]], 0xffcc85, lamp);
       }
     }
   }
@@ -216,6 +316,7 @@ function banks(phone: boolean, low: boolean) {
   for (const [i, [a, b]] of data.paths.entries()) {
     land.strip(a, b, 4, 7, 0xdec9a7);
     if (i % 6 === 0) land.strip(a, [a[0] + 2, a[1]], 2, 10, 0xffc977, 2, lamp);
+    if (b[0] > 800 && b[1] > 365) continue;
     if (i % (phone ? 5 : 2) === 0 && b[0] > 120 && Math.abs(b[0] + b[1] * .295 - 592) > 25)
       crown(land, b[0] - 6, b[1] - 8, 6, 4 + scatter(i) * 5, phone);
   }
@@ -342,7 +443,7 @@ export function createDiorama(phone: boolean, low = false, prepareWindow = false
     return combined;
   }
   const river = new Batch();
-  river.face(data.banks.flat().map(p => [...p, 0]), 0x4d93aa, water);
+  river.face(shoreline.flat().map(p => [...p, 0]), 0x4d93aa, water);
   return {
     'Han water': river.geometry(),
     'Riverbanks': scalable(banks),

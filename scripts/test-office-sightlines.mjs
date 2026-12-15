@@ -10,13 +10,20 @@ const preview = await startPublicPreview(process.argv[3] ?? 'dist');
 const browser = await chromium.launch({ channel: 'chrome', args: ['--mute-audio', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 
 async function run(phone, hour) {
-  const page = await browser.newPage({ ...(phone ? { ...devices['iPhone 15'], viewport: { width: 393, height: 852 }, deviceScaleFactor: 3 } : { viewport: { width: 1440, height: 900 } }),
+  const page = await browser.newPage({ ...(phone ? { ...devices['iPhone 15'], viewport: { width: 393, height: 852 }, deviceScaleFactor: 3 } : { viewport: { width: 1280, height: 800 } }),
     reducedMotion: 'reduce', timezoneId: 'Asia/Seoul' });
   const prefix = output + '/' + (phone ? 'phone' : 'desktop') + '-' + hour;
   const rows = [], errors = [], media = [];
   const click = ([x, y]) => phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y);
   const button = name => page.getByRole('button', { name, exact: true });
   const snap = name => page.screenshot({ path: prefix + '-' + name + '.jpg', type: 'jpeg', quality: 91, scale: 'css' });
+  const checkView = async name => {
+    const row = await page.evaluate(label => window.openingSight(label), name);
+    rows.push(row);
+    if (!row.samples || row.blocked.length || (name === 'Front' && !row.lamps)) errors.push(JSON.stringify(row));
+    await snap(name.toLowerCase());
+    return row;
+  };
   const inspect = async (subject, instance) => {
     const row = await page.evaluate(([name, index]) => window.officeSight(name, index), [subject, instance]);
     rows.push(row);
@@ -46,7 +53,7 @@ async function run(phone, hour) {
     page.setDefaultTimeout(6000);
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(1100);
-    await snap('front');
+    await checkView('Front');
     await inspect('Room lights wall switch');
     await inspect('ScreenBar Halo 2 wireless dial');
     await inspect('Roller blinds wall switch');
@@ -55,6 +62,24 @@ async function run(phone, hour) {
     if (tvSight.blocked.length) errors.push(JSON.stringify(tvSight));
     await button('Overview').click();
     await page.waitForTimeout(750);
+    const overview = await checkView('Overview');
+    for (const [name, eye, target, fov] of [
+      ['Entry', [-2.17, 1.60, 2.79], phone ? [.37, 1.34, -1] : [1.12, 1.38, -.65], phone ? 72 : 60],
+      ['Axis', [0, 1.53, 2.68], [0, 1.37, -1.7], phone ? 80 : 41],
+      ['Restore', overview.eye, overview.target, overview.fov],
+    ]) {
+      await page.evaluate(([eye, target, fov]) => {
+        const { camera, controls, invalidate } = window.office();
+        camera.position.fromArray(eye);
+        controls.target.fromArray(target);
+        camera.zoom = Math.tan(camera.fov * Math.PI / 360) / Math.tan(fov * Math.PI / 360);
+        camera.updateProjectionMatrix();
+        controls.update();
+        invalidate(.5);
+      }, [eye, target, fov]);
+      await page.waitForTimeout(600);
+      if (name !== 'Restore') await checkView(name);
+    }
     const programs = () => page.evaluate(() => window.office().gl.info.programs.length);
     const coords = await page.evaluate(phone => {
       const { camera } = window.office();

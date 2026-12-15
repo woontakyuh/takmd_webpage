@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
-import { createBridgeLights, createDiorama, setDioramaMotion } from '../src/components/studio/scene/BanpoDioramaGeometry';
+import { createBridgeLights, createDiorama, createWalkTrees, setDioramaMotion } from '../src/components/studio/scene/BanpoDioramaGeometry';
 
 test.each([false, true])('motion reuses uploaded buffers and keeps river landmarks (low=%s)', low => {
   const batches = createDiorama(true, low);
@@ -35,6 +35,20 @@ for (const phone of [false, true]) {
     expect(elevations(385, 702)).toContain(9);
     expect(elevations(385, 702)).toContain(0);
     expect(elevations(200, 420)).toEqual([0]);
+    expect(elevations(1045, 585)).toEqual([0]);
+    const path = north => {
+      const hit = new Raycaster(new Vector3(1045, 100, north), new Vector3(0, -1, 0))
+        .intersectObjects(objects)[0];
+      expect(hit.point.y).toBeCloseTo(6.6);
+      const paint = hit.object.geometry.attributes.paint;
+      return [paint.getX(hit.face.a), paint.getY(hit.face.a), paint.getZ(hit.face.a)];
+    };
+    expect(path(568)).not.toEqual(path(561));
+    const trees = createWalkTrees(material, phone);
+    trees.computeBoundingBox();
+    expect(trees.count).toBeGreaterThan(70);
+    expect(trees.boundingBox.min.y).toBeCloseTo(6.6);
+    expect(trees.boundingBox.max.y).toBeLessThan(14);
     expect(elevations(480, 130)[0]).toBeGreaterThan(0);
     expect(elevations(10, 1150)[0]).toBeGreaterThan(0);
     expect([elevations(364, 263)[0], elevations(274, 175)[0], elevations(266, 275)[0]]).toEqual([27, 34, 20]);
@@ -50,10 +64,12 @@ for (const phone of [false, true]) {
     expect(ray.intersectObject(lights)[0]?.point.y).toBeCloseTo(29.5);
     expect(ray.intersectObjects(objects)[0]?.point.y).toBeLessThan(22.1);
     const triangles = objects.reduce((sum, mesh) => sum + mesh.geometry.index.count / 3, 0)
-      + lights.count * lights.geometry.index.count / 3;
+      + lights.count * lights.geometry.index.count / 3 + trees.count * trees.geometry.index.count / 3;
     expect(triangles).toBeLessThan(phone ? 35000 : 60000);
     lights.geometry.dispose();
     lights.dispose();
+    trees.geometry.dispose();
+    trees.dispose();
     material.dispose();
     objects.forEach(mesh => mesh.geometry.dispose());
   });
