@@ -54,7 +54,7 @@ export const PERSONAL_ROOM = {
     stowed: { position: [0.66, 0.7805, -1.55], rotation: Math.PI } },
   monitor: { position: [-0.05, 0.781, -1.2], rotation: Math.PI },
   macMini: { position: [.345, 0.7735, -0.345] },
-  award: { position: [-1.65, 1.7, 3.09], rotation: Math.PI },
+  award: { position: [-1.728, 1.7, 3.09], rotation: Math.PI },
   clock: { position: [0.91, 0.9628, 3.104], rotation: Math.PI, scale: 0.6 },
   gallery: { position: [0, 1.94, 3.245], rotation: Math.PI },
   chair: { position: [-0.2, 0.0185, -2.59], rotation: Math.PI - 0.23 },
@@ -150,7 +150,7 @@ export const FOCUS: typeof PERSONAL_FOCUS = ACADEMIC_OFFICE ? {
   projects: { position: [-.452, top+0.678314388774916, deskZ-0.42581624773617155], target: [-.452,top+.045,deskZ+.23], zoom: 1 },
   bookshelf: libraryView([1.42, 1.45, 2.35], [1.42, 1.445, 3.004]),
   books: libraryView([1.55, 1.64, 1.87], [1.55, 1.25, 2.15]),
-  award: libraryView([-1.65, 1.91, 2.215], [-1.65, 1.795, 3.06]),
+  award: libraryView([-1.728, 1.91, 2.215], [-1.728, 1.795, 3.06]),
   'award-photo': libraryView([-2.05, 1.915, 2.3], [-2.05, 1.785, 3.11]),
 } : PERSONAL_FOCUS;
 

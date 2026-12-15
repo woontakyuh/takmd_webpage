@@ -55,7 +55,7 @@ export function WorkshopObjects({ focused, onApproach }: { readonly focused: Exh
     <WorkshopLink focused={focused} onApproach={onApproach} route={`/workshops/${dummy.slug}`} position={[.33, 1.50, 3.06 + TV_WALL_SHIFT]}>
       <group rotation={[0, Math.PI, 0]}><EndoscopicLumbarBox /></group>
     </WorkshopLink>
-    <WorkshopLink focused={focused} onApproach={onApproach} route={`/workshops/${animal.slug}`} position={[-.33, 1.50, 3.06 + TV_WALL_SHIFT]}>
+    <WorkshopLink focused={focused} onApproach={onApproach} route={`/workshops/${animal.slug}`} position={[-.205, 1.50, 3.06 + TV_WALL_SHIFT]}>
       <group rotation={[0, Math.PI / 2, 0]}><PigPlush /></group>
     </WorkshopLink>
     <WorkshopLink focused={focused} onApproach={onApproach} route="/ube" position={[.88, .822, 3.06 + TV_WALL_SHIFT]}>

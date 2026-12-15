@@ -76,7 +76,7 @@ function bakeLeaves(shape: BufferGeometry, items: Leaf[]) {
     .setAttribute('normal', normals).setAttribute('color', colors);
 }
 
-export function botanicalModel(low = false) {
+export function botanicalModel(low = false, withFig = true) {
   let seed = 788;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const solids: BufferGeometry[] = [];
@@ -145,27 +145,29 @@ export function botanicalModel(low = false) {
       }
     }
   }
-  const root = pot(...planters.fig);
-  canopy.center = root;
-  canopy.spread = .59;
-  for (const [a, height, count] of [[.25,.94,11], [3.72,.69,8]]) {
-    const fork = offset(root, a, .088, .34);
-    const crown = offset(fork, a + .5, .054, height - .34);
-    branch(root, fork, .019, .014);
-    branch(fork, crown, .014, .006);
-    for (let i = 0; i < count; i++) {
-      const t = i / (count - 1), yaw = i*2.4 + a;
-      const p = fork.clone().lerp(crown, t);
-      const q = offset(p, yaw, .075, .039);
-      branch(p, q, .006, .003, '#596336');
-      leaf(fig, q, yaw, -.37 + t * 1.43 + .12 * random(), .24 + random()*.081, .094 + random()*.042);
+  if (withFig) {
+    const root = pot(...planters.fig);
+    canopy.center = root;
+    canopy.spread = .59;
+    for (const [a, height, count] of [[.25,.94,11], [3.72,.69,8]]) {
+      const fork = offset(root, a, .088, .34);
+      const crown = offset(fork, a + .5, .054, height - .34);
+      branch(root, fork, .019, .014);
+      branch(fork, crown, .014, .006);
+      for (let i = 0; i < count; i++) {
+        const t = i / (count - 1), yaw = i*2.4 + a;
+        const p = fork.clone().lerp(crown, t);
+        const q = offset(p, yaw, .075, .039);
+        branch(p, q, .006, .003, '#596336');
+        leaf(fig, q, yaw, -.37 + t * 1.43 + .12 * random(), .24 + random()*.081, .094 + random()*.042);
+      }
     }
   }
   function foliage(items: Leaf[]) {
     const shape = blade(items === fig, low);
     return low ? bakeLeaves(shape, items) : shape;
   }
-  return { geometry: { solids: join(solids), olive: foliage(olive), fig: foliage(fig) }, olive, fig };
+  return { geometry: { solids: join(solids), olive: foliage(olive), fig: withFig ? foliage(fig) : new BufferGeometry() }, olive, fig };
 }
 
 function Leaves({ items, shape }: { items: Leaf[]; shape: BufferGeometry }) {
@@ -189,11 +191,10 @@ function Leaves({ items, shape }: { items: Leaf[]; shape: BufferGeometry }) {
 
 export default function IndoorPlants() {
   const low = useRenderTier() === 'low';
-  const { geometry, olive, fig } = useMemo(() => botanicalModel(low), [low]);
+  const { geometry, olive } = useMemo(() => botanicalModel(low, false), [low]);
   useDisposeGeometry(geometry);
-  return <group name="Olive tree and fiddle-leaf fig">
+  return <group name="Olive tree in library end bay">
     <mesh geometry={geometry.solids} castShadow={!low} receiveShadow><meshStandardMaterial vertexColors roughness={.89} /></mesh>
     <Leaves items={olive} shape={geometry.olive} />
-    <Leaves items={fig} shape={geometry.fig} />
   </group>;
 }

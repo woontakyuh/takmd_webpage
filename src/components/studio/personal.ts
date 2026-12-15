@@ -8,6 +8,14 @@ export const PERSONAL_LINKS = {
   awardShort: 'https://www.youtube.com/shorts/UyUNSzS4AXs',
 } as const;
 
+export const physicianCoat = {
+  label: 'Chamjoeun Hospital · 참조은병원',
+  title: 'Physician’s coat · 진료 가운',
+  description: '참조은병원에서 진료할 때 입는 짧은 흰 가운입니다. The hospital emblem is embroidered on the chest pocket.',
+  action: '홈페이지로 이동',
+  href: PERSONAL_LINKS.hospital,
+} as const;
+
 export const SURFBOARD_STORY = {
   title: 'Bing Beacon',
   edition: '60th Anniversary · 9′6″',

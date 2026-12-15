@@ -6,7 +6,7 @@ import type { Camera } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import packed from './office-miniatures.json';
 
-const distances = { spine: 1.65, coat: 1.8, pig: 1.3, scope: 1.3, mouse: .85 };
+const distances = { spine: 1.65, coat: 1.8, gi: 1.8, pig: 1.3, scope: 1.3, mouse: .85 };
 export type Miniature = keyof typeof distances;
 type Point = readonly [number, number, number];
 
@@ -71,8 +71,18 @@ export function miniatureGeometry(item: Miniature, spineHeight: number) {
     add(body.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), color);
   }
   const silver = 0xcad0cf, black = 0x252526;
-  if (item === 'coat') {
-    add(specimen(item, spineHeight));
+  if (item === 'coat' || item === 'gi') {
+    const jacket = specimen('coat', spineHeight);
+    if (item === 'gi') {
+      jacket.scale(1.08, .93, 1.19);
+      const blue = 0x2d4976;
+      box([.086, -.55, 0], [.12, .058, .32], blue);
+      for (const side of [-1, 1]) {
+        rod([.13, -.54, 0], [.136, -.72, side * .075], .018, blue);
+        rod([.069, -.23, side * .116], [.129, -.54, -side * .04], .021, 0xe4dfd5);
+      }
+    }
+    add(jacket);
     rod([0, -.104, 0], [0, -.011, 0], .004, black);
     for (let i = 0; i < 9; i++) {
       const hook = (t: number): Point => [0, -.01 + .032 * Math.sin(t * Math.PI / 8), -.026 + .026 * Math.cos(t * Math.PI / 8)];

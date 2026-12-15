@@ -12,6 +12,7 @@ import { miniatureGeometry, nearMiniature } from './officeMiniatures';
 import type { Miniature } from './officeMiniatures';
 
 const names = {
+  gi: 'Hanging Control gi',
   coat: 'Hanging physician coat',
   spine: 'Anatomical spine specimen',
   pig: 'Reference pale-pink plush pig',
@@ -59,6 +60,7 @@ export function OrganicPreview({ item, focused = false, children }: PreviewProps
     if (!geometry.boundingSphere) return;
     anchor.current.localToWorld(center.copy(geometry.boundingSphere.center));
     if (focused) return request(true);
+    if (item === 'gi' || item === 'coat') return;
     if (!nearMiniature(camera, center, item)) {
       nearFor.current = 0;
       return;

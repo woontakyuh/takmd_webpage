@@ -16,3 +16,5 @@
 .room-archive-caption nav button:focus-visible { outline: 2px solid var(--studio-teal); outline-offset: -3px; }
 .studio[data-night='true'] .room-archive-caption { color: #f8f6f0; text-shadow: 0 1px 10px #111, 0 0 3px #111; }
 @media (max-width: 759px) { .room-archive-caption { font-size: 14px; } .room-archive-caption h2 { font-size: 24px; } }
+
+.room-archive-caption .garment-link { display: inline-block; margin-top: 6px; padding: 10px 14px; color: #fff; background: #314e4b; text-shadow: none; text-decoration: none; font: 500 14px/1.5 Manrope,sans-serif; border-radius: 4px; }
