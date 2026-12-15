@@ -9,10 +9,11 @@ type RiverProps = {
   readonly night: boolean;
   readonly sky: readonly [string, string];
   readonly overview: boolean;
+  readonly ambient: boolean;
   readonly reducedMotion: boolean;
 };
 
-export function RiverView({ night, sky, overview, reducedMotion }: RiverProps) {
+export function RiverView({ night, sky, overview, ambient, reducedMotion }: RiverProps) {
   const phone = usePhone();
   const mode = new URLSearchParams(window.location.search).get('river3d');
   const full = overview && !phone && !reducedMotion && (mode === '' || mode === '1');
@@ -37,6 +38,6 @@ export function RiverView({ night, sky, overview, reducedMotion }: RiverProps) {
           }`} />
     </mesh>
     {full ? <FullRiver colors={sky} reducedMotion={reducedMotion} />
-      : <BanpoDiorama phone={phone} night={night} reducedMotion={reducedMotion} />}
+      : <BanpoDiorama phone={phone} night={night} ambient={ambient} />}
   </>;
 }

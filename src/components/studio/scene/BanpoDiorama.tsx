@@ -5,6 +5,7 @@ import { createBridgeLights, createDiorama, setDioramaMotion } from './BanpoDior
 import { cameraMoving } from './motionIdle';
 import { ROOM } from './config';
 import { useRenderTier } from './Device';
+import { createBanpoTraffic } from './BanpoTraffic';
 
 const { leftX, window: opening } = ROOM.architecture;
 const vertexShader = `
@@ -83,9 +84,9 @@ const fragmentShader = `
   }
 `;
 
-type Props = { readonly night: boolean; readonly reducedMotion: boolean; readonly phone: boolean };
+type Props = { readonly night: boolean; readonly ambient: boolean; readonly phone: boolean };
 
-export function BanpoDiorama({ night, reducedMotion, phone }: Props) {
+export function BanpoDiorama({ night, ambient, phone }: Props) {
   const tier = useRenderTier();
   const low = tier === 'low';
   const reduced = low || phone;
@@ -105,6 +106,8 @@ export function BanpoDiorama({ night, reducedMotion, phone }: Props) {
     uniforms, vertexShader, fragmentShader, toneMapped: false, side: DoubleSide,
   }), [uniforms]);
   const lights = useMemo(() => createBridgeLights(material), [material]);
+  const traffic = useMemo(() => createBanpoTraffic(uniforms), [uniforms]);
+  useLayoutEffect(() => traffic.dispose, [traffic]);
   useLayoutEffect(() => () => {
     Object.values(geometry).forEach(batch => batch.dispose());
   }, [geometry]);
@@ -117,11 +120,12 @@ export function BanpoDiorama({ night, reducedMotion, phone }: Props) {
     uniforms.night.value = Number(night);
     invalidate();
   }, [invalidate, geometry, uniforms, night]);
-  useFrame(({ clock }) => {
-    uniforms.time.value = reducedMotion ? 0 : clock.elapsedTime;
+  useFrame(() => {
+    if (ambient) uniforms.time.value = performance.now() / 1000;
     setDioramaMotion(geometry, cameraMoving() && (phone || tier !== 'high'));
   });
   return <group name="Banpo diorama">
+    <primitive object={traffic.mesh} />
     <primitive object={lights} name="Banpo bridge lights" frustumCulled={false} raycast={() => undefined} />
     {Object.entries(geometry).map(([name, batch]) =>
       <mesh key={name} name={name} geometry={batch} material={material}
