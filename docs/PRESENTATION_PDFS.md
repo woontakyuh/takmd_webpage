@@ -1,5 +1,9 @@
 # Presentation PDFs and photos
 
+## December 16, 2026 review
+
+The owner lifted the earlier deferral for 2024 and older meetings. The [source and review log](talk-decks-2026-12-16.md) lists the 26 additions, alternative files, original page numbers for masks and omissions, World MISS assembly order, and five meetings without a confirmed final deck. Keep the original PDFs private. The TV requests its first slide when the reader opens.
+
 ## TV presentation filenames
 
 Files beginning with `TVPDF_` identify the owner's curated PDFs for the office TV. `TVPDF_KASS.pdf` is valid as supplied; a date in the filename is optional. Keep the original in its existing dated meeting folder, for example `2026-07-09 KASS 2026/TVPDF_KASS.pdf`.
@@ -49,7 +53,7 @@ KOMISS Spring retains its existing meeting-start date, May 29. The new PDF cover
 
 ## Completed 2025 import
 
-On 2026-09-09, the owner completed the 2025 curated lecture PDFs. All 11 `TVPDF_` files (201 pages) were reviewed and matched to these 10 existing events. The 2026 media was retained; 2024 and earlier imports remain deferred.
+On 2026-09-09, the owner completed the 2025 curated lecture PDFs. All 11 `TVPDF_` files (201 pages) were reviewed and matched to these 10 existing events. This pass retained the 2026 media and deferred earlier years until December.
 
 | Meeting date | Meeting | Curated source | Pages |
 | --- | --- | --- | --- |
@@ -89,7 +93,7 @@ These four audited pages retain 1920px images and 320px thumbnails with no HD co
 
 Register each protected public page in `src/components/studio/publicSlideSource.ts` as well as the importer. The TV, teaching reader, enlarged viewer, and whisky lecture card share this HD-source boundary. Run `bun test scripts/publicSlideSource.test.ts` after imports: it checks every manifest slide/photo against files on disk, verifies protected pages use standard images with no HD derivative, and confirms unprotected complete-deck pages retain HD images.
 
-The integrated 2025/2026 collection now contains 22 curated PDFs, presented as 21 complete event decks with 359 pages, plus the existing eight-photo Spine Summit collection. The original 2024-and-earlier deferral remains in place. Events without a supplied curated deck remain metadata-only; this import does not infer public content from other files in their meeting folders.
+The September 10 collection contained 22 curated PDFs, presented as 21 complete event decks with 359 pages, plus the existing eight-photo Spine Summit collection. Events without a supplied curated deck remained metadata-only during that import.
 
 ## Dedicated incoming folder
 
@@ -111,7 +115,7 @@ python3 scripts/import-talk-pdfs.py --source '/absolute/path/to/홈페이지 발
 bun run build
 ```
 
-Requires Python with Pillow and Poppler (`pdfinfo`, `pdftoppm`). The bundled Codex Python runtime has Pillow. The importer renders from the PDF at up to 3840px, writes an on-demand `.hd.webp` reader image, a 1920px room image and separate 320px thumbnails, merges the public slide manifest, and skips unchanged decks. Eight audited pages retain their approved 1920px images with no HD copy. Explicit source-hash contracts preserve their existing public pages on repeat imports and reject a changed protected source until its redactions are reviewed. Unknown or ambiguous meetings are rejected before manifest changes. Original PDFs remain in Dropbox and are not copied into the public build.
+Requires Python with Pillow and Poppler (`pdfinfo`, `pdftoppm`). The bundled Codex Python runtime has Pillow. The importer renders from the PDF at up to 3840px, writes an on-demand `.hd.webp` reader image, a 1920px room image and separate 320px thumbnails, merges the public slide manifest, and skips unchanged decks. The 124 protected pages retain approved 1920px images and thumbnails with no HD copy. In `PROTECTED_DECKS`, `excluded` lists original PDF page numbers to omit and `pages` lists protected reader positions after omissions. Both start at 1. Explicit source-hash contracts preserve the existing public pages on repeat imports and reject a changed protected source until its redactions are reviewed. Unknown or ambiguous meetings are rejected before manifest changes. Original PDFs remain in Dropbox and are not copied into the public build.
 
 The reader displays one page and preloads its next page. Thumbnail navigation uses the separate small images. Focused TV and larger slide readers choose the HD image for large or high-density displays; room textures retain the smaller image. The HD image is requested only for the selected reading page, not for every page at entry. Meeting navigation on the wall TV and in the detail reader shares the same selected meeting; changing meetings resets to slide 1.
 

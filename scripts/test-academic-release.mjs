@@ -9,6 +9,11 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true, args:
 const errors = [];
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const talkRequests = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith('/studio/talks/')) talkRequests.push(path);
+  });
   page.on('pageerror', error => errors.push(error.message));
   const waitForCamera = () => page.waitForTimeout(1800);
   const ready = () => page.locator('.studio[data-room-ready="true"]').waitFor({ timeout: 120000 });
@@ -22,8 +27,11 @@ try {
   assert.equal(await page.locator('.studio').getAttribute('data-selected'), 'ai');
   assert(await menu.last().isVisible());
   await page.screenshot({ path: `${evidence}/cv.png` });
+  assert.deepEqual(talkRequests, [], 'The office must not preload slides or thumbnails');
   await menu.nth(3).click();
   await page.locator('.tv-screen-reader[data-active="true"]').waitFor(); await waitForCamera();
+  await page.locator('.tv-screen-reader .tv-screen-image img').first().evaluate(image => image.decode());
+  assert(talkRequests.length > 0, 'The TV should load the featured lecture when opened');
   await page.screenshot({ path: `${evidence}/talks.png` });
   await page.keyboard.press('Escape'); await waitForCamera();
   assert.equal(await page.locator('.studio').getAttribute('data-guided'), '1');

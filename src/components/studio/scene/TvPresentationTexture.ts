@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { whenMotionIdle } from './motionIdle';
-import { useLoader, useThree } from '@react-three/fiber';
-import { CanvasTexture, ImageLoader, SRGBColorSpace } from 'three';
+import { useThree } from '@react-three/fiber';
+import { CanvasTexture, SRGBColorSpace } from 'three';
 import type { Presentation, StudioSceneProps } from '../types';
 import { featuredPresentation, talkMedia } from '../collection';
 import { containPhoto, photoPageIndex, TV_PHOTO_BOARD, tvPhotoPages } from '../tvPhotoGallery';
@@ -19,23 +19,8 @@ type Props = {
 
 export function tvProgram({ collection, presentations }: Pick<StudioSceneProps, 'collection' | 'presentations'>) {
   const talk = collection.presentation ?? featuredPresentation(presentations);
-  const cover = collection.talkSlide?.src ?? talkMedia.find(media => media.id === talk?.id)?.slides[0]?.src ?? null;
+  const cover = collection.talkSlide?.src ?? null;
   return { talk, cover };
-}
-
-function programImages({ talk, cover }: Pick<Props, 'talk' | 'cover'>) {
-  const gallery = tvPhotoPages(talkMedia.find(media => media.id === talk?.id));
-  const page = gallery[photoPageIndex(gallery, cover)];
-  return page?.photos.map(photo => photo.slide.src) ?? (cover ? [cover] : []);
-}
-
-function previewImages(program: Pick<Props, 'talk' | 'cover'>) {
-  const slides = talkMedia.find(media => media.id === program.talk?.id)?.slides;
-  return programImages(program).map(src => slides?.find(slide => slide.src === src)?.thumbnail ?? src);
-}
-
-export function preloadTvProgram(props: StudioSceneProps) {
-  useLoader.preload(ImageLoader, previewImages(tvProgram(props)));
 }
 
 const TREE_WIDTH = 480;
@@ -142,10 +127,6 @@ function drawLectureTree(context: CanvasRenderingContext2D, talk: Presentation |
 }
 
 export function useTvPresentationTexture({ compact, cover, talk, presentations, treeScrollOffset = 0 }: Props) {
-  // Only the initial TV page blocks the scene. Later slide changes stay interactive.
-  const [initialUrls] = useState(() => programImages({ talk, cover }));
-  const [previews] = useState(() => previewImages({ talk, cover }));
-  const initialImages = useLoader(ImageLoader, previews);
   const invalidate = useThree(state => state.invalidate);
   const gl = useThree(state => state.gl);
   const anisotropy = useThree(state => Math.min(4, state.gl.capabilities.getMaxAnisotropy()));
@@ -169,7 +150,7 @@ export function useTvPresentationTexture({ compact, cover, talk, presentations, 
     const media = talkMedia.find(item => item.id === talk?.id);
     const gallery = tvPhotoPages(media);
     const current = gallery.length ? photoPageIndex(gallery, cover) : Math.max(0, media?.slides.findIndex(slide => slide.src === cover) ?? 0);
-    const page = gallery[current];
+    const page = cover ? gallery[current] : undefined;
     let remainingPhotos = page?.photos.length ?? 0;
     const photoBounds = { left: Infinity, top: Infinity, right: 0, bottom: 0 };
     const count = gallery.length || media?.slides.length || 0;
@@ -203,14 +184,7 @@ export function useTvPresentationTexture({ compact, cover, talk, presentations, 
     context.fillStyle = '#22312B';
     context.fillRect(treeWidth, 900 - FOOTER_HEIGHT, 1600 - treeWidth, FOOTER_HEIGHT);
     const images: HTMLImageElement[] = [];
-    const load = (src: string, draw: (image: HTMLImageElement, preview?: boolean) => void) => {
-      const index = initialUrls.indexOf(src);
-      const initial = initialImages[index];
-      if (initial) {
-        clearPage();
-        draw(initial, previews[index] !== src);
-        return;
-      }
+    const load = (src: string, draw: (image: HTMLImageElement) => void) => {
       const image = new Image(); images.push(image);
       image.decoding = 'async';
       image.onload = () => schedule(() => {
@@ -223,7 +197,7 @@ export function useTvPresentationTexture({ compact, cover, talk, presentations, 
     if (page) {
       const board = containPhoto(TV_PHOTO_BOARD.width, TV_PHOTO_BOARD.height,
         { x: treeWidth, y: 0, width: 1600 - treeWidth, height: 900 - FOOTER_HEIGHT });
-      for (const photo of page.photos) load(photo.slide.src, (image, preview) => {
+      for (const photo of page.photos) load(photo.slide.src, image => {
         const frame = photo.frame;
         const fitted = containPhoto(image.naturalWidth, image.naturalHeight, {
           x: board.x + frame.x * board.width, y: board.y + frame.y * board.height,
@@ -232,13 +206,12 @@ export function useTvPresentationTexture({ compact, cover, talk, presentations, 
         context.drawImage(image, fitted.x, fitted.y, fitted.width, fitted.height);
         photoBounds.left = Math.min(photoBounds.left, fitted.x); photoBounds.top = Math.min(photoBounds.top, fitted.y);
         photoBounds.right = Math.max(photoBounds.right, fitted.x + fitted.width); photoBounds.bottom = Math.max(photoBounds.bottom, fitted.y + fitted.height);
-        if (preview) return;
         remainingPhotos -= 1;
         if (!remainingPhotos) setWallTvContentEdges(sampleTvImageEdges(canvas, page.photos.map(item => item.slide.src).join('|'), {
           x: photoBounds.left, y: photoBounds.top, width: photoBounds.right - photoBounds.left, height: photoBounds.bottom - photoBounds.top,
         }));
       });
-    } else if (cover) load(cover, image => {
+    } else if (cover) load(media?.slides[current]?.thumbnail ?? cover, image => {
       const areaWidth = 1600 - treeWidth - (photos ? 48 : 0);
       const areaHeight = 900 - FOOTER_HEIGHT - (photos ? 48 : 0);
       const scale = Math.min(areaWidth / image.naturalWidth, areaHeight / image.naturalHeight);
@@ -249,6 +222,7 @@ export function useTvPresentationTexture({ compact, cover, talk, presentations, 
     else {
       clearPage();
       const record = eventRecord(talk, media?.role);
+      if (count) record.materials = photos ? 'View photos' : 'View slides';
       drawTvEventRecord(context, record, compact, treeWidth);
       if (document.fonts.status !== 'loaded') void document.fonts.ready.then(() => schedule(() => {
         drawTvEventRecord(context, record, compact, treeWidth);
@@ -274,7 +248,7 @@ export function useTvPresentationTexture({ compact, cover, talk, presentations, 
       jobs.forEach(cancel => cancel());
       images.forEach(image => { image.onload = null; });
     };
-  }, [texture, cover, talk, presentations, treeScrollOffset, treeWidth, compact, invalidate, initialImages, initialUrls, previews, gl]);
+  }, [texture, cover, talk, presentations, treeScrollOffset, treeWidth, compact, invalidate, gl]);
   useLayoutEffect(() => {
     if (painted.current !== texture) {
       const dispose = paint();

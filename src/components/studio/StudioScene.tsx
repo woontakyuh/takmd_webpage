@@ -16,7 +16,6 @@ import { CameraRig } from './scene/CameraRig';
 import { TOUR } from './scene/config';
 import { ACADEMIC_OFFICE, RIVER_SHELL } from './scene/roomEdition';
 import { RiverView } from './scene/RiverView';
-import { preloadTvProgram } from './scene/TvPresentationTexture';
 import { preloadRoomAssets } from './scene/preloadRoomAssets';
 import { OfficeDetails } from './scene/OfficeDetails';
 
@@ -102,7 +101,6 @@ export function StudioScene(props: StudioSceneProps & {
         limitTextures(gl, hardware.software, mobile);
         if (ACADEMIC_OFFICE || mobile) servePhoneImages(mobile);
         useTexture.preload(props.familyPhotoSrc);
-        preloadTvProgram(props);
       }}
       style={{ touchAction: props.selected === 'ai' ? 'pan-y pinch-zoom' : 'none' }}>
       <DeviceProvider key={props.generation} phone={mobile}>

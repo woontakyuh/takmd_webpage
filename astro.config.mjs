@@ -5,6 +5,7 @@ import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 import { writeFile } from 'node:fs/promises';
 import { execSync } from 'node:child_process';
+import { compactDeck } from './src/components/studio/talkManifest.ts';
 
 // Every build carries an id; the page compares it with /build.json when it is shown again and reloads if the site has moved on.
 const buildId = process.env.BUILD_ID ?? (() => { try { return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() + '-' + Date.now().toString(36); } catch { return Date.now().toString(36); } })();
@@ -29,6 +30,14 @@ export default defineConfig({
   vite: {
     cacheDir: '.astro/vite',
     optimizeDeps: { include: ['suncalc'] },
-    plugins: [tailwindcss()]
+    plugins: [tailwindcss(), {
+      name: 'compact-talk-manifest',
+      enforce: 'pre',
+      transform(source, id) {
+        if (id.endsWith('/src/data/studio-talk-media.json')) {
+          return { code: JSON.stringify(JSON.parse(source).map(compactDeck)), map: null };
+        }
+      },
+    }]
   }
 });

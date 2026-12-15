@@ -87,8 +87,9 @@ describe('office poster projection', () => {
     assert.equal(october16, october30);
     assert.notEqual(october30, october31);
     assert.equal(october31, november1);
+    assert.equal(JSON.parse(october30).featured, '22d908af25b980db8fcbfc369cfd8fdb');
     assert.equal(october31, JSON.stringify({
-      featured: '22d908af25b980db8fcbfc369cfd8fdb',
+      featured: '3c7908af25b9818aaa7bf4d0178103cd',
       board: ['3c7908af25b9818aaa7bf4d0178103cd:delivered', '2cb908af25b9809983b8fb9c1525158c:delivered'],
     }));
   });

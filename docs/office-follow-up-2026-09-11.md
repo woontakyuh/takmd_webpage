@@ -6,7 +6,7 @@ Han River/Jamsu and click-only music are released under `.omo/evidence/banpo-par
 
 The archive pass is recorded separately in `.omo/evidence/edbm-magazine-2026-09-12/release.json` (absent means local only). The physical Liquor Journal belongs inside the left Isidoro shelf. Bar exterior/interior photographs follow the original magnetic lecture cover, then the original lecture resumes. No separate magnetic photo is intended. The supplied pages are excerpts, not a complete issue scan.
 
-The amplifier proposal frame has asset-gated integration only. The owner's edited video and poster are still needed; no fake media is present. CD rack/swapping, additional album tracks, EQ, physical presets, permanent arrangements, deferred lectures and actual-device iPhone profiling below remain open.
+The amplifier proposal frame has asset-gated integration only. The owner's edited video and poster are still needed; no fake media is present. CD rack/swapping, additional album tracks, EQ, physical presets, permanent arrangements and actual-device iPhone profiling below remain open.
 
 ## Real north-bank buildings and exterior depth
 
@@ -59,7 +59,7 @@ The afternoon release receipt in `.omo/evidence/isidoro-paper-fidelity-2026-09-1
 - **Han River:** source-led Shindonga/Caelitus facades, local roads and 1,000 small-building footprints are now included. Other complexes retain generic facades; most small-building heights remain explicitly estimated. More verified landmark facades, ground-level greenery and reference-photograph calibration can continue. Do not claim a photogrammetric city or survey-accurate heights. Preserve mapped bridges and performance budgets.
 - **Corner lamp:** researched alternatives remain uninstalled. No new model is implied by the speaker research.
 - **Administrator arrangements:** permanent furniture-layout editing remains deferred. Current Arrange is visit-only.
-- **Lecture imports:** 2024 and earlier remain deferred at the owner’s request. Additional absent PDF assets are not substituted with invented content. Existing TVPDF_/TVIMG imports are explicit processing, not a Dropbox watcher.
+- **Lecture imports** resumed for 2024 and earlier at the owner's request. The [December 16 review](talk-decks-2026-12-16.md) lists 26 added meetings and five without a verified final deck. TVPDF_/TVIMG imports still require an explicit review and import.
 
 ## Existing items to preserve
 
