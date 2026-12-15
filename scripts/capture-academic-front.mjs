@@ -43,11 +43,11 @@ try {
       const width = device === 'desktop' ? 1600 : profile.viewport.width * 2;
       const image = sharp(frame).resize({ width });
       const budget = device === 'desktop'
-        ? (light === 'day' ? 123000 : 146000)
+        ? (light === 'day' ? 88500 : 117000)
         : (light === 'day' ? 51000 : 59000);
       let quality = 92;
       let bytes = await image.webp({ quality, effort: 6 }).toBuffer();
-      while (bytes.length > budget && quality > 76) {
+      while (bytes.length > budget && quality > 68) {
         quality -= 2;
         bytes = await image.webp({ quality, effort: 6 }).toBuffer();
       }
