@@ -1,3 +1,4 @@
+import { ROOM } from './config';
 import { useGLTF } from '@react-three/drei';
 import { useMemo } from 'react';
 import { Mesh } from 'three';
@@ -7,7 +8,7 @@ export function preloadEames() {
   useGLTF.preload(EAMES_MODELS, false);
 }
 
-const YAW = Math.PI - 0.32;
+const YAW = Math.PI - .64;
 
 export function EamesLounge() {
   const [lounge, ottoman] = useGLTF(EAMES_MODELS, false);
@@ -21,11 +22,12 @@ export function EamesLounge() {
     return model;
   }), [lounge.scene, ottoman.scene]);
 
+  const [x, y, z] = ROOM.lounge.position;
   return <>
-    <group name="Eames lounge chair" position={[-0.9, 0.0185, 2.12]} rotation={[0, YAW, 0]}>
+    <group name="Eames lounge chair" position={[x, y, z]} rotation={[0, YAW, 0]}>
       <primitive object={models[0]} dispose={null} />
     </group>
-    <group name="Eames ottoman" position={[-0.58, 0.0185, 1.15]} rotation={[0, YAW, 0]}>
+    <group name="Eames ottoman" position={[x + Math.sin(YAW), y, z + Math.cos(YAW)]} rotation={[0, YAW, 0]}>
       <primitive object={models[1]} dispose={null} />
     </group>
   </>;

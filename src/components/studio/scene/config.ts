@@ -55,9 +55,12 @@ export const PERSONAL_ROOM = {
   clock: { position: [0.91, 0.9628, 3.104], rotation: Math.PI, scale: 0.6 },
   gallery: { position: [0, 1.94, 3.245], rotation: Math.PI },
   chair: { position: [-0.2, 0.0185, -2.59], rotation: Math.PI - 0.23 },
-  stereo: { position: [0, 0.82, 3.061], rotation: Math.PI },
+  sofa: { position: [1.92, .0185, -.20] },
+  table: { position: [.78, .0185, .62] },
+  lounge: { position: [-1.56, .0185, 1.31] },
+  stereo: { position: [.223, .53, 3.061], rotation: Math.PI },
   credenza: { position: [-2.42, 0.0185, 0.55], width: 3.023, depth: 0.373, height: 0.55 },
-  music: { position: [2.47, 0.0185, -1.48], rotation: -Math.PI / 2 },
+  music: { position: [2.105, .0185, 2.55], rotation: Math.PI },
   signe: { position: [-2.63, 0.0185, 3.18], radius: .0555 },
   wardrobe: { position: [-2.658, 0.0185, -1.95], rotation: Math.PI * 1.5, width: 1.18, height: 0.08, depth: 0.204 },
   surfboard: { position: [-2.382, 0, -3.01], rotation: Math.PI / 2 + 0.18 },
@@ -116,7 +119,7 @@ export const TEACHING_WALL_POSE: CameraPose = {
 
 export const TOUR: typeof PERSONAL_TOUR = ACADEMIC_OFFICE ? [
   { position: [6.1, 4.1, -5.9], target: [0, 1.2, 0], zoom: 1 },
-  { position: [1.62, 1.95, -3.95], target: [-0.53, 1.38, 1.3], zoom: 1 },
+  { position: [1.84, 2.70, -3.95], target: [-.44, 1.22, 1.3], zoom: 1 },
   TEACHING_WALL_POSE,
   PERSONAL_TOUR[3], PERSONAL_TOUR[4],
 ] : PERSONAL_TOUR;
@@ -151,7 +154,7 @@ export const FOCUS: typeof PERSONAL_FOCUS = ACADEMIC_OFFICE ? {
   projects: shiftDeskPose(PERSONAL_FOCUS.projects),
   bookshelf: { position: [-1.875, 1.0, 2.35 + TV_WALL_SHIFT], target: [-1.875, .963, 3.004 + TV_WALL_SHIFT], zoom: 1 },
   books: { position: [-1.8, 1.158, 1.87 + TV_WALL_SHIFT], target: [-1.8, .768, 2.15 + TV_WALL_SHIFT], zoom: 1 },
-  'award-photo': { position: [1.87, 1.5, -1.1 + wallOffset], target: [1.87, 1.42, -0.3 + wallOffset], zoom: 1 },
+  'award-photo': { position: [1.87, 1.9, -1.1 + wallOffset], target: [1.87, 1.82, -0.3 + wallOffset], zoom: 1 },
 } : PERSONAL_FOCUS;
 
 export const PERSONAL_MOBILE_TOUR: readonly [CameraPose, CameraPose, CameraPose, CameraPose, CameraPose] = [
@@ -166,7 +169,7 @@ export const PERSONAL_MOBILE_TOUR: readonly [CameraPose, CameraPose, CameraPose,
 
 export const MOBILE_TOUR: typeof PERSONAL_MOBILE_TOUR = ACADEMIC_OFFICE ? [
   { position: [8.6, 5.2, -8.9], target: [0, 1.2, 0], zoom: 1 },
-  { position: [2.85, 2.2, -5.95], target: [-0.57, 1.28, 0.95], zoom: 1 },
+  { position: [1.86, 4.04, -7.5], target: [.58, 1.02, .95], zoom: 1 },
   TOUR[2], PERSONAL_MOBILE_TOUR[3], PERSONAL_MOBILE_TOUR[4],
 ] : PERSONAL_MOBILE_TOUR;
 

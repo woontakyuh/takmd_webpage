@@ -33,7 +33,7 @@ export function FenderMusicCorner({ reducedMotion = false }: { readonly reducedM
     const distance = Math.max(1.24 * height / Math.max(100, width - 64),
       1.28 * height / Math.max(100, height - 128)) / (2 * tangent);
     const target = new Vector3(0.386, 0.57, 0.02);
-    const position = target.clone().add(new Vector3(distance * 0.62, distance * 0.18, distance));
+    const position = target.clone().add(new Vector3(distance * (ACADEMIC_OFFICE ? .25 : .62), distance * (ACADEMIC_OFFICE ? .27 : .18), distance));
     corner.current.updateWorldMatrix(true, false);
     setInspection({ id: 'music-corner', position: corner.current.localToWorld(position).toArray(), target: corner.current.localToWorld(target).toArray() });
   }, [editing, setInspection, width, height]);

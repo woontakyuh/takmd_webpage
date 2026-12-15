@@ -22,6 +22,31 @@ function rayScale(origin: number, delta: number, min: number, max: number) {
   return ((delta < 0 ? min : max) - origin) / delta;
 }
 
+// Keep the eye clear of the console, angled grilles, amp and guitar. Blend
+// back to the shelf stop at each edge to avoid jumps when panning.
+const [musicX, musicY, musicZ] = ROOM.music.position;
+const clearance = .08;
+const musicStop = musicZ - .17 - clearance;
+const stereoStop = ROOM.stereo.position[2] - .24 - clearance;
+const stereoBlend = .05;
+const musicBlend = .12;
+function avoidAudioWall(position: Vector3, target: Vector3) {
+  if (position.z <= musicStop) return;
+  const { x, y } = position;
+  const stereoEdge = Math.max(Math.abs(x) - 1.26, y - .89);
+  const ampEdge = Math.max(Math.abs(x - musicX) - .576, y - musicY - .53);
+  const guitarEdge = Math.max(Math.abs(x - musicX - .386) - .19, y - musicY - 1.112);
+  const stop = Math.min(
+    stereoStop + (cameraMax.z - stereoStop) * Math.max(0, stereoEdge - clearance) / stereoBlend,
+    musicStop + (cameraMax.z - musicStop) * Math.max(0, Math.min(ampEdge, guitarEdge) - clearance) / musicBlend,
+  );
+  if (position.z <= stop) return;
+  // Keep a front-facing inspection target pinned. When looking back into
+  // the room, translate the pair so the eye never crosses its target.
+  if (position.z >= target.z) target.z -= position.z - stop;
+  position.z = stop;
+}
+
 export function constrainOrbit(position: Vector3, target: Vector3, inspecting = false): void {
   const aboveCabinet = position.y > ROOM.credenza.position[1] + ROOM.credenza.height + .1;
   const cameraMin = inspecting && aboveCabinet && target.z > cameraMax.z ? shelfCameraMin : freeCameraMin;
@@ -34,6 +59,7 @@ export function constrainOrbit(position: Vector3, target: Vector3, inspecting = 
     position.copy(target).clamp(cameraMin, cameraMax);
     target.copy(position);
     position.z -= orbitLimits.minDistance;
+    avoidAudioWall(position, target);
     return;
   }
   if (x < 0) target.x = Math.max(target.x, cameraMin.x - x / radius * orbitLimits.minDistance);
@@ -54,4 +80,5 @@ export function constrainOrbit(position: Vector3, target: Vector3, inspecting = 
     target.z -= position.z - cameraMax.z;
     position.z = cameraMax.z;
   }
+  avoidAudioWall(position, target);
 }

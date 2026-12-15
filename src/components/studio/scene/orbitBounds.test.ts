@@ -70,3 +70,39 @@ test('extreme pans keep the target inside and preserve a feasible orbit', () => 
     assert.ok(eye.sub(target).distanceTo(offset) < 1e-5);
   }
 });
+
+test('low orbits stop before the console, both speakers, amp and guitar neck', () => {
+  for (const [x, top, stop] of [
+    [0, .87, 2.75], [-1.035, .88, 2.75], [1.25, .88, 2.75],
+    [1.53, .50, 2.30], [1.84, .50, 2.30], [2.49, 1.13, 2.30], [2.66, 1.13, 2.30],
+  ]) {
+    for (const y of [.18, top]) for (const targetZ of [1, 2.55, 2.72, 3.10]) {
+      const eye = new Vector3(x, y, 2.72);
+      const target = new Vector3(x, y, targetZ);
+      if (x < 1.5) eye.z = 2.79;
+      constrainOrbit(eye, target);
+      assert.ok(eye.z <= stop + 1e-6, 'eye crossed the front of the furniture at ' + [x, y]);
+      assert.ok(eye.distanceTo(target) >= .07999);
+      if (targetZ === 3.10) assert.equal(target.z, targetZ);
+      const corrected = eye.clone();
+      constrainOrbit(eye, target);
+      assert.ok(eye.distanceTo(corrected) < 1e-6);
+    }
+  }
+});
+
+test('clear sightlines above the equipment and approach poses retain their full framing', () => {
+  for (const [eye, target] of [
+    [new Vector3(1.84, .92, 2.77), new Vector3(1.84, .92, 3.11)],
+    [new Vector3(2.225, 1.46, 2.77), new Vector3(2.225, 1.4, 3.12)],
+    [new Vector3(-1.54, 1.46, 2.77), new Vector3(-1.54, 1.4, 3.12)],
+    [new Vector3(0, 1.27, 1.921), new Vector3(0, .70, 3.061)],
+    [new Vector3(-.392, 1.13, 1.981), new Vector3(-.512, .75, 2.981)],
+    [new Vector3(1.605, .9485, .53), new Vector3(2.105, .5885, 2.53)],
+  ]) {
+    const before = eye.clone(), subject = target.clone();
+    constrainOrbit(eye, target, true);
+    assert.ok(eye.distanceTo(before) < 1e-6);
+    assert.ok(target.distanceTo(subject) < 1e-6);
+  }
+});

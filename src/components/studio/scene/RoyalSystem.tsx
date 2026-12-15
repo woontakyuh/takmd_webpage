@@ -14,6 +14,7 @@ import { AWARD_ITEMS } from './CollectionInspectionData';
 import { AdditionalHonors } from './AdditionalHonors';
 import { AcademicHonors } from './AcademicHonors';
 import { CgbioCertificate } from './CgbioCertificate';
+import { StereoConsole } from './StereoConsole';
 
 const WOOD_BASE = new Color(PALETTE.paperLight);
 const WOOD_TINT = new Color(INTERIOR.lightWood).multiply(
@@ -25,10 +26,8 @@ const WALL_FACE_Z = 3.32;
 const MOUNTING_STANDOFF = 0.04;
 const RAIL_DEPTH = 0.019;
 const RAIL_WIDTH = 0.034;
-const CENTER_SHELF_WIDTH = 1.35;
 const SIDE_BAY_WIDTH = 1.05;
 const SHELF_DEPTH = 0.3;
-const STEREO_SHELF_DEPTH = 0.4;
 const SHELF_THICKNESS = 0.019;
 const LOWER_SHELF_TOP = 0.82;
 const CABINET_WIDTH = SIDE_BAY_WIDTH;
@@ -36,7 +35,6 @@ const CABINET_DEPTH = 0.38;
 const CABINET_HEIGHT = 0.424;
 
 const FULL_RAIL_X = [-2.40, -1.35, 1.35, 2.40] as const;
-const SHORT_RAIL_X = [0] as const;
 const LEFT_LEVELS = [1.3, 1.7, 2.0, 2.4] as const;
 const RIGHT_LEVELS = LEFT_LEVELS;
 
@@ -53,7 +51,6 @@ export function RoyalSystem({ wood, onAwardPhoto, selected, reducedMotion }: Roy
   return <group name="poul-cadovius-royal-system-tv-wall">
     <group name="solid-walnut-wall-rails">
       {FULL_RAIL_X.map(x => <WallRail key={x} x={x} centerY={1.56} height={2} wood={wood} />)}
-      {SHORT_RAIL_X.map(x => <WallRail key={x} x={x} centerY={0.696} height={0.6} wood={wood} />)}
     </group>
 
     <group name="two-custom-width-wall-hung-cabinets">
@@ -61,10 +58,7 @@ export function RoyalSystem({ wood, onAwardPhoto, selected, reducedMotion }: Roy
       <RoyalCabinet centerX={1.875} top={LOWER_SHELF_TOP} kind="sliding" wood={wood} />
     </group>
 
-    <group name="two-connected-open-shelves-below-tv">
-      {[-0.675, 0.675].map(centerX => <Shelf key={centerX} centerX={centerX} top={LOWER_SHELF_TOP}
-        width={CENTER_SHELF_WIDTH} wood={wood} />)}
-    </group>
+    <StereoConsole wood={wood} />
 
     <group name="symmetric-open-side-shelving">
       {LEFT_LEVELS.map(top => <Shelf key={`left-${top}`} centerX={-1.875} top={top}
@@ -169,10 +163,9 @@ function WallRail({ x, centerY, height, wood }: {
 }
 
 function Shelf({ centerX, top, width = SIDE_BAY_WIDTH, wood }: ShelfProps) {
-  const depth = width === CENTER_SHELF_WIDTH ? STEREO_SHELF_DEPTH : SHELF_DEPTH;
-  const centerZ = WALL_FACE_Z - MOUNTING_STANDOFF - RAIL_DEPTH - depth / 2;
+  const centerZ = WALL_FACE_Z - MOUNTING_STANDOFF - RAIL_DEPTH - SHELF_DEPTH / 2;
   return <group name={`royal-inspired-${width}m-shelf-top-${top}`}>
-    <Block size={[width - 0.006, SHELF_THICKNESS, depth]}
+    <Block size={[width - 0.006, SHELF_THICKNESS, SHELF_DEPTH]}
       position={[centerX, top - SHELF_THICKNESS / 2, centerZ]}
       color={WOOD_COLOR} texture={wood} radius={0.004} roughness={0.5} />
   </group>;
@@ -181,14 +174,13 @@ function Shelf({ centerX, top, width = SIDE_BAY_WIDTH, wood }: ShelfProps) {
 function SteelHangers() {
   const supports = useMemo(() => {
     const hangers = [
-      ...[-1.35, 0, 1.35].map(x => ({ x, top: LOWER_SHELF_TOP })),
       ...LEFT_LEVELS.flatMap(top => [-2.40, -1.35].map(x => ({ x, top }))),
       ...RIGHT_LEVELS.flatMap(top => [1.35, 2.40].map(x => ({ x, top }))),
     ];
     const geometry = new CylinderGeometry(1, 1, 1, 16);
     const material = new MeshStandardMaterial({ color: PALETTE.aluminiumEdge, metalness: 1, roughness: 0.48 });
     const mesh = new InstancedMesh(geometry, material, hangers.length * 3);
-    mesh.name = 'Royal System 51 stainless hanger rods';
+    mesh.name = 'Royal System 48 stainless hanger rods';
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     const railFrontZ = WALL_FACE_Z - MOUNTING_STANDOFF - RAIL_DEPTH;
@@ -196,7 +188,7 @@ function SteelHangers() {
     const transform = new Object3D(), start = new Vector3(), end = new Vector3(), direction = new Vector3(), up = new Vector3(0, 1, 0);
     let index = 0;
     for (const { x, top } of hangers) {
-      const frontZ = railFrontZ - (top === LOWER_SHELF_TOP ? STEREO_SHELF_DEPTH : SHELF_DEPTH) + 0.025;
+      const frontZ = railFrontZ - SHELF_DEPTH + 0.025;
       const underside = top - SHELF_THICKNESS - 0.004;
       const rods = [
         [underside, backZ, underside, frontZ, 0.0045],

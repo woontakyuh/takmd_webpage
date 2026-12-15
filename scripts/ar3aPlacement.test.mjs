@@ -26,21 +26,28 @@ function occludedSamples(camera, min, max, steps = 20) {
 }
 
 describe('AR-3a stereo speakers', () => {
-  test('full-size upright walnut cabinets mirror the TV axis and both grilles face the sofa', () => {
+  test('full-size upright walnut cabinets mirror the TV axis with equal toe-in toward the listening area', () => {
     expect([B.width, B.height, B.depth]).toEqual([.356, .635, .292]);
     expect(speakers.length).toBe(2);
-    expect(speakers[0].position.x).toBe(-speakers[1].position.x);
-    expect(speakers[0].position.z).toBe(speakers[1].position.z);
+    expect(B.stand).toBe(.23);
+    expect(speakers.map(s => s.position.toArray())).toEqual([[-1.035, .0185, 3.04], [1.035, .0185, 3.04]]);
+    expect(speakers[0].rotation.y).toBe(-speakers[1].rotation.y);
     for (const speaker of speakers) {
       const forward = speaker.getWorldDirection(new Vector3());
-      const listener = new Vector3(2, speaker.position.y, 1.14).sub(speaker.position).normalize();
-      expect(forward.dot(listener)).toBeCloseTo(1, 6);
+      expect(forward.z).toBeLessThan(-.85);
+      const crossing = speaker.position.clone().addScaledVector(forward, -speaker.position.x / forward.x);
+      expect(crossing.z).toBeGreaterThan(.5);
+      expect(crossing.z).toBeLessThan(1.35);
     }
   });
 
   test('rotated cabinet and stand envelopes clear the floor, shelving, TV, lamps and seating', () => {
+    const [mx, my, mz] = ROOM.music.position;
+    const [sx, sy, sz] = ROOM.sofa.position;
     const obstacles = [
-      [[-1.35, .801, 2.961], [1.35, .82, 3.261]],
+      [[-.73, .0185, 2.836], [.73, .53, 3.286]], // console
+      [[-.69, .53, 2.84], [.69, .91, 3.28]], // LPs, receiver and turntable
+      [[mx - .576, my, mz - .17], [mx + .576, my + 1.112, mz + .17]],
       [[-2.42, .396, 2.86], [-1.35, 2.56, 3.32]],
       [[1.35, .396, 2.86], [2.42, 2.56, 3.32]],
       [[-WALL_TV.width / 2, ROOM.gallery.position[1] - WALL_TV.height / 2, 3.229],
@@ -48,8 +55,8 @@ describe('AR-3a stereo speakers', () => {
       [[-1.97, .0185, 2.47], [-1.6, .9, 2.78]], // Mantis base and counterweight
       [[-2.69, .0185, 3.12], [-2.57, 1.6, 3.24]], // Signe
       [[-2.61, .0185, -.97], [-2.23, .57, 2.07]], // USM
-      [[-1.56, .0185, 1.46], [-.24, .99, 2.78]], // Eames
-      [[1.55, .0185, .34], [2.45, .82, 1.94]], // sofa
+      [[-2.22, .0185, .65], [-.90, .99, 1.97]], // Eames
+      [[sx - .445, sy, sz - .8], [sx + .445, sy + .795, sz + .8]], // sofa
     ];
     for (const speaker of speakers) {
       const bounds = new Box3().setFromObject(speaker);
@@ -57,16 +64,29 @@ describe('AR-3a stereo speakers', () => {
       expect(bounds.max.y).toBeCloseTo(.0185 + B.stand + B.height, 6);
       expect(bounds.min.x).toBeGreaterThan(ROOM.architecture.leftX);
       expect(bounds.max.x).toBeLessThan(-ROOM.architecture.leftX);
+      expect(bounds.max.z).toBeLessThan(3.32);
+      expect(bounds.min.z).toBeGreaterThan(2.82);
+      expect(Math.min(Math.abs(bounds.min.x), Math.abs(bounds.max.x))).toBeGreaterThan(.80);
+      expect(Math.max(Math.abs(bounds.min.x), Math.abs(bounds.max.x))).toBeLessThan(1.27);
       for (const [min, max] of obstacles) {
         expect(bounds.intersectsBox(new Box3(new Vector3(...min), new Vector3(...max)))).toBe(false);
       }
     }
   });
 
-  test('clock and audio shelf remain visible from desktop and mobile tours', () => {
+  test('clock, console and audio components remain visible from desktop and mobile tours', () => {
     for (const { position } of [...TOUR, ...MOBILE_TOUR]) {
       expect(occludedSamples(position, [-.22, 2.58, 3.16], [.22, 2.82, 3.16])).toEqual([]);
-      expect(occludedSamples(position, [-.48, .82, 2.86], [.48, 1.12, 2.86])).toEqual([]);
+      expect(occludedSamples(position, [-.69, .53, 2.84], [.69, .86, 2.84])).toEqual([]);
+    }
+  });
+
+  test('front views keep the entire console and both bays clear', () => {
+    for (const position of [[0, 1.6, -.8], [0, 1.55, -2.7]]) {
+      expect(occludedSamples(position, [-.73, .15, 2.836], [.73, .53, 2.836])).toEqual([]);
+      for (const x of [-1.875, 1.875]) {
+        expect(occludedSamples(position, [x - .51, .82, 3.11], [x + .51, 2.56, 3.11])).toEqual([]);
+      }
     }
   });
 

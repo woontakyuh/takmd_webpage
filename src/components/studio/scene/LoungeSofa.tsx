@@ -1,3 +1,4 @@
+import { ROOM } from './config';
 import { useMemo } from 'react';
 import { Color, type BufferGeometry } from 'three';
 import { useDisposeGeometry, block, cushion, ivory, join, seam } from './SeatingGeometry';
@@ -27,7 +28,7 @@ export function sofaGeometry() {
 export function LoungeSofa() {
   const model = useMemo(sofaGeometry, []);
   useDisposeGeometry(model);
-  return <group name="Florence Knoll Relaxed two-seater" position={[2, .0185, 1.14]} rotation={[0, -Math.PI / 2, 0]}>
+  return <group name="Florence Knoll Relaxed two-seater" position={[...ROOM.sofa.position]} rotation={[0, -Math.PI / 2, 0]}>
     <mesh geometry={model.leather} castShadow receiveShadow><meshStandardMaterial color={ivory} vertexColors roughness={.78} /></mesh>
     <mesh geometry={model.seams} castShadow receiveShadow><meshStandardMaterial color={new Color(.479, .418, .319)} roughness={.9} /></mesh>
     <mesh geometry={model.frame} castShadow receiveShadow><meshStandardMaterial color="#dedee0" metalness={1} roughness={.16} /></mesh>

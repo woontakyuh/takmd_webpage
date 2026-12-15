@@ -6,14 +6,14 @@ import { WHISKY_CABINET } from './scene/WhiskyCabinetLayout';
 export const FURNITURE = {
   desk: { label: 'Desk', center: ROOM.desk.position, radius: 1.02, handle: 1.35 },
   chair: { label: 'Desk chair', center: ROOM.chair.position, radius: 0.40, handle: 1.15 },
-  sofa: { label: 'Sofa', center: [2, 0, 1.14], radius: 0.85, handle: 1.0 },
-  table: { label: 'Coffee table', center: [0.78, 0, 1.08], radius: 0.65, handle: 0.55 },
-  lounge: { label: 'Eames & ottoman', center: [-0.9, 0, 2.12], radius: 0.66, handle: 1.05 },
+  sofa: { label: 'Sofa', center: ROOM.sofa.position, radius: 0.85, handle: 1.0 },
+  table: { label: 'Coffee table', center: ROOM.table.position, radius: 0.65, handle: 0.55 },
+  lounge: { label: 'Eames & ottoman', center: ROOM.lounge.position, radius: 0.66, handle: 1.05 },
   mantis: { label: 'Mantis', center: [-1.75, 0, 2.62], radius: 0.15, handle: 1.7 },
   signe: { label: 'Signe', center: ROOM.signe.position, radius: ROOM.signe.radius, handle: 1.6 },
   whisky: { label: 'Isidoro drinks cabinet', center: WHISKY_CABINET.center,
     radius: Math.hypot(WHISKY_CABINET.width, WHISKY_CABINET.depth) / 2 + .04, handle: 2.25 },
-  music: { label: 'Guitar & amp', center: [2.47, 0, -1.48], radius: 0.61, handle: 1.1 },
+  music: { label: 'Guitar & amp', center: ROOM.music.position, radius: 0.61, handle: 1.1 },
 } as const satisfies Record<string, { readonly label: string; readonly center: Point; readonly radius: number; readonly handle: number }>;
 export type FurnitureId = keyof typeof FURNITURE;
 export const FURNITURE_IDS: readonly FurnitureId[] = ['desk', 'chair', 'sofa', 'table', 'lounge', 'mantis', 'signe', 'music', 'whisky'];
