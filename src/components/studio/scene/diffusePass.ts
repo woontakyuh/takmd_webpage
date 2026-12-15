@@ -5,7 +5,8 @@ export function diffusePass() {
   const cache = new Map<MeshStandardMaterial, MeshLambertMaterial>();
   const originals = new Map<Mesh, Material | Material[]>();
   function convert(source: Material) {
-    if (!(source instanceof MeshStandardMaterial)) return source;
+    // The guitar's Sienna finish, maple inlays and fret markers are compiled into its PBR shader.
+    if (!(source instanceof MeshStandardMaterial) || source.userData.keepPhysicalFinish) return source;
     let target = cache.get(source);
     if (!target) {
       target = new MeshLambertMaterial({

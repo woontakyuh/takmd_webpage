@@ -97,38 +97,45 @@ try {
     }
     return route.continue();
   });
-  for (const path of ['/', '/cv']) {
+  const spinePath = '/?exhibit=spine';
+  for (const path of academic ? ['/', spinePath, '/cv'] : ['/', '/cv']) {
     const errors = [];
     const listener = error => errors.push(error.message);
     page.on('pageerror', listener);
-    const response = await page.goto(`${productionPreview.origin}${path}`);
+    const spineRequests = path === spinePath
+      ? ['/studio/office/spine.glb', '/vendor/draco/draco_wasm_wrapper.js', '/vendor/draco/draco_decoder.wasm']
+      : [];
+    const anatomy = spineRequests.map(url => page.waitForResponse(productionPreview.origin + url, { timeout: 120000 }));
+    const [response, ...resources] = await Promise.all([page.goto(`${productionPreview.origin}${path}`), ...anatomy]);
+    for (const resource of resources) {
+      assert.ok(resource.ok(), resource.url());
+      assert.equal(await resource.finished(), null);
+    }
     assert.equal(response.status(), 200);
     assert.equal(response.headers()['content-security-policy'], (await fetch(fixturePreview.origin)).headers.get('content-security-policy'));
     await page.locator('.studio[data-room-ready=true]').waitFor({ state: 'attached', timeout: 120000 });
     if (path === '/') {
       if (academic) {
         await page.locator('.office-poster').waitFor({ state: 'hidden', timeout: 120000 });
-        assert.deepEqual(modelRequests.toSorted(), ['/studio/lounge/eames-lounge.glb', '/studio/lounge/eames-ottoman.glb'],
-          'Only the Eames chair and ottoman may load before reveal, with no Draco requests');
+        const initial = ['/studio/lounge/eames-lounge.glb', '/studio/lounge/eames-ottoman.glb', '/studio/lounge/stratocaster-room.glb'];
+        assert.deepEqual(modelRequests.toSorted(), initial, 'Only the Eames pair and room guitar may load before reveal');
         for (const pathname of modelRequests) {
           const model = modelResponses.get(pathname);
           assert.ok(model?.ok(), pathname + ' must load from the site before reveal');
           assert.equal((await model.body()).toString('ascii', 0, 4), 'glTF');
         }
-        const [guitar, wrapper, wasm] = await Promise.all([
-          page.waitForResponse(productionPreview.origin + '/studio/lounge/stratocaster.glb'),
-          page.waitForResponse(productionPreview.origin + '/vendor/draco/draco_wasm_wrapper.js'),
-          page.waitForResponse(productionPreview.origin + '/vendor/draco/draco_decoder.wasm'),
+        const phone = await page.evaluate(() => document.documentElement.dataset.tier === 'low'
+          || matchMedia('(max-width: 759px), (pointer: coarse)').matches);
+        const detail = phone ? '/studio/lounge/stratocaster-detail-phone.glb' : '/studio/lounge/stratocaster-detail.glb';
+        const [guitar] = await Promise.all([
+          page.waitForResponse(productionPreview.origin + detail),
           page.locator('button[aria-label="Approach Fender Stratocaster"]').press('Enter'),
         ]);
         assert.ok(guitar.ok(), 'Fender inspection must load the guitar from the site');
         assert.equal((await guitar.body()).toString('ascii', 0, 4), 'glTF');
-        assert.equal(await wrapper.finished(), null);
-        assert.equal(await wasm.finished(), null);
-        console.log('PASS: academic office reveals with both Eames models, then Fender inspection loads the local guitar and decoder');
+        assert.deepEqual(modelRequests.toSorted(), [...initial, detail].toSorted(), 'Fender must load only its tier-specific detail, without Draco');
+        console.log('PASS: room guitar and Eames pair loaded before reveal, Fender inspection loaded only', detail);
       }
-      assert.ok(decoderResponses.has('/vendor/draco/draco_wasm_wrapper.js'), 'Draco wrapper must load from the site');
-      assert.ok(decoderResponses.has('/vendor/draco/draco_decoder.wasm'), 'Draco WebAssembly must load from the site');
       if (!academic) {
         await page.getByRole('button', { name: 'Play music', exact: true }).click();
         await page.waitForFunction(() => document.querySelector('audio[data-active=true]')?.currentTime > .1);
@@ -141,6 +148,11 @@ try {
         }, null, { timeout: 30000 });
         console.log('PASS: music and HLS recording actually play through the local playlist and blob MediaSource');
       }
+    }
+    if (path === spinePath || (!academic && path === '/')) {
+      assert.ok(decoderResponses.has('/vendor/draco/draco_wasm_wrapper.js'), 'Draco wrapper must load from the site');
+      assert.ok(decoderResponses.has('/vendor/draco/draco_decoder.wasm'), 'Draco WebAssembly must load from the site');
+      console.log('PASS: local Draco wrapper and decoder loaded on', path);
     }
     assert.deepEqual(await page.evaluate(() => window.policyViolations), [], `CSP violations on ${path}`);
     assert.deepEqual(errors, [], `Runtime errors on ${path}`);

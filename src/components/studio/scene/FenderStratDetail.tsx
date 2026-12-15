@@ -1,11 +1,13 @@
 import { ACADEMIC_OFFICE } from './roomEdition';
-import './organicDecoder';
+import { SceneBoundary } from '../OfficePoster';
+import { usePhone, useRenderTier } from './Device';
+import { guitarDetailUrl, guitarMix, setDetailOpacity } from './guitarFocus';
 import { GUITAR_MODEL } from './loungeAssets';
 import { useGLTF } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
-import { useEffect, useMemo } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { Suspense, useLayoutEffect, useMemo, useState } from 'react';
 import { Float32BufferAttribute, Mesh, MeshStandardMaterial, Source } from 'three';
-import type { BufferGeometry, Material, Texture } from 'three';
+import type { BufferGeometry, Group, Material, Texture } from 'three';
 import { Rod } from './Primitives';
 
 // Preserve vertex/index order: the Sienna shader identifies the body through mesh connectivity.
@@ -70,7 +72,8 @@ function fitGuitarTexture(texture: Texture, limit: number, resized: Map<Texture,
 function adaptMaterial(source: Material, limit: number, resized: Map<Texture, Texture>): Material {
   const material = source.clone();
   if (!(material instanceof MeshStandardMaterial)) return material;
-  for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap'] as const) {
+  material.userData.keepPhysicalFinish = true;
+  for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap'] as const) {
     const texture = material[key];
     if (texture) material[key] = fitGuitarTexture(texture, limit, resized);
   }
@@ -158,17 +161,18 @@ function prepareGeometry(source: BufferGeometry): BufferGeometry {
   return geometry;
 }
 
-export function FenderStrat() {
-  const textureLimit = useThree(state => state.gl.capabilities.maxTextureSize);
-  const { scene } = useGLTF(ACADEMIC_OFFICE ? GUITAR_MODEL : textureLimit <= 1024 ? '/models/fender/stratocaster-phone.glb?v=20260922-1' : MODEL_URL);
+function useGuitar(url: string, textureLimit: number) {
+  const { scene } = useGLTF(url, false);
   const prepared = useMemo(() => {
     const clone = scene.clone(true);
     const materials: Material[] = [];
     const geometries: BufferGeometry[] = [];
     const textures = new Map<Texture, Texture>();
-    clone.name = 'Fender Stratocaster sunburst licensed mesh';
+    clone.name = url === GUITAR_MODEL || !ACADEMIC_OFFICE
+      ? 'Fender Stratocaster sunburst licensed mesh' : 'Fender Stratocaster inspection mesh';
     clone.traverse((child) => {
       if (!(child instanceof Mesh)) return;
+      child.userData.staticMerge = 'guitar';
       child.castShadow = true;
       child.receiveShadow = true;
       child.geometry = prepareGeometry(child.geometry);
@@ -182,21 +186,81 @@ export function FenderStrat() {
       child.material = Array.isArray(child.material) ? adapted : adapted[0];
     });
     return { model: clone, materials, geometries, textures };
-  }, [scene, textureLimit]);
-  useEffect(() => () => {
+  }, [scene, textureLimit, url]);
+  useLayoutEffect(() => () => {
     prepared.materials.forEach(material => material.dispose());
     prepared.geometries.forEach(geometry => geometry.dispose());
     prepared.textures.forEach(texture => texture.dispose());
   }, [prepared]);
 
-  return <group name="Fender USA Stratocaster Sienna Sunburst on floor stand">
-    <group scale={0.24}>
-      <primitive
-        object={prepared.model}
-        position={[0.676, 0.54, -1.138]}
-        rotation={[Math.PI / 2, 0, 0]}
-        dispose={null}
-      />
+  return prepared;
+}
+
+type Focus = { readonly focused: boolean; readonly reducedMotion: boolean };
+type DetailState = { detailMix: number; detailReady: boolean };
+
+function GuitarMesh({ model }: { readonly model: Group }) {
+  return <primitive object={model} position={[.676, .54, -1.138]} rotation={[Math.PI / 2, 0, 0]} dispose={null} />;
+}
+
+function InspectionGuitar({ url, room, state, focused, reducedMotion, onHidden }: Focus & {
+  readonly url: string;
+  readonly room: Group;
+  readonly state: DetailState;
+  readonly onHidden: () => void;
+}) {
+  const limit = useThree(store => store.gl.capabilities.maxTextureSize);
+  const detail = useGuitar(url, limit);
+  const invalidate = useThree(store => store.invalidate);
+  useLayoutEffect(() => {
+    detail.model.visible = false;
+    invalidate();
+    return () => {
+      room.visible = true;
+      state.detailMix = 0;
+      state.detailReady = false;
+      invalidate();
+    };
+  }, [detail, room, state, invalidate]);
+  useLayoutEffect(() => { invalidate(); }, [focused, invalidate]);
+  useFrame((_, delta) => {
+    const mix = guitarMix(state.detailMix, focused, reducedMotion, delta);
+    if (mix === state.detailMix) return;
+    state.detailMix = mix;
+    // Both meshes use the identical September positions and indices. The room version
+    // supplies opaque depth until the last frame so the wall never bleeds through.
+    room.visible = mix < 1;
+    detail.model.visible = mix > 0;
+    for (const material of detail.materials) setDetailOpacity(material, mix);
+    if (!mix) onHidden();
+    else if (mix < 1) invalidate();
+  });
+  useFrame(() => { state.detailReady = state.detailMix === 1; }, 2);
+  return <GuitarMesh model={detail.model} />;
+}
+
+export function FenderStrat({ focused, reducedMotion }: Focus) {
+  const textureLimit = useThree(store => store.gl.capabilities.maxTextureSize);
+  const phone = usePhone();
+  const tier = useRenderTier();
+  const room = useGuitar(ACADEMIC_OFFICE ? GUITAR_MODEL : textureLimit <= 1024
+    ? '/models/fender/stratocaster-phone.glb?v=20260922-1' : MODEL_URL, textureLimit);
+  const [state] = useState<DetailState>({ detailMix: 0, detailReady: false });
+  const [url, setUrl] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    if (!ACADEMIC_OFFICE) return;
+    if (focused) setUrl(current => current ?? guitarDetailUrl(phone, tier));
+    else if (!state.detailMix) setUrl(null);
+  }, [focused, phone, tier, state]);
+  return <group name="Fender USA Stratocaster Sienna Sunburst on floor stand" userData={state}>
+    <group scale={.24}>
+      <GuitarMesh model={room.model} />
+      {url && <SceneBoundary key={url} onError={() => useGLTF.clear(url)}>
+        <Suspense fallback={null}>
+          <InspectionGuitar url={url} room={room.model} state={state} focused={focused}
+            reducedMotion={reducedMotion} onHidden={() => setUrl(null)} />
+        </Suspense>
+      </SceneBoundary>}
     </group>
     <group name="padded A-frame guitar stand">
       <Rod from={[-0.112, 0.018, -0.09]} to={[-0.052, 0.43, -0.055]} radius={0.008} color={DARK} metalness={0.28} />

@@ -8,7 +8,6 @@ const dimensions = {
   scope: [.162, .05, .353],
   coat: [.282, .90, .524],
   mouse: [.088, .051, .128],
-  guitar: [.377, 1.103, .211],
 };
 
 for (const [item, dimensionsM] of Object.entries(dimensions)) {

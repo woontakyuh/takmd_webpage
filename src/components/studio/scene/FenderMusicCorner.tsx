@@ -53,7 +53,7 @@ export function FenderMusicCorner({ reducedMotion = false }: { readonly reducedM
   }, [selected, setInspection]);
   return <group ref={corner} name="Fender music corner" userData={{ front: '+Z', floorY: 0 }}>
     <group name="Approach Fender Stratocaster" position={[0, -0.006582, 0]} {...guitar.handlers}>
-      <HoverAccent active={guitar.hovered && !selected}><FenderStrat /></HoverAccent>
+      <HoverAccent active={guitar.hovered && !selected}><FenderStrat focused={selected} reducedMotion={reducedMotion} /></HoverAccent>
       {!editing && <Html center position={[0, 0.65, 0.14]} style={{ pointerEvents: 'none' }}>
         <button type="button" className="whisky-lecture-trigger" aria-label="Approach Fender Stratocaster"
           onClick={event => { event.stopPropagation(); if (event.detail === 0) approach(); }} />

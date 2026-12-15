@@ -16,7 +16,6 @@ const names = {
   pig: 'Reference pale-pink plush pig',
   scope: 'Reference biportal scope and working sheath',
   mouse: 'MX Master pale grey housing',
-  guitar: 'Fender USA Stratocaster Sienna Sunburst on floor stand',
 };
 
 function DetailDraw({ children }: { readonly children: ReactNode }) {

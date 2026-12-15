@@ -1,10 +1,13 @@
+import { useGLTF } from '@react-three/drei';
 import { lazy } from 'react';
-import { OrganicPreview } from './OrganicPreview';
-import { useSceneInspection } from './SceneInspection';
+import { GUITAR_MODEL } from './loungeAssets';
+import { ACADEMIC_OFFICE } from './roomEdition';
 
-const Guitar = lazy(async () => ({ default: (await import('./FenderStratDetail')).FenderStrat }));
+const loadGuitar = () => import('./FenderStratDetail');
 
-export function FenderStrat() {
-  const { inspection } = useSceneInspection();
-  return <OrganicPreview item="guitar" focused={inspection?.id === 'music-corner'}><Guitar /></OrganicPreview>;
+export function preloadGuitar() {
+  if (ACADEMIC_OFFICE) useGLTF.preload(GUITAR_MODEL, false);
+  void loadGuitar().catch(() => { /* React's lazy boundary reports a failed import. */ });
 }
+
+export const FenderStrat = lazy(async () => ({ default: (await loadGuitar()).FenderStrat }));

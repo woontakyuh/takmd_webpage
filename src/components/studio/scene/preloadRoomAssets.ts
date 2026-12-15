@@ -3,6 +3,7 @@ import { useLoader } from '@react-three/fiber';
 import { ImageLoader } from 'three';
 import { profileImage } from '../../../data/cv';
 import { preloadLounge } from './OfficeLounge';
+import { preloadGuitar } from './FenderStrat';
 import { preloadEames } from './EamesLounge';
 import { BEOSOUND_ALBUMS } from './BeosoundAlbums';
 import { STICKERS_TEXTURES } from './MacMiniStickers';
@@ -23,6 +24,7 @@ import { ACADEMIC_OFFICE } from './roomEdition';
 // suspended sibling to resolve; call after the phone texture URL modifier has been installed.
 export function preloadRoomAssets(phone: boolean, _night: boolean): void {
   preloadEames();
+  preloadGuitar();
   preloadLounge();
   useTexture.preload('/models/garments/chamjoeun-pocket-embroidery.webp');
   useLoader.preload(ImageLoader, profileImage);

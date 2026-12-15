@@ -1,12 +1,12 @@
 import {
-  BoxGeometry, BufferGeometry, Color, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute,
-  Quaternion, Shape, SphereGeometry, Vector3,
+  BoxGeometry, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute,
+  Quaternion, SphereGeometry, Vector3,
 } from 'three';
 import type { Camera } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import packed from './office-miniatures.json';
 
-const distances = { spine: 1.65, coat: 1.8, pig: 1.3, scope: 1.3, mouse: .85, guitar: 1.9 };
+const distances = { spine: 1.65, coat: 1.8, pig: 1.3, scope: 1.3, mouse: .85 };
 export type Miniature = keyof typeof distances;
 type Point = readonly [number, number, number];
 
@@ -103,33 +103,6 @@ export function miniatureGeometry(item: Miniature, spineHeight: number) {
     for (const x of [-.074, -.03]) {
       rod([x, .021, -.095], [x, .037, -.095], .006, 0x8a9396);
       rod([x, .037, -.095], [x, .055, -.105], .002, 0x414b52);
-    }
-  } else {
-    const body = new Shape();
-    body.moveTo(-.006, .126);
-    body.bezierCurveTo(-.18, .105, -.19, .25, -.135, .327);
-    body.bezierCurveTo(-.09, .401, -.153, .435, -.111, .538);
-    body.bezierCurveTo(-.064, .606, -.079, .404, .021, .446);
-    body.bezierCurveTo(.085, .49, .079, .51, .111, .482);
-    body.bezierCurveTo(.149, .438, .085, .39, .139, .302);
-    body.bezierCurveTo(.21, .168, .111, .115, -.006, .126);
-    const plate = new ExtrudeGeometry(body, { depth: .041, bevelSize: .006, bevelThickness: .006, bevelSegments: 2, curveSegments: 8 });
-    add(plate.translate(0, 0, -.024), 0x752b1a);
-    oval([0, .28, .024], [.139, .14, .006], 0xbe5832);
-    oval([.018, .315, .03], [.082, .116, .005], 0xf1e7d4);
-    box([0, .734, .008], [.049, .599, .025], 0xd7a460);
-    for (let i = 0; i < 21; i++) box([0, .99 - .79 * (1 - .944 ** i), .022], [.05, .002, .003], silver);
-    oval([.012, 1.049, .008], [.042, .063, .014], 0xdca666);
-    for (let i = 0; i < 6; i++) oval([-.027, 1.008 + i * .016, .009], [.009, .006, .008], silver);
-    box([0, .24, .039], [.068, .022, .008], 0x73777a);
-    for (let i = 0; i < 3; i++) {
-      box([0, .28 + .054 * i, .038], [.072, .014, .006], 0xfffcf7);
-      oval([.073, .245 + i * .027, .039], [.011, .011, .006], 0xeee6cf);
-    }
-    for (const side of [-1, 1]) {
-      rod([side * .112, .018, -.09], [side * .052, .43, -.055], .008, black);
-      rod([side * .112, .018, -.09], [side * .18, .018, .11], .009, black);
-      rod([side * .09, .125, -.08], [side * .09, .125, .045], .012, black);
     }
   }
   const geometry = mergeGeometries(pieces);
