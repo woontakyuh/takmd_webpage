@@ -5,6 +5,7 @@ import { Cable } from './Cable';
 import { LIGHTING, PALETTE } from './config';
 import { Block } from './Primitives';
 import { useRenderTier } from './Device';
+import { SHADOW_SIZE } from './roomShadows';
 
 export { ScreenBarHalo2Dial } from './ScreenBarHalo2Dial';
 
@@ -81,8 +82,8 @@ function FrontEmitter({ x, power, temperature, beam }: {
     <spotLight name={x < 0 ? 'ScreenBar Halo 2 asymmetric front task light' : `ScreenBar Halo 2 front segment ${x}`}
       position={[x, 0.217, 0.038]} target={aim} map={beam}
       color={color} intensity={0.57 * power} distance={1.46} decay={2} angle={0.85} penumbra={0.7}
-      castShadow shadow-mapSize={[512, 512]} shadow-camera-near={0.03} shadow-normalBias={0.003}
-      shadow-bias={-0.0001} shadow-radius={2} />
+      castShadow shadow-mapSize={[SHADOW_SIZE, SHADOW_SIZE]} shadow-camera-near={.05} shadow-camera-far={1.46}
+      shadow-normalBias={.001} shadow-bias={-.00004} shadow-radius={2} />
   </>;
 }
 

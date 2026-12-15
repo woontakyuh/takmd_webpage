@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { CatmullRomCurve3, DoubleSide, LatheGeometry, Object3D, TubeGeometry, Vector2, Vector3 } from 'three';
 import { Cable } from './Cable';
 import { Rod } from './Primitives';
+import { SHADOW_SIZE } from './roomShadows';
 
 export function MantisFloor({ power, color }: { readonly power: number; readonly color: string }) {
   const { stem, shade, aim } = useMemo(() => {
@@ -33,7 +34,8 @@ export function MantisFloor({ power, color }: { readonly power: number; readonly
     </group>
     <primitive object={aim} position={[1.10, 0.50, 0.10]} />
     <spotLight name="Mantis reading pool" position={[0.70, 1.36, 0]} target={aim} intensity={power * 2.3}
-      color={color} angle={0.85} penumbra={0.85} distance={3} decay={2} castShadow shadow-mapSize={[512, 512]} shadow-bias={-0.0001} />
+      color={color} angle={0.85} penumbra={0.85} distance={3} decay={2} castShadow shadow-mapSize={[SHADOW_SIZE, SHADOW_SIZE]}
+      shadow-camera-near={.08} shadow-camera-far={3} shadow-normalBias={.002} shadow-bias={-.00004} shadow-radius={2} />
     <Cable points={[[0, 0.02, 0.06], [0.08, 0.008, 0.1], [0.10, 0.008, 0.35], [-0.20, 0.008, 0.58]]} radius={0.002} />
   </group>;
 }
