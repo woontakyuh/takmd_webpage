@@ -31,7 +31,6 @@ export function StereoPlayer({ reducedMotion }: { readonly reducedMotion: boolea
     setAlbum(id);
     setSelected(true);
   };
-  const [transfer, setTransfer] = useState(0);
   const playingAlbum = stereoTracks[player.index].albumId;
   const flip = useCallback((delta: number) => {
     setPreview(null);
@@ -58,8 +57,7 @@ export function StereoPlayer({ reducedMotion }: { readonly reducedMotion: boolea
     inspect(true);
   };
   const play = (index: number) => {
-    player.play(index);
-    setTransfer(value => value + 1);
+    player.play(index, true);
     setSelected(false);
     inspect(false);
   };
@@ -92,7 +90,7 @@ export function StereoPlayer({ reducedMotion }: { readonly reducedMotion: boolea
   const rack = useSceneAction({ disabled: editing || browsing, onActivate: browse });
   return <group position={[...ROOM.stereo.position]} rotation={[0, ROOM.stereo.rotation, 0]} name="Vintage stereo">
     <group name="Inspect vintage stereo" {...action.handlers}>
-      <VintageStereo playing={player.status === 'playing'} transfer={transfer} album={playingAlbum} reducedMotion={reducedMotion} />
+      <VintageStereo active={player.active} cue={player.cue} needleDown={player.needleDown} album={playingAlbum} reducedMotion={reducedMotion} />
       {!editing && !focused && <Html center position={[0, .08, .18]} style={{ pointerEvents: 'none' }}>
         <button className="whisky-lecture-trigger" type="button" aria-label="Inspect vintage stereo"
           onClick={event => { event.stopPropagation(); if (event.detail === 0) inspect(false); }} />

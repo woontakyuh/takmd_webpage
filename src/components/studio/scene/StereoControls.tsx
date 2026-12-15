@@ -20,7 +20,7 @@ function Transport({ player }: { readonly player: Player }) {
     document.addEventListener('pointerdown', dismiss, true);
     return () => document.removeEventListener('pointerdown', dismiss, true);
   }, [volumeOpen]);
-  const canPause = player.status === 'playing' || player.status === 'loading';
+  const canPause = player.active;
   const label = canPause ? 'Pause music' : 'Play music';
   const level = Math.round(player.volume / 90 * 100) + '%';
   return <>
@@ -51,6 +51,9 @@ function Transport({ player }: { readonly player: Player }) {
           }} />
       </div>}
     </div>
+    {canPause && player.status !== 'playing' && <span className="stereo-error" role="status">
+      {player.status === 'cueing' ? 'Cueing record…' : 'Loading music…'}
+    </span>}
     {player.status === 'error' && <span className="stereo-error" role="alert">Couldn’t play. Press play to retry.</span>}
   </>;
 }

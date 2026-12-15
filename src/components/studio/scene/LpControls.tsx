@@ -84,7 +84,7 @@ function RackPanel({ album, hovered, selected, player, flip, preview, pick, sele
   const currentAlbum = selected ? album : hovered ?? album;
   const record = MUSIC_ALBUMS[currentAlbum];
   const first = stereoTracks.findIndex(track => track.albumId === album);
-  const playing = (player.status === 'playing' || player.status === 'loading') && stereoTracks[player.index]?.albumId === album;
+  const playing = player.active && stereoTracks[player.index]?.albumId === album;
   const counter = `${digits(ALBUM_IDS.indexOf(currentAlbum) + 1)} / ${digits(ALBUM_IDS.length)}`;
 
   useLayoutEffect(() => {

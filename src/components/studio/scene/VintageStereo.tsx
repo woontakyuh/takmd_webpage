@@ -7,6 +7,7 @@ import { useRenderTier } from './Device';
 import { FLOATING_LP_CENTER } from './LpRack';
 import { MUSIC_ALBUMS } from './MusicAlbums';
 import type { AlbumId } from './MusicAlbums';
+import type { RecordCue } from './useStereo';
 
 const nickel = '#dbd6c9', steel = '#928d82', black = '#262422', trim = '#544e42';
 const controls = [-157, -121, -84, -46, -8, 30, 85];
@@ -222,15 +223,18 @@ function tonearm() {
 }
 
 type StereoProps = {
-  readonly playing: boolean; readonly transfer: number; readonly album: AlbumId; readonly reducedMotion: boolean;
+  readonly active: boolean;
+  readonly cue: RecordCue;
+  readonly needleDown: (id: number) => void;
+  readonly album: AlbumId; readonly reducedMotion: boolean;
 };
 
-export function VintageStereo({ playing, transfer, album, reducedMotion }: StereoProps) {
+export function VintageStereo({ active, cue, needleDown, album, reducedMotion }: StereoProps) {
   const low = useRenderTier() === 'low';
   const invalidate = useThree(state => state.invalidate);
   const arm = useRef<Group>(null), record = useRef<Group>(null);
   const disc = useRef<Mesh>(null);
-  const motion = useRef({ previous: 0, travel: 0, transfer, departure: -Infinity });
+  const motion = useRef({ previous: 0, start: 0, landed: 0, low, reducedMotion });
   const label = useMemo(() => vinyl(album), [album]);
   useEffect(() => () => label.dispose(), [label]);
   const assets = useMemo(() => ({
@@ -246,22 +250,23 @@ export function VintageStereo({ playing, transfer, album, reducedMotion }: Stere
   useLayoutEffect(() => {
     const state = motion.current;
     state.previous = performance.now();
-    if (transfer !== state.transfer) {
-      state.transfer = transfer;
-      state.travel = 0;
-      state.departure = state.previous;
-      if (record.current) record.current.rotation.y = 0;
-    }
-    if (reducedMotion) state.departure = -Infinity;
+    state.start = state.previous;
+    state.low = low;
+    state.reducedMotion = reducedMotion;
+    if (active && cue.transfer) record.current?.rotation.set(0, 0, 0);
     invalidate();
-  }, [playing, transfer, reducedMotion, low, label, invalidate]);
+  }, [active, cue, invalidate]);
   useFrame(() => {
     if (!arm.current || !record.current || !disc.current) return;
     const state = motion.current;
     const now = performance.now();
     const seconds = (now - state.previous) / 1000;
     state.previous = now;
-    const progress = Math.min(1, (now - state.departure) / 1250);
+    const elapsed = now - state.start;
+    const flight = cue.transfer && !state.reducedMotion ? (state.low ? 500 : 1250) : 0;
+    const short = state.low || cue.resume;
+    const spin = short ? 150 : 400;
+    const progress = active && flight ? Math.min(1, elapsed / flight) : 1;
     const flying = progress < 1;
     if (flying) {
       const [x, y, z] = FLOATING_LP_CENTER;
@@ -275,18 +280,22 @@ export function VintageStereo({ playing, transfer, album, reducedMotion }: Stere
       );
       disc.current.rotation.set(-Math.PI / 2 * MathUtils.smootherstep(progress, .31, .77), 0, 0);
       invalidate();
-    } else if (playing && !reducedMotion) {
-      record.current.rotation.y = (record.current.rotation.y - seconds * Math.PI * 10 / 9) % (Math.PI * 2);
+    } else if (active && !state.reducedMotion) {
+      const speed = MathUtils.smoothstep(elapsed - flight, 0, spin) * Math.PI * 10 / 9;
+      record.current.rotation.y = (record.current.rotation.y - seconds * speed) % (Math.PI * 2);
       invalidate();
     }
     if (!flying) {
       disc.current.position.set(-49, 99.6, 0);
       disc.current.rotation.set(-Math.PI / 2, record.current.rotation.y, 0, 'YXZ');
     }
-    state.travel = !playing || flying ? 0 : low || reducedMotion ? 1 : Math.min(1, state.travel + seconds / 1.2);
-    const t = state.travel;
+    const t = !active ? 0 : state.reducedMotion ? 1 : MathUtils.clamp((elapsed - flight - spin) / (short ? 400 : 1200), 0, 1);
     arm.current.rotation.y = -.53 * MathUtils.smoothstep(t, .1, .77);
     arm.current.rotation.x = .023 - .081 * MathUtils.smoothstep(t, 0, .14) + .116 * MathUtils.smoothstep(t, .76, 1);
+    if (t === 1 && state.landed !== cue.id) {
+      state.landed = cue.id;
+      needleDown(cue.id);
+    }
   });
   return <group name="Fisher and Acoustic Research components" scale={.001}>
     <group name="Fisher 500-TX" position={[-250, 0, 0]}>
@@ -299,7 +308,7 @@ export function VintageStereo({ playing, transfer, album, reducedMotion }: Stere
       </mesh>
       <mesh name="Fisher FM AM dial and signal meter" position={[0, 65, 185.2]}>
         <planeGeometry args={[400, 96]} />
-        <meshBasicMaterial map={playing ? assets.lit : assets.unlit} toneMapped={false} />
+        <meshBasicMaterial map={active ? assets.lit : assets.unlit} toneMapped={false} />
       </mesh>
     </group>
     <group name="Acoustic Research AR-XA" position={[250, 0, 0]}>

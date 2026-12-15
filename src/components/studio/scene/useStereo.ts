@@ -10,7 +10,7 @@ export const stereoTracks = ALBUM_IDS.flatMap(id => {
   });
 });
 
-type Playback = 'paused' | 'loading' | 'playing' | 'error';
+type Playback = 'paused' | 'cueing' | 'needle-down' | 'playing' | 'error';
 
 function createPlayer() {
   const audio = document.createElement('audio');
@@ -19,10 +19,25 @@ function createPlayer() {
   document.body.append(audio);
   // A gain node keeps the slider usable on phones that ignore media element volume.
   const context = typeof AudioContext === 'undefined' ? null : new AudioContext();
+  const envelope = context?.createGain();
   const gain = context?.createGain();
-  if (context && gain) context.createMediaElementSource(audio).connect(gain).connect(context.destination);
+  if (context && envelope && gain) {
+    envelope.gain.value = 0;
+    context.createMediaElementSource(audio).connect(envelope).connect(gain).connect(context.destination);
+  }
   return {
     audio, context,
+    output(open: boolean) {
+      if (!envelope || !context) {
+        audio.muted = !open;
+        return;
+      }
+      const now = context.currentTime;
+      envelope.gain.cancelScheduledValues(now);
+      envelope.gain.value = 0;
+      envelope.gain.setValueAtTime(0, now);
+      if (open) envelope.gain.linearRampToValueAtTime(1, now + .2);
+    },
     volume(level: number) {
       if (gain) gain.gain.value = level / 90;
       else audio.volume = level / 90;
@@ -38,57 +53,106 @@ function createPlayer() {
   };
 }
 
+export type RecordCue = { id: number; transfer: boolean; resume: boolean };
+
 export function useStereo() {
   const media = useRef<ReturnType<typeof createPlayer> | null>(null);
   const request = useRef(0);
+  const onDeck = useRef<typeof stereoTracks[number]['albumId'] | null>(stereoTracks[0].albumId);
+  const landing = useRef<(() => void) | null>(null);
+  const [cue, setCue] = useState<RecordCue>({ id: 0, transfer: false, resume: false });
   const [index, setIndex] = useState(0);
   const [volume, setVolume] = useState(32);
   const [status, setStatus] = useState<Playback>('paused');
+  const active = status === 'cueing' || status === 'needle-down' || status === 'playing';
+
+  function stop(reason: 'paused' | 'error' = 'paused') {
+    request.current++;
+    landing.current = null;
+    media.current?.output(false);
+    media.current?.audio.pause();
+    setStatus(reason);
+  }
 
   useEffect(() => {
+    const pause = () => stop();
     const pauseForVideo = (event: Event) => {
-      if (event.target instanceof HTMLVideoElement && event.target.dataset.officeMemory === 'proposal') media.current?.audio.pause();
+      if (event.target instanceof HTMLVideoElement && event.target.dataset.officeMemory === 'proposal') pause();
     };
+    window.addEventListener('pagehide', pause);
     document.addEventListener('play', pauseForVideo, true);
     return () => {
+      window.removeEventListener('pagehide', pause);
       document.removeEventListener('play', pauseForVideo, true);
       request.current++;
+      landing.current = null;
       media.current?.dispose();
       media.current = null;
     };
   }, []);
 
-  function play(next: number) {
+  function needleDown(id: number) {
+    if (id !== request.current || !landing.current) return;
+    setStatus('needle-down');
+    landing.current();
+    landing.current = null;
+  }
+
+  function play(next: number, fromRack = false, resume = false) {
     const id = ++request.current;
     const selected = (next + stereoTracks.length) % stereoTracks.length;
-    const { src } = stereoTracks[selected];
+    const { src, albumId } = stereoTracks[selected];
+    const transfer = fromRack || onDeck.current !== albumId;
+    if (transfer) onDeck.current = null;
     setIndex(selected);
-    setStatus('loading');
+    setCue({ id, transfer, resume });
+    setStatus('cueing');
     if (!media.current) {
       media.current = createPlayer();
       media.current.volume(volume);
     }
-    const { audio, context } = media.current;
-    audio.onpause = () => {
-      if (audio.paused && !audio.ended && !audio.error) setStatus('paused');
+    const player = media.current;
+    const { audio, context } = player;
+    const fail = () => { if (id === request.current) stop('error'); };
+    player.output(false);
+    audio.onpause = null;
+    audio.pause();
+    audio.onerror = () => { if (audio.error) fail(); };
+    audio.onended = () => {
+      if (id === request.current && audio.ended) play(selected + 1);
     };
-    audio.onerror = () => { if (audio.error) setStatus('error'); };
-    audio.onended = () => { if (audio.ended) play(selected + 1); };
     if (audio.getAttribute('src') !== src || audio.error) audio.src = src;
-    void Promise.all([context?.resume(), audio.play()]).then(() => {
-      if (id === request.current && !audio.paused) setStatus('playing');
-    }).catch(() => {
+    const offset = resume ? audio.currentTime : 0;
+    if (audio.currentTime !== offset) audio.currentTime = offset;
+    const ready = context?.resume();
+    const primed = audio.play().then(() => {
       if (id !== request.current) return;
       audio.pause();
-      setStatus('error');
+      audio.currentTime = offset;
     });
+    const landed = new Promise<void>(resolve => {
+      landing.current = () => {
+        onDeck.current = albumId;
+        resolve();
+      };
+    });
+    void Promise.all([ready, primed, landed]).then(async () => {
+      if (id !== request.current) return;
+      audio.currentTime = offset;
+      await audio.play();
+      if (id !== request.current) return;
+      if (audio.paused) return stop();
+      audio.onpause = () => {
+        if (audio.paused && !audio.ended && !audio.error && id === request.current) stop();
+      };
+      player.output(true);
+      setStatus('playing');
+    }).catch(fail);
   }
 
   function toggle() {
-    if (!media.current || media.current.audio.paused) return play(index);
-    request.current++;
-    media.current.audio.pause();
-    setStatus('paused');
+    if (active) return stop();
+    play(index, false, status === 'paused' && (media.current?.audio.currentTime ?? 0) > 0);
   }
 
   function changeVolume(value: number) {
@@ -97,5 +161,5 @@ export function useStereo() {
     media.current?.volume(level);
   }
 
-  return { status, volume, index, play, toggle, changeVolume };
+  return { status, active, cue, needleDown, volume, index, play, toggle, changeVolume };
 }
