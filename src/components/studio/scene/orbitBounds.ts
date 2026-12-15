@@ -1,16 +1,15 @@
 import { MathUtils, Vector3 } from 'three';
 import { ROOM } from './config';
 import { AR3A } from './AR3aLayout';
-import { AMP_BAY, GUITAR_OFFSET } from './shelfLayout';
+import { ampPosition, speakerHalfSpan } from './officePlan';
 
 const { leftX, farZ, height } = ROOM.architecture;
 const [width, , depth] = ROOM.platform.size;
 const front = ROOM.platform.position[2] - depth / 2;
 
-const freeCameraMin = new Vector3(ROOM.credenza.position[0] + ROOM.credenza.depth / 2 + .10, .08, -11);
-const shelfCameraMin = freeCameraMin.clone().setX(leftX + .20);
-const cameraMax = new Vector3(10, 8, farZ - .56);
-const targetMin = new Vector3(leftX + .20, .18, front);
+const cameraMin = new Vector3(leftX + .16, .08, -11);
+const cameraMax = new Vector3(2.52, 8, farZ - .56);
+const targetMin = new Vector3(leftX + .08, .18, front);
 const targetMax = new Vector3(width / 2, height, farZ - .14);
 
 export const orbitLimits = {
@@ -24,19 +23,19 @@ function rayScale(origin: number, delta: number, min: number, max: number) {
 
 const [musicX, musicY, musicZ] = ROOM.music.position;
 const clearance = .08;
-const musicStop = musicZ - .17 - clearance;
-const stereoStop = ROOM.stereo.position[2] - .24 - clearance;
+const musicStop = musicZ - .25 - clearance;
+const stereoStop = ROOM.stereo.position[2] - .28 - clearance;
 const stereoBlend = .05;
-const musicBlend = .12;
+const musicBlend = .08;
 function avoidAudioWall(position: Vector3, target: Vector3) {
   if (position.z <= musicStop) return;
   const { x, y } = position;
   const stereoEdge = Math.min(Math.max(Math.abs(x) - .76, y - .89),
-    Math.max(Math.abs(Math.abs(x) - 1.035) - .23, y - .0185 - AR3A.stand - AR3A.height));
-  const ampEdge = Math.max(Math.abs(x - AMP_BAY.x) - .311, y - AMP_BAY.floor - .445);
-  const guitarEdge = Math.max(Math.abs(x - musicX - GUITAR_OFFSET) - .19, y - musicY - 1.112);
+    Math.max(Math.abs(Math.abs(x) - speakerHalfSpan) - .23, y - .0185 - AR3A.stand - AR3A.height));
+  const ampEdge = Math.max(Math.abs(x - ampPosition[0]) - .38, y - ampPosition[1] - 1.04);
+  const guitarEdge = Math.max(Math.abs(x - musicX) - .27, y - musicY - 1.112);
   const stop = Math.min(
-    AMP_BAY.ampZ - .161 - clearance + Math.max(0, ampEdge - clearance),
+    ampPosition[2] - .4 - clearance + Math.max(0, ampEdge - clearance) * 3,
     stereoStop + (cameraMax.z - stereoStop) * Math.max(0, stereoEdge - clearance) / stereoBlend,
     musicStop + (cameraMax.z - musicStop) * Math.max(0, guitarEdge - clearance) / musicBlend,
   );
@@ -67,8 +66,15 @@ function avoidSeats(eye: Vector3, target: Vector3) {
 }
 
 export function constrainOrbit(position: Vector3, target: Vector3, inspecting = false): void {
-  const aboveCabinet = position.y > ROOM.credenza.position[1] + ROOM.credenza.height + .1;
-  const cameraMin = inspecting && aboveCabinet && target.z > cameraMax.z ? shelfCameraMin : freeCameraMin;
+  const inside = position.z > -farZ + .12;
+  if (inside && position.y > 2.65) position.y = 2.65;
+  if (position.z < -farZ + .26 && target.z < position.z) {
+    const correction = -farZ + .26 - position.z;
+    position.z += correction;
+    target.z += correction;
+  }
+  const shelfLimit = inspecting && target.x < -2.28 && position.y > .79 ? -2.46 : -2.19;
+  const limit = position.z > 2.26 || position.z < -3.26 || position.y > 3.13 ? cameraMin.x : shelfLimit;
   const x = position.x - target.x;
   const y = position.y - target.y;
   const z = position.z - target.z;
@@ -76,25 +82,28 @@ export function constrainOrbit(position: Vector3, target: Vector3, inspecting = 
   const radius = Math.sqrt(x * x + y * y + z * z);
   if (!radius) {
     position.copy(target).clamp(cameraMin, cameraMax);
+    position.x = Math.max(position.x, limit);
     target.copy(position);
     position.z -= orbitLimits.minDistance;
     avoidAudioWall(position, target);
     avoidSeats(position, target);
     return;
   }
-  if (x < 0) target.x = Math.max(target.x, cameraMin.x - x / radius * orbitLimits.minDistance);
+  if (x < 0) target.x = Math.max(target.x, limit - x / radius * orbitLimits.minDistance);
+  if (x > 0) target.x = Math.min(target.x, cameraMax.x - x / radius * orbitLimits.minDistance);
   if (z > 0) target.z = Math.min(target.z, cameraMax.z - z / radius * orbitLimits.minDistance);
   // Translate a panned pair together, then shorten only along the viewing ray.
   const scale = Math.min(
     MathUtils.clamp(radius, orbitLimits.minDistance, orbitLimits.maxDistance) / radius,
-    rayScale(target.x, x, cameraMin.x, cameraMax.x),
+    rayScale(target.x, x, limit, cameraMax.x),
     rayScale(target.y, y, cameraMin.y, cameraMax.y),
     rayScale(target.z, z, cameraMin.z, cameraMax.z),
   );
   position.set(target.x + x * scale, target.y + y * scale, target.z + z * scale);
-  if (position.x < cameraMin.x) {
-    target.x += cameraMin.x - position.x;
-    position.x = cameraMin.x;
+  const stopX = position.z > 2.26 || position.z < -3.26 || position.y > 3.13 ? cameraMin.x : shelfLimit;
+  if (position.x < stopX) {
+    if (target.x >= position.x) target.x -= position.x - stopX;
+    position.x = stopX;
   }
   if (position.z > cameraMax.z) {
     target.z -= position.z - cameraMax.z;

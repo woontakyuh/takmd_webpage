@@ -75,6 +75,12 @@
 .studio .monitor-screen-reader:is([data-active='true'], [data-hovered='true']) .monitor-screen-content { filter: brightness(1); }
 .studio[data-night='true'] .monitor-screen-reader:is([data-active='true'], [data-hovered='true']) .monitor-screen-content { filter: brightness(.86); }
 .studio .loading-monitor-reader .monitor-screen-reader[data-active='true'] .monitor-screen-content { filter: none; }
+html[data-tier='low'] .studio .monitor-screen-portal .monitor-screen-reader[data-active='true'] .monitor-screen-content {
+  filter: none; transition: none; contain: paint;
+}
+html[data-tier='low'] .studio[data-night='true'] .monitor-screen-portal .monitor-screen-reader[data-active='true']::after {
+  content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / 14%); pointer-events: none;
+}
 .monitor-cv-readable { color: var(--studio-ink); font: 14px/1.65 var(--studio-sans, sans-serif); }
 .monitor-cv-readable .cv-reader { width: 100%; max-width: none; margin: 0; columns: auto; }
 .monitor-cv-readable .monitor-cv-cover { display: none; }

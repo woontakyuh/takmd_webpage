@@ -1,6 +1,6 @@
 export const planters = {
-  olive: [-1.59, -3.01, .209, .405],
-  fig: [1.29, .27, .184, .338],
+  olive: [-2.408, -2.80, .209, .405],
+  fig: [-2.405, -.965, .184, .338],
 } as const;
 
 export function roomLighting(fragment: string) {
@@ -8,9 +8,9 @@ export function roomLighting(fragment: string) {
     #include <aomap_fragment>
     vec3 pRoom = cameraPosition - vViewPosition * mat3(viewMatrix);
     vec3 nRoom = normal * mat3(viewMatrix);
-    float depthFromWindow = smoothstep(-2.72, 2.8, pRoom.x);
+    float depthFromWindow = smoothstep(-2.72, 2.8, -pRoom.x);
     float baseAO = (1.0 - smoothstep(.018, .22, pRoom.y)) * (1.0 - abs(nRoom.y));
-    float sideAO = (1.0 - smoothstep(0., .31, pRoom.x + 2.72)) * (1.0 - abs(nRoom.x));
+    float sideAO = (1.0 - smoothstep(0., .31, 2.72 - pRoom.x)) * (1.0 - abs(nRoom.x));
     float backAO = (1.0 - smoothstep(0., .31, 3.32 - pRoom.z)) * (1.0 - abs(nRoom.z));
     float occlusion = 1.0 - .24 * max(baseAO, max(sideAO, backAO));
     vec3 bounce = vec3(1.018, .995, .951) * occlusion * (1.0 - .21 * depthFromWindow);

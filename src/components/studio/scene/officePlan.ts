@@ -1,0 +1,24 @@
+import type { CameraPose, Point } from './config';
+
+export const speakerHalfSpan = 1.43;
+export const speakerZ = 3.04;
+export const sofaCenter = speakerZ - Math.sqrt(3) * speakerHalfSpan;
+export const lampX = 1.79;
+export const lampZ = -2.71;
+export const library = { position: [.58, 0, 0], rotation: [0, -Math.PI / 2, 0] } as const;
+
+export function onLibrary([x, y, z]: Point): Point {
+  return [library.position[0] - z, y, x];
+}
+
+export function libraryView(position: Point, target: Point): CameraPose {
+  return { position: onLibrary(position), target: onLibrary(target), zoom: 1 };
+}
+
+export const familyPosition = onLibrary([.95, 1.304, 3.09]);
+export const libraryFinish = '#ede7dc';
+export const wallFinish = '#d8d3ca';
+export const entry = { hinge: 3.24, width: .90, height: 2.28 } as const;
+export const guitarYaw = -Math.PI + .84;
+export const guitarPosition = [2.315, .0185, 2.30] as const;
+export const ampPosition = [2.32, .0185, 2.90] as const;

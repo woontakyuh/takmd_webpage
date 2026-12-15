@@ -9,6 +9,7 @@ import { Block, Rod } from './Primitives';
 import { DESKER } from './motionDeskLayout';
 
 const MONITOR_TILT = -0.04;
+const miniX = ROOM.macMini.position[0] + ROOM.monitor.position[0] - ROOM.desk.position[0];
 const MINI_REAR_Y = ROOM.macMini.position[1] + 0.026 - ROOM.monitor.position[1];
 const MINI_REAR_Z = ROOM.macMini.position[2] + ROOM.monitor.position[2] - ROOM.desk.position[2] - M4_MAC_MINI.front - 0.0001;
 
@@ -18,8 +19,8 @@ export const MONITOR_ARM = {
   elbowPivot: [-0.104, 0.208, -0.084],
   vesaPivot: [0, 0.368, -0.066],
   vesaPlate: [0, 0.36802, -0.0495],
-  miniDisplayPort: [ROOM.macMini.position[0] - 0.0015, MINI_REAR_Y, MINI_REAR_Z],
-  miniPowerPort: [ROOM.macMini.position[0] + 0.044, MINI_REAR_Y, MINI_REAR_Z],
+  miniDisplayPort: [miniX - 0.0015, MINI_REAR_Y, MINI_REAR_Z],
+  miniPowerPort: [miniX + 0.044, MINI_REAR_Y, MINI_REAR_Z],
   monitorDisplayPort: [-0.092, 0.3683, -0.043],
   monitorPowerPort: [0.092, 0.3663, -0.043],
   underDeskOutlet: [-0.095, -0.1425, -0.111],

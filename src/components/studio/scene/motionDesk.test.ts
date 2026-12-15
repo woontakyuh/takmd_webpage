@@ -40,7 +40,7 @@ test('the entire 28 mm top moves with two three-stage legs and remains level wit
     } finally { Object.values(model).forEach(part => part.dispose()); }
   }
   near(ROOM.desk.height + DESKER.floor, ROOM.macMini.position[1]);
-  near(ROOM.desk.height + DESKER.floor, FAMILY_PHOTO.position[1]);
+  near(1.302 + .002, FAMILY_PHOTO.position[1]);
   assert.throws(() => motionDeskGeometry(.62), RangeError);
   assert.throws(() => motionDeskGeometry(1.29), RangeError);
 });

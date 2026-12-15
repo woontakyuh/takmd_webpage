@@ -75,7 +75,7 @@ function room() {
 
 test('only the mounted, visible diorama at the correct side of the room animates', () => {
   const { scene, river, look, check } = room();
-  look(TOUR[1].position, TOUR[1].target);
+  look(TOUR[0].position, TOUR[0].target);
   expect(check()).toBe(false);
   scene.add(river);
   expect(check()).toBe(true);
@@ -84,9 +84,9 @@ test('only the mounted, visible diorama at the correct side of the room animates
   river.visible = true;
   look([.38, 1.34, 2.15], [0, .915, 3.06]);
   expect(check()).toBe(false);
-  look([-4, 1.6, .55], [0, 1.5, .55]);
+  look([0, 1.6, -4], [0, 1.5, -4.5]);
   expect(check()).toBe(false);
-  look([-.65, 1.6, .55], [-2.76, 1.45, .55]);
+  look([.55, 1.6, -.65], [.55, 1.45, -3.36]);
   expect(check()).toBe(true);
   scene.remove(river);
   expect(check()).toBe(false);
@@ -97,15 +97,15 @@ test('only the mounted, visible diorama at the correct side of the room animates
 test('a close-up must see an uncovered part of the matching left or right pane', () => {
   const { scene, river, look, check } = room();
   scene.add(river);
-  const {leftX, window: {centerZ}} = ROOM.architecture;
+  const {farZ} = ROOM.architecture;
   for (let i = 0; i < 2; i++) {
-    const z = centerZ + (i ? -.8 : .8);
-    look([leftX + 1, 2.2, z], [leftX, 2.2, z], 15);
+    const x = i ? .8 : -.8;
+    look([x, 2.2, 1-farZ], [x, 2.2, -farZ], 15);
     expect(check([0, 0])).toBe(false);
     expect(check([.4, .4])).toBe(false);
     expect(check(i ? [1, 0] : [0, 1])).toBe(false);
     expect(check(i ? [0, 1] : [1, 0])).toBe(true);
-    look([leftX + 1, 1.1, z], [leftX, 1.1, z], 15);
+    look([x, 1.1, 1-farZ], [x, 1.1, -farZ], 15);
     expect(check([.4, .4])).toBe(true);
   }
 });

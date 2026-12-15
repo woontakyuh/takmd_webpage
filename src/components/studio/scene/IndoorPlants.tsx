@@ -81,7 +81,13 @@ export function botanicalModel(low = false) {
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const solids: BufferGeometry[] = [];
   const olive: Leaf[] = [], fig: Leaf[] = [];
+  function canopyPoint(point: Vector3) {
+    const { center, spread } = canopy;
+    return point.clone().lerp(center, 1 - spread).setY(point.y);
+  }
   function branch(a: Vector3, b: Vector3, start: number, end: number, color = '#68523d') {
+    a = canopyPoint(a);
+    b = canopyPoint(b);
     const axis = b.clone().sub(a);
     const piece = new CylinderGeometry(end, start, axis.length(), start > .015 ? 9 : 5);
     piece.applyQuaternion(new Quaternion().setFromUnitVectors(up, axis.normalize()));
@@ -100,14 +106,17 @@ export function botanicalModel(low = false) {
     const twist = (random() - .5) * (list === fig ? .74 : 1.65);
     const rot = new Quaternion().setFromEuler(new Euler(-pitch, angle, twist, 'YXZ'));
     const matrix = new Matrix4().compose(base, rot, new Vector3(width, length, length));
+    matrix.scale(new Vector3().setScalar(canopy.spread));
+    matrix.setPosition(canopyPoint(base));
     const color = list === fig ? new Color('#355338').lerp(new Color('#75994f'), random() * .8)
       : new Color('#3e542f').lerp(new Color('#96a373'), random() ** 1.7);
     list.push({matrix, color});
   }
   const tree = pot(...planters.olive);
+  const canopy = { center: tree, spread: .46 };
   const trunk = [tree, tree.clone().add(new Vector3(-.047, .31, .079)),
-    tree.clone().add(new Vector3(.048, .62, .274)), tree.clone().add(new Vector3(.018, 1.01, .38)),
-    tree.clone().add(new Vector3(.056, 1.36, .42))];
+    tree.clone().add(new Vector3(.048, .62, .085)), tree.clone().add(new Vector3(.018, 1.01, .09)),
+    tree.clone().add(new Vector3(.056, 1.36, .11))];
   const curve = new CatmullRomCurve3(trunk);
   for (let i = 0; i < 20; i++) branch(curve.getPoint(i/20), curve.getPoint((i+1)/20), .03 - .0012*i, .0288 - .0012*i);
   function offset(base: Vector3, a: number, r: number, rise: number) {
@@ -137,6 +146,8 @@ export function botanicalModel(low = false) {
     }
   }
   const root = pot(...planters.fig);
+  canopy.center = root;
+  canopy.spread = .59;
   for (const [a, height, count] of [[.25,.94,11], [3.72,.69,8]]) {
     const fork = offset(root, a, .088, .34);
     const crown = offset(fork, a + .5, .054, height - .34);

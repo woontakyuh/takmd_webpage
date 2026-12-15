@@ -49,7 +49,7 @@ function measure({ item, members, stage }) {
     // Only establish a reproducible starting viewpoint. Both transitions use real canvas input.
     controls.target.copy(center);
     camera.position.copy(center);
-    camera.position.z -= 1.2;
+    camera.position.addScaledVector(normal, 1.2);
     controls.update();
     invalidate();
     window.taps.length = 0;

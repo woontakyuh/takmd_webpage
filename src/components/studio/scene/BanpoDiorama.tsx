@@ -1,8 +1,9 @@
+import { riverProjection, glassOpening } from './riverProjection';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Box3, DoubleSide, Frustum, Matrix4, PerspectiveCamera, ShaderMaterial, Vector3, Vector4 } from 'three';
+import { BackSide, Box3, Color, DoubleSide, Frustum, Matrix4, PerspectiveCamera, ShaderMaterial, Vector3, Vector4 } from 'three';
 import type { Group, WebGLRenderer } from 'three';
-import { createWindowRegionProjector } from './WindowRenderRegion';
+import { createGlassProjector, looksTowardRear } from './WindowRenderRegion';
 import { createBridgeLights, createDiorama, setDioramaMotion } from './BanpoDioramaGeometry';
 import { useSceneInspection } from './SceneInspection';
 import { cameraMoving } from './motionIdle';
@@ -10,25 +11,40 @@ import { ROOM } from './config';
 import { useRenderTier } from './Device';
 import { createBanpoTraffic } from './BanpoTraffic';
 
-const { leftX, window: opening } = ROOM.architecture;
-const aperture = new Box3(
-  new Vector3(leftX - .04, opening.bottom, opening.centerZ - opening.width / 2),
-  new Vector3(leftX - .04, opening.top, opening.centerZ + opening.width / 2),
+const { leftX, farZ, window: opening } = ROOM.architecture;
+const rear = new Box3(
+  new Vector3(leftX, opening.bottom, -farZ),
+  new Vector3(-leftX, opening.top, -farZ),
+);
+
+const side = new Box3(
+  new Vector3(-leftX, opening.bottom, -farZ),
+  new Vector3(-leftX, opening.top, farZ),
 );
 
 function windowClip() {
-  const project = createWindowRegionProjector(aperture);
+  const deskRegion = createGlassProjector(rear);
+  const sideRegion = createGlassProjector(side);
   const frustum = new Frustum(), matrix = new Matrix4();
   const viewport = new Vector4(), saved = new Vector4(), clip = new Vector4();
+  const other = new Vector4();
   let applied = false;
   return {
     update(camera: PerspectiveCamera, gl: WebGLRenderer) {
-      camera.updateMatrixWorld();
+      const facesRear = looksTowardRear(camera);
       frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-      if (!frustum.intersectsBox(aperture)) return false;
       gl.getViewport(viewport);
-      const area = project(camera, viewport.z, viewport.w);
-      clip.set(viewport.x + area.x, viewport.y + viewport.w - area.y - area.height, area.width, area.height);
+      const back = facesRear && camera.position.z > -farZ + .07 && frustum.intersectsBox(rear)
+        && deskRegion(matrix, viewport.z, viewport.w, clip);
+      const right = frustum.intersectsBox(side) && sideRegion(matrix, viewport.z, viewport.w, other);
+      if (!back && !right) return false;
+      if (!back) clip.copy(other);
+      else if (right) {
+        const x = Math.min(clip.x, other.x), y = Math.min(clip.y, other.y);
+        clip.set(x, y, Math.max(clip.x + clip.z, other.x + other.z) - x, Math.max(clip.y + clip.w, other.y + other.w) - y);
+      }
+      clip.x += viewport.x;
+      clip.y += viewport.y;
       return true;
     },
     onBeforeRender(gl: WebGLRenderer) {
@@ -49,7 +65,7 @@ function windowClip() {
 
 const vertexShader = `
   attribute vec4 paint;
-  uniform vec4 aperture;
+  ${riverProjection}
   varying vec3 geo, pane;
   varying vec4 surface;
   void main() {
@@ -59,31 +75,21 @@ const vertexShader = `
       geo = position;
     #endif
     surface = vec4(paint.rgb / 255., paint.a);
-    // Off-axis perspective. Project metre-scale vertices through the physical
-    // opening, preserving homogeneous W for perspective interpolation and clipping.
-    vec2 delta = geo.xz - vec2(1090., -140.);
-    vec2 right = vec2(.69, .724);
-    float eye = clamp((cameraPosition.z + 5.) * 38., -360., 360.);
-    float depth = dot(delta, vec2(-right.y, right.x)) + 18. * (cameraPosition.x - 3.);
-    float side = dot(delta, right) + eye;
-    float elevation = geo.y - 235. - 20. * (cameraPosition.y - 2.3);
-    pane = vec3(side * 1.94 + .31 * depth, elevation * 3.1 + .47 * depth, depth);
-    vec4 projected = vec4(aperture.x * depth, aperture.y * depth + pane.y,
-                          aperture.z * depth - pane.x, depth);
-    gl_Position = projectionMatrix * viewMatrix * projected;
-    // Reserve the last sliver of the depth buffer behind the room for the city.
-    gl_Position.z = gl_Position.w * .99999 - .60 * (projectionMatrix * viewMatrix * vec4(aperture.xyz, 1.)).w;
+    pane = riverRay(geo);
+    gl_Position = riverClip(pane);
   }
 `;
 
 const fragmentShader = `
   uniform float night, time;
-  uniform vec4 aperture;
+  ${glassOpening}
+  uniform vec3 horizon;
   varying vec3 geo, pane;
   varying vec4 surface;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(41.37, 73.53))) * 18347.17); }
   void main() {
-    if (pane.z < 225. || abs(pane.x) > aperture.w * pane.z || abs(pane.y) > ${(opening.top - opening.bottom) / 2} * pane.z) discard;
+    if (!crossesGlass(pane)) discard;
+    float reach = length(pane.xz);
     vec3 normal = normalize(cross(dFdx(geo), dFdy(geo)));
     float shade = .70 + .30 * abs(dot(normal, normalize(vec3(.4, .9, .12))));
     vec3 color = surface.rgb * shade * mix(vec3(1.), vec3(.25,.32,.44), night);
@@ -103,29 +109,48 @@ const fragmentShader = `
       color = mix(surface.rgb * shade, vec3(.8,.89,.89), .46 * frame);
       color += night * vec3(.18,.10,.07) * (.5 + .5 * sin(geo.y));
     } else if (surface.a == 4.) {
-      float across = pane.x / pane.z;
-      float wave = sin(pane.z * .23 + time * 1.2 + 2. * sin(geo.x * .09) + sin(geo.z * .17));
-      float ripple = hash(floor(vec2(across * 64., pane.z * .45 + wave + time * .6)));
-      float detail = 1. - smoothstep(2., 10., fwidth(pane.z));
+      float across = atan(pane.x, -pane.z);
+      float wave = sin(reach * .23 + time * 1.2 + 2. * sin(geo.x * .09) + sin(geo.z * .17));
+      float ripple = hash(floor(vec2(across * 64., reach * .45 + wave + time * .6)));
+      float detail = 1. - smoothstep(2., 10., fwidth(reach));
       float distanceToBridge = dot(geo.xz - vec2(611., -65.), vec2(.959,.283));
       float glint = exp(-abs(distanceToBridge - wave * 6. - 24.) * .024);
       float dongjak = abs(dot(geo.xz - vec2(-1019.9, -445.3), vec2(.97, -.24)) - wave * 12. - 25.);
       float city = pow(hash(vec2(floor(across * 52. + ripple * .8), 1.)), 3.);
-      vec3 day = mix(vec3(.16,.48,.58), vec3(.53,.73,.79), smoothstep(500., 3300., pane.z));
+      vec3 day = mix(vec3(.16,.48,.58), vec3(.53,.73,.79), smoothstep(500., 3300., reach));
       color = mix(day, vec3(.055,.15,.25), night) + (.019 * wave + .07 * (ripple - .5)) * detail;
       color += vec3(1.,.65,.25) * glint * (.24 + .74 * ripple) * night;
       color += vec3(.38,.57,.88) * exp(-dongjak * .021) * ripple * night;
-      color += vec3(.86,.82,.73) * city * pow(ripple, 3.) * night * smoothstep(650., 1600., pane.z);
+      color += vec3(.86,.82,.73) * city * pow(ripple, 3.) * night * smoothstep(650., 1600., reach);
       color *= mix(.58, 1., smoothstep(0., 35., abs(distanceToBridge)));
     }
-    float fog = smoothstep(1200., 5700., pane.z) * .73;
-    gl_FragColor = vec4(mix(color, mix(vec3(.82,.89,.92), vec3(.12,.21,.34), night), fog), 1.);
+    float fog = smoothstep(1200., 5700., reach) * .73;
+    gl_FragColor = vec4(mix(color, horizon, fog), 1.);
   }
 `;
 
-type Props = { readonly night: boolean; readonly ambient: boolean; readonly phone: boolean };
+const skyVertex = `
+  varying vec3 ray;
+  void main() {
+    ray = position;
+    vec4 clip = projectionMatrix * vec4(mat3(viewMatrix) * ray, 1.);
+    gl_Position = clip.xyww;
+  }
+`;
+const skyFragment = `
+  ${glassOpening}
+  varying vec3 ray;
+  uniform vec3 zenith, horizon;
+  void main() {
+    if (!crossesGlass(ray)) discard;
+    float t = smoothstep(-.035, .32, normalize(ray).y);
+    gl_FragColor = vec4(mix(horizon, zenith, t), 1.);
+  }
+`;
 
-export function BanpoDiorama({ night, ambient, phone }: Props) {
+type Props = { readonly sky: readonly [string, string]; readonly night: boolean; readonly ambient: boolean; readonly phone: boolean };
+
+export function BanpoDiorama({ sky, night, ambient, phone }: Props) {
   const close = useSceneInspection().inspection?.id === 'window';
   const tier = useRenderTier();
   const low = tier === 'low';
@@ -139,8 +164,10 @@ export function BanpoDiorama({ night, ambient, phone }: Props) {
   const invalidate = useThree(state => state.invalidate);
   const uniforms = useMemo(() => ({
     time: { value: 0 },
+    zenith: { value: new Color() },
+    horizon: { value: new Color() },
     night: { value: 0 },
-    aperture: { value: new Vector4(leftX - .04, (opening.bottom + opening.top) / 2, opening.centerZ, opening.width / 2) },
+    aperture: { value: new Vector4(-leftX, -farZ, opening.bottom, opening.top) },
   }), []);
   const material = useMemo(() => new ShaderMaterial({
     uniforms, vertexShader, fragmentShader, toneMapped: false, side: DoubleSide,
@@ -157,18 +184,25 @@ export function BanpoDiorama({ night, ambient, phone }: Props) {
     lights.material.dispose();
   }, [lights]);
   useLayoutEffect(() => {
+    uniforms.zenith.value.set(sky[0]).convertLinearToSRGB();
+    uniforms.horizon.value.set(sky[1]).convertLinearToSRGB();
     uniforms.night.value = Number(night);
     invalidate();
-  }, [invalidate, geometry, uniforms, night]);
+  }, [invalidate, geometry, uniforms, night, sky]);
   const group = useRef<Group>(null);
   const clip = useMemo(windowClip, []);
   const bounds = low ? { onBeforeRender: clip.onBeforeRender, onAfterRender: clip.onAfterRender } : {};
   useFrame(({ camera, gl }) => {
-    if (group.current) group.current.visible = !low || !(camera instanceof PerspectiveCamera) || clip.update(camera, gl);
+    if (group.current) group.current.visible = !(camera instanceof PerspectiveCamera) || clip.update(camera, gl);
     if (ambient) uniforms.time.value = performance.now() / 1000;
-    setDioramaMotion(geometry, cameraMoving() && (phone || tier !== 'high'), close && camera.position.x < leftX + .75);
+    setDioramaMotion(geometry, cameraMoving() && (phone || tier !== 'high'), close);
   }, .5);
   return <group ref={group} name="Banpo diorama">
+    <mesh {...bounds} name="Banpo sky" frustumCulled={false} renderOrder={-100} raycast={() => undefined}>
+      <sphereGeometry args={[1, 20, 12]} />
+      <shaderMaterial uniforms={uniforms} side={BackSide} vertexShader={skyVertex} fragmentShader={skyFragment}
+        depthWrite={false} toneMapped={false} />
+    </mesh>
     <primitive {...bounds} object={traffic.mesh} />
     <primitive {...bounds} object={lights} name="Banpo bridge lights" frustumCulled={false} raycast={() => undefined} />
     {Object.entries(geometry).map(([name, batch]) =>

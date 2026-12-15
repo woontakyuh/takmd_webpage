@@ -1,3 +1,5 @@
+import { library } from './officePlan';
+import { FamilyPhoto } from './FamilyPhoto';
 import { Architecture } from './Architecture';
 import { Furniture } from './Furniture';
 import { OfficeLounge } from './OfficeLounge';
@@ -11,22 +13,25 @@ import { SpineExhibit } from './SpineExhibit';
 import { WorkshopObjects } from './WorkshopObjects';
 import { PERSONAL_LINKS } from '../personal';
 import { ROOM } from './config';
-import { ACADEMIC_OFFICE, RIVER_SHELL, TV_WALL_SHIFT } from './roomEdition';
+import { ACADEMIC_OFFICE, RIVER_SHELL } from './roomEdition';
 import type { StudioSceneProps } from '../types';
 
 export function RoomContents(props: StudioSceneProps & { readonly phone: boolean; readonly daylight: number }) {
   return <group name="office-surroundings">
-    <PersonalCorner {...props} />
-    <Architecture overview={props.viewCommand.view === 0 && !props.selected} night={props.night} sky={props.lighting.sun.windowSky} blindLift={props.blindLift} reducedMotion={props.reducedMotion} phone={props.phone} />
+    <group rotation={[0, Math.PI / 2, 0]} position={[-.025, 0, .50]}><PersonalCorner {...props} /></group>
+    <FamilyPhoto {...props} />
+    <Architecture night={props.night} blindLift={props.blindLift} power={props.lighting.sun.lamp} color={props.roomPalette.color} />
     {RIVER_SHELL && <WindowDaylight daylight={props.daylight} blindLift={props.blindLift} />}
     <Furniture {...props} lamp={props.lighting.sun.lamp} />
     {(RIVER_SHELL || !ACADEMIC_OFFICE) && <OfficeLounge night={props.night} reducedMotion={props.reducedMotion} />}
     <OfficeLighting palette={props.roomPalette} power={props.lighting.sun.lamp} tvFocused={props.selected === 'education'} reducedMotion={props.reducedMotion} />
     <RoomSwitches onControl={props.onRoomControl} panel={props.roomControlPanel} />
-    <group position={[0, 0, TV_WALL_SHIFT]}><BookshelfBooks selected={props.selected} selectedBook={props.selectedBook} pageIndex={props.bookPageIndex} reducedMotion={props.reducedMotion} onBookSelect={props.onBookSelect} onBookStep={props.onBookStep} onApproach={props.onBookshelfApproach} shelfReady={props.bookshelfReady} onShelfReady={props.onBookshelfReady} /></group>
+    <group {...library}><BookshelfBooks selected={props.selected} selectedBook={props.selectedBook} pageIndex={props.bookPageIndex} reducedMotion={props.reducedMotion} onBookSelect={props.onBookSelect} onBookStep={props.onBookStep} onApproach={props.onBookshelfApproach} shelfReady={props.bookshelfReady} onShelfReady={props.onBookshelfReady} /></group>
     <CalendarClock reducedMotion={props.reducedMotion} />
     {!ACADEMIC_OFFICE && <GoldAward channelUrl={PERSONAL_LINKS.awardShort} position={ROOM.award.position} rotation={ROOM.award.rotation} focused={props.selected === 'award-photo'} reducedMotion={props.reducedMotion} onSelect={props.onAwardPhoto} />}
-    <SpineExhibit {...props} />
-    <WorkshopObjects focused={props.focused} onApproach={() => props.onSelect('spine')} />
+    <group {...library}>
+      <group position={[.16, .2505, .64]} rotation={[0, Math.PI/2, 0]}><SpineExhibit {...props}/></group>
+      <WorkshopObjects focused={props.focused} onApproach={() => props.onSelect('spine')} />
+    </group>
   </group>;
 }

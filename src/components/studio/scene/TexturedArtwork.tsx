@@ -41,7 +41,7 @@ export function TexturedArtwork() {
   const { handlers } = useCabinetAction({ disabled: editing || active, onActivate: approach, visualAccent: true });
   useEffect(() => { if (active) approach(); }, [active, approach]);
   return <group ref={group} name="SZQ Gallery textured canvas, 2020"
-    position={[ROOM.architecture.leftX + .026 + DEPTH / 2, 2.35, ROOM.wardrobe.position[2] - .27]}
+    position={[ROOM.architecture.leftX + .026 + DEPTH / 2, 2.35, 1.95 - .27]}
     rotation={[0, Math.PI / 2, 0]} {...handlers}>
     <Block size={[WIDTH, HEIGHT, DEPTH]} color={PALETTE.paperLight} radius={.001} roughness={.96} />
     <mesh name="Original SZQ canvas paint and signature" position={[0, 0, DEPTH / 2 + .0008]} castShadow receiveShadow>

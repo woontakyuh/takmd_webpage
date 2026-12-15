@@ -7,7 +7,6 @@ import { DistantGlass } from './DistantGlass';
 import { prepareAreaLightMaterial } from './AreaLightCulling';
 import { usePhone, useRenderTier } from './Device';
 import { cameraMoving } from './motionIdle';
-import { bufferDensity, tierDensity } from './renderTier';
 import { useRoomReady } from './DeferredAssets';
 import { diffusePass } from './diffusePass';
 import { shadowCasterCount, updateSpotShadow } from './roomShadows';
@@ -154,15 +153,36 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
       }
       if (low && ready && !moving && warmStep.current >= 0 && warmStep.current < interiorDepths.length) {
         const probe = camera.clone();
+        const river = scene.getObjectByName('Banpo diorama');
+        const warmRiver = warmStep.current === 0 && river && !river.visible;
         probe.translateZ(-interiorDepths[warmStep.current++]);
         probe.updateMatrixWorld();
         const dpr = gl.getPixelRatio();
         const { width, height } = size;
-        const scale = bufferDensity(width, height, tierDensity(tier, width * height, dpr, true));
+        const scale = Math.min(1, Math.sqrt(112_000 / (width * height)));
         const viewport = gl.getViewport(new Vector4());
         try {
-          gl.setViewport(0, 0, Math.floor(width * scale) / dpr, Math.floor(height * scale) / dpr);
-          gl.render(scene, probe);
+          if (warmRiver) {
+            const region = gl.getScissor(new Vector4());
+            const enabled = gl.getScissorTest();
+            try {
+              river.visible = true;
+              probe.position.set(0, 1.5, 2);
+              probe.lookAt(0, 1.5, -3.36);
+              probe.updateMatrixWorld();
+              gl.setScissorTest(true);
+              gl.setScissor(0, 0, 64, 64);
+              gl.setViewport(0, 0, 64, 64);
+              gl.render(river, probe);
+            } finally {
+              river.visible = false;
+              gl.setScissor(region);
+              gl.setScissorTest(enabled);
+            }
+          } else {
+            gl.setViewport(0, 0, Math.floor(width * scale) / dpr, Math.floor(height * scale) / dpr);
+            gl.render(scene, probe);
+          }
         } finally {
           gl.setViewport(viewport);
         }

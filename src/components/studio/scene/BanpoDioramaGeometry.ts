@@ -1,3 +1,4 @@
+import { riverOrigin } from './riverProjection';
 import { BufferGeometry, Float32BufferAttribute, InstancedMesh, Matrix4, ShapeUtils, Uint8BufferAttribute, Vector2 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Material } from 'three';
@@ -18,12 +19,6 @@ class Batch {
   fine = false;
 
   face(points: Ring, color: number, kind = 0) {
-    const beyond = (sign: number) => points.every(([x, n]) => {
-      const depth = (1090 - x) * .724 + (n + 140) * .69;
-      const right = (x - 1090) * .69 + (n + 140) * .724;
-      return sign * (1.94 * right + .31 * depth) > 1.7 * depth + 1120;
-    });
-    if (!this.local && (beyond(1) || beyond(-1))) return;
     const first = this.xyz.length / 3;
     const indices = this.fine ? this.detail : this.indices;
     for (const [east, north, up] of points) {
@@ -49,7 +44,7 @@ class Batch {
     for (let i = 0; i < ring.length; i++) {
       const j = (i + 1) % ring.length;
       const [x, y] = ring[i], dx = ring[j][0] - x, dy = ring[j][1] - y;
-      if (!this.local && winding * (dx * (-140 - y) - dy * (1090 - x)) > 460 * Math.hypot(dx, dy)) continue;
+      if (!this.local && winding * (dx * (riverOrigin[1] - y) - dy * (riverOrigin[0] - x)) > 12 * Math.hypot(dx, dy)) continue;
       this.face([[...ring[i], low], [...ring[j], low], top[j], top[i]], color, kind);
     }
   }
@@ -88,9 +83,31 @@ function skyline(phone: boolean, low: boolean) {
     city.fine = height < 40 && i % 4 !== 0;
     city.prism(ring, Math.min(8, base), roof, colors[i % colors.length], 0xf1eadc, facade);
     city.fine = true;
-    if (height > 40) city.strip([x, y], ring[1], 6, roof + 5, 0xc6c3bd, 5);
+    if (height > 55) city.strip([x, y], ring[1], 6, roof + 5, 0xc6c3bd, 5);
+  }
+  const district = [0xcac6ba, 0xcdd5d9, 0xe0d9cc, 0xbac5ca];
+  for (let block = -2; block < 18; block++) {
+    for (let row = 0; row < 9; row++) {
+      const id = block * 11 + row + 30;
+      if ((low && row > 3 && id % 3) || (phone && row > 5 && id % 2)) continue;
+      const offset = 72 + 112 * row;
+      const x = 1360 + 104 * block + offset;
+      const n = 740 + 110 * block - offset;
+      const high = 58 + 82 * scatter(id * 3) + (row > 2 ? 37 : 0);
+      city.fine = row > 2 && id % 2 === 0;
+      for (let j = 0; j < (phone ? 1 : 2); j++) {
+        const east = x + j * 58, north = n + 46 * j;
+        city.strip([east - 13, north + 11], [east + 13, north - 11], 22, high, district[id % 4], high - 6, facade);
+        if (!phone && row < 3) city.strip([east - 6, north], [east + 6, north], 9, high + 4, 0xbcc0bf, 5);
+      }
+    }
   }
   city.fine = false;
+  for (let i = 0; i < 38; i++) {
+    const x = 1470 + 88 * i;
+    const n = 2730 + 96 * i;
+    city.strip([x, n], [x + 45, n], 24, 130 + 82 * scatter(i), district[i % 4], 210, facade);
+  }
   // N Seoul Tower, same summit and deck elevation as the full landscape.
   for (const [base, top, width] of [[236, 365, 19], [361, 384, 53], [384, 473, 7]]) {
     city.strip([-343 - width / 2, 4550], [-343 + width / 2, 4550], width, top, 0xf7e6d7, top - base, top === 384 ? lamp : 0);
@@ -123,7 +140,10 @@ function crown(batch: Batch, x: number, y: number, base: number, r: number, phon
 }
 
 export const expressways = [
-  [...data.roads[86].slice(0, 9).reverse(), ...data.roads[7].slice(0, 2)].map(([x, y]) => [x, y, 12]),
+  [...data.roads[86].slice(0, 9).reverse(), ...data.roads[7].slice(0, 2),
+    [1000, 154], [1190, 335], [1248, 572], [1360, 740], [1510, 894],
+    [1832, 1260], [2160, 1622], [2488, 1982], [2830, 2380], [3120, 2600],
+  ].map(([x, y]) => [x, y, 12]),
   [...data.roads[0]].reverse().concat(data.roads[14]).map(([x, y]) => {
     const distance = Math.abs(x + y * .295 - 592);
     return [x, y, Math.min(27, 12 + Math.max(0, distance - 24) * .09)];
@@ -152,8 +172,8 @@ function banks(phone: boolean, low: boolean) {
     for (let i = 1; i < bank.length; i++) {
       const a = bank[i - 1], b = bank[i];
       land.strip(a, b, 12, 8, 0xe5d4b2, 9);
-      if (a[0] < -2700 || a[0] > 1450) continue;
-      const count = Math.floor(Math.hypot(a[0] - b[0], a[1] - b[1]) / (low ? 29 : phone ? 17 : 10));
+      if (a[0] < -2700 || a[0] > 2650) continue;
+      const count = Math.floor(Math.hypot(a[0] - b[0], a[1] - b[1]) / (low ? 34 : phone ? 27 : 15));
       for (let n = 0; n < count; n++) {
         const seed = i * 181 + n;
         const t = (n + scatter(seed)) / count;
@@ -198,6 +218,24 @@ function banks(phone: boolean, low: boolean) {
     if (i % 6 === 0) land.strip(a, [a[0] + 2, a[1]], 2, 10, 0xffc977, 2, lamp);
     if (i % (phone ? 5 : 2) === 0 && b[0] > 120 && Math.abs(b[0] + b[1] * .295 - 592) > 25)
       crown(land, b[0] - 6, b[1] - 8, 6, 4 + scatter(i) * 5, phone);
+  }
+  for (let row = 0; row < (low ? 3 : 7); row++) {
+    const d = row * 112 + 22;
+    land.strip([1100 + d, 465 - d], [3190 + d, 2680 - d], 16, 8, 0x737b80);
+  }
+  for (let i = 0; i < 20; i++) {
+    const x = 1204 + i * 104, n = 566 + i * 110;
+    land.strip([x, n], [x + 960, n - 960], 9, 8, 0x96978a);
+    land.strip([x + 108, n - 54], [x + 111, n - 54], 3, 17, 0xffcc85, 4, lamp);
+  }
+  const hill = (i: number) => {
+    const a = i * .033;
+    return [1090 + 4050 * Math.cos(a), 315 + 4050 * Math.sin(a),
+      190 + 49 * Math.cos(12 * a) + 44 * Math.sin(6 * a) + scatter(i) * 35];
+  };
+  for (let i = -48; i < 45; i++) {
+    const a = hill(i), b = hill(i + 1);
+    land.face([[a[0], a[1], -90], a, b, [b[0], b[1], -90]], 0x63838a);
   }
   // Low distant ridges behind the western edge of the terrain tile.
   for (let n = -4200; n < 6500; n += 115) {

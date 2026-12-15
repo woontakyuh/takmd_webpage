@@ -1,3 +1,4 @@
+import { ampPosition, guitarPosition, lampX, lampZ, speakerHalfSpan } from './officePlan';
 import { useEffect, useMemo } from 'react';
 import { CanvasTexture } from 'three';
 import { ROOM } from './config';
@@ -21,7 +22,7 @@ function floorOcclusion() {
     ctx.globalAlpha = strength;
     ctx.fillRect((width / 2 - .02 + x - w / 2) * 100 - 1024, (depth / 2 - .02 + z - d / 2) * 100, w * 100, d * 100);
   }
-  const { sofa, table, lounge, ottoman, chair, desk, credenza, stereo } = ROOM;
+  const { sofa, table, lounge, ottoman, chair, desk } = ROOM;
   for (const [x, z, r] of Object.values(planters)) {
     shade(x, z, r * 1.25, r * 1.25, 9, .69);
   }
@@ -32,16 +33,18 @@ function floorOcclusion() {
   shade(chair.position[0], chair.position[2], .58, .58, 26, .24);
   const z = desk.position[2] - DESKER.centerZ;
   shade(desk.position[0], z, desk.width, desk.depth, 46, .13);
-  shade(credenza.position[0], credenza.position[2], credenza.depth, credenza.width, 18, .36);
-  shade(stereo.position[0], stereo.position[2], 1.43, .45, 18, .38);
+  shade(-2.49, -.54, .46, 5.33, 18, .46);
+  shade(0, 3.05, 2.22, .38, 18, .38);
   for (const side of [-1, 1]) {
-    shade(side * 1.875, 3.07, 1.05, .38, 24, .28);
-    shade(side * 1.035, 3.04, .32, .27, 16, .35);
+    shade(side * lampX, lampZ, .33, .33, 10, .52);
+    shade(side * speakerHalfSpan, 3.04, .32, .27, 16, .35);
     shade(desk.position[0] + side * DESKER.legX, z, DESKER.footWidth, DESKER.footDepth, 6, .45);
     for (const end of [-1, 1]) {
       shade(sofa.position[0] + side * .79, sofa.position[2] + end * .434, .065, .065, 5, .58);
     }
   }
+  shade(ampPosition[0], ampPosition[2], .54, .31, 13, .52);
+  shade(guitarPosition[0], guitarPosition[2], .37, .34, 10, .45);
   return new CanvasTexture(canvas);
 }
 

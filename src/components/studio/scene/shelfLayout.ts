@@ -1,75 +1,49 @@
-import { ROOM } from './config';
+import { ampPosition, guitarPosition, guitarYaw, libraryFinish } from './officePlan';
 import type { Point } from './config';
 
 export const SHELF_LEVELS = [1.302, 1.7, 2, 2.4] as const;
-export const AMP_BAY = { x: 1.875, width: 1.02, height: .635, ampZ: 2.926, floor: .0185, front: 2.877 } as const;
-export const GUITAR_OFFSET = .386;
-export const AMP_LOCAL = [
-  ROOM.music.position[0] + GUITAR_OFFSET - AMP_BAY.x,
-  AMP_BAY.floor - ROOM.music.position[1],
-  ROOM.music.position[2] - AMP_BAY.ampZ,
-] as const;
-
+export const divisions = [-3.21, -2.40, -1.31, -.63, .63, 1.14, 2.12] as const;
 export type Part = { position: Point; size: Point; color: string; axis?: 'x' | 'z' };
+
+const dx = ampPosition[0] - guitarPosition[0], dz = ampPosition[2] - guitarPosition[2];
+const c = Math.cos(guitarYaw), s = Math.sin(guitarYaw);
+export const AMP_LOCAL = [dx*c - dz*s, 0, dx*s + dz*c] as const;
+const [ax, , az] = AMP_LOCAL;
+export const ampCabinet: Part[] = [
+  { position: [ax - .37, .31, az], size: [.018, .62, .32], color: libraryFinish },
+  { position: [ax + .37, .31, az], size: [.018, .62, .32], color: libraryFinish },
+  { position: [ax, .63, az], size: [.758, .02, .32], color: libraryFinish },
+  { position: [ax, .552, az], size: [.718, .13, .31], color: libraryFinish },
+  { position: [ax, .596, az + .16], size: [.14, .01, .01], color: '#746f66' },
+];
 
 export function shelfParts() {
   const panels: Part[] = [], rods: Part[] = [], joints: Part[] = [], strips: Part[] = [], backs: Part[] = [];
-  const white = '#e2dacd', chrome = '#c4c8cb';
-  const steel = '#dfd7ca';
-  const { x: amp, width, height, floor, front } = AMP_BAY;
-  const center = 3.071, opening = floor + height;
-  function panel(position: Point, size: Point, color = white) {
+  function panel(position: Point, size: Point, color = libraryFinish) {
     panels.push({ position, size, color });
   }
-  function rod(position: Point, radius: number, length: number, axis?: Part['axis'], color = chrome) {
-    rods.push({ position, size: [radius, length, radius], axis, color });
-  }
-  function door(a: number, b: number, bottom: number) {
-    const w = b - a, x = (a + b) / 2, h = .808 - bottom, y = bottom + h / 2;
-    panel([x, y, center], [w, h, .363]);
-    panel([x, y, front + .006], [w - .008, h - .01, .01], '#62605c');
-    panel([x, y, front], [w - .017, h - .018, .009]);
-    for (const edge of [bottom + .005, .814]) rod([x, edge, front], .005, w, 'x');
-    for (const edge of [a + .004, b - .004]) rod([edge, y, front], .004, h);
-    rod([x, .746, front - .008], .014, .011, 'z');
-    rod([x, .746, front - .015], .007, .004, 'z', '#252525');
-  }
-  for (const x of [-1.875, 1.875]) {
-    backs.push({ position: [x, 1.61, 3.255], size: [1.045, 1.58, .012], color: '#c7beb1' });
-    panel([x, .814, center], [1.05, .012, .38]);
-    for (const sx of [x - .512, x + .512]) for (const z of [2.974, 3.242]) {
-      rod([sx, 1.61, z], .005, 1.58);
-      for (const y of [.82, ...SHELF_LEVELS]) {
-        joints.push({ position: [sx, y - .002, z], size: [.0095, .0095, .0095], color: chrome });
+  for (const x of divisions) panel([x, 1.515, 3.083], [.026, 2.99, .41]);
+  for (const [i, start] of divisions.slice(0, -1).entries()) {
+    const end = divisions[i+1], width = end-start-.026, x = (start+end)/2;
+    const planter = i === 0 || i === 2;
+    backs.push({ position: [x, planter ? 1.21 : 1.61, 3.281], size: [width, planter ? 2.38 : 1.58, .014], color: '#c7beb1' });
+    const levels = planter ? [2, 2.4] : i === 3 ? [.82, 1.50, 2, 2.4] : [.82, ...SHELF_LEVELS];
+    for (const y of levels) {
+      panel([x, y-.011, 3.08], [width, .022, .404]);
+      if (y > .82) strips.push({ position: [x, y-.026, 2.933], size: [width-.046, .008, .014], color: libraryFinish });
+    }
+    for (const [low, high] of [[.068,.798],[2.4,3.01]]) {
+      if (planter && low < 1) continue;
+      const h = high-low, y = (low+high)/2;
+      panel([x, y, 3.099], [width,h,.369], '#756e64');
+      const count = width > .72 ? 2 : 1;
+      for (let j = 0; j < count; j++) {
+        const w = width/count, u = x-width/2+(j+.5)*w;
+        panel([u, y, 2.898], [w-.006,h-.006,.033]);
+        const handle: Point = [u, low < 1 ? high-.066 : low+.066, 2.87];
+        rods.push({ position: handle, size: [.005, .115, .005], axis: 'x', color: '#c4c8cb' });
+        for (const sign of [-1,1]) joints.push({ position: [u+.052*sign,handle[1],2.876], size: [.007,.007,.01], color: '#c4c8cb' });
       }
-    }
-    for (const y of SHELF_LEVELS) {
-      panel([x, y - .0015, 3.111], [1.05, .003, .3], steel);
-      panel([x, y + .007, 3.244], [1.033, .016, .002], steel);
-      strips.push({ position: [x, y - .0075, 2.986], size: [.986, .009, .014], color: white });
-    }
-    if (x > 0) {
-      const half = width / 2;
-      const face = (.808 + opening) / 2;
-      panel([amp, face, center], [1.05, .808 - opening, .363]);
-      panel([amp, face, front + .005], [1.04, .798 - opening, .012], '#706c64');
-      panel([amp, face, front], [1.026, .786 - opening, .01]);
-      for (const y of [opening + .005, .811]) rod([amp, y, front], .005, 1.05, 'x');
-      rod([amp, face, front - .01], .015, .012, 'z');
-      rod([amp, face, front - .017], .007, .003, 'z', '#252525');
-      for (const side of [-1, 1]) {
-        const sx = amp + side * (half + .0075);
-        panel([sx, floor + height / 2, center], [.015, height, .38]);
-        for (const z of [front, 3.253]) rod([sx, floor + (.814 - floor) / 2, z], .005, .814 - floor);
-      }
-    } else {
-      door(x - .525, x, .396);
-      door(x, x + .525, .396);
-    }
-    if (x < 0) for (const sx of [x - .47, x + .47]) for (const z of [2.925, 3.22]) {
-      rod([sx, .217, z], .009, .358);
-      rod([sx, .035, z], .012, .016);
-      rod([sx, .024, z], .018, .011, undefined, '#252525');
     }
   }
   return { panels, rods, joints, strips, backs };

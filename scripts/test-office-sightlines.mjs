@@ -49,17 +49,18 @@ async function run(phone, hour) {
     await snap('front');
     await inspect('Room lights wall switch');
     await inspect('ScreenBar Halo 2 wireless dial');
-    if (phone) {
-      await button('Overview').click();
-      await page.waitForTimeout(700);
-    }
     await inspect('Roller blinds wall switch');
+    const tvSight = await page.evaluate(() => window.deskSight());
+    rows.push(tvSight);
+    if (tvSight.blocked.length) errors.push(JSON.stringify(tvSight));
+    await button('Overview').click();
+    await page.waitForTimeout(750);
     const programs = () => page.evaluate(() => window.office().gl.info.programs.length);
-    const coords = await page.evaluate(() => {
+    const coords = await page.evaluate(phone => {
       const { camera } = window.office();
-      const p = camera.position.clone().set(-2.785, 1.85, .04).project(camera);
+      const p = camera.position.clone().fromArray(phone ? [-.69, 2.11, -3.36] : [2.76, 1.85, -.62]).project(camera);
       return [(1 + p.x) * innerWidth / 2, (1 - p.y) * innerHeight / 2];
-    });
+    }, phone);
     const eye = () => page.evaluate(() => window.office().camera.position.toArray());
     const start = await eye();
     const beforeWindow = await programs();
@@ -68,9 +69,9 @@ async function run(phone, hour) {
     await page.waitForTimeout(650);
     await page.locator('.studio-header').waitFor({ state: 'hidden' });
     await snap('window');
-    const [x, y] = await eye();
-    assert.ok(Math.abs(y - 1.6185) < .01 && Math.abs(x + 2.08) < .01);
-    const glass = await inspect('Window glass');
+    const [x, y, z] = await eye();
+    assert.ok(Math.abs(y - 1.6185) < .01 && (phone ? Math.abs(z + 2.82) < .01 && Math.abs(x + .69) < .01 : Math.abs(x - 2.08) < .01));
+    const glass = await inspect(phone ? 'Desk window glass' : 'Window glass');
     assert.equal(glass.samples, 9);
     if (phone) await button('Close window view').click();
     else {
@@ -81,26 +82,30 @@ async function run(phone, hour) {
       await page.waitForTimeout(700);
       const angle = await page.evaluate(() => {
         const { camera, controls } = window.office();
-        return Math.atan2(controls.target.z - camera.position.z, camera.position.x - controls.target.x);
+        return Math.atan2(camera.position.z - controls.target.z, controls.target.x - camera.position.x);
       });
-      assert.ok(Math.abs(angle + .12) < .001);
+      assert.ok(Math.abs(angle + .35) < .001);
       await page.keyboard.press('Escape');
     }
     await page.waitForTimeout(650);
     assert.equal(await programs(), beforeWindow, 'Window view compiled a new program');
     assert.ok((await eye()).every((v, i) => Math.abs(v - start[i]) < .01));
-    if (phone) {
-      await button('Front').click();
-      await page.waitForTimeout(700);
-    }
+    await button('Front').click();
+    await page.waitForTimeout(750);
     const initial = await programs();
     await enter('family');
     await inspect('Exhibit family');
     await snap('family');
     await enter(null);
     assert.equal(await programs(), initial);
-    await enter('ai');
+    await enter('ai&stage=approach');
     await inspect('Monitor display and ScreenBar');
+    await snap('monitor-approach');
+    await enter('ai');
+    const reader = page.locator('.monitor-screen-reader[data-active=true] .monitor-screen-content').first();
+    await reader.waitFor();
+    const area = await reader.boundingBox();
+    assert.ok(area && area.width > 250 && area.x >= -1 && area.x + area.width <= page.viewportSize().width + 1);
     await snap('monitor');
     await enter(null);
     await enter('research');

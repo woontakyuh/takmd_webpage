@@ -7,9 +7,7 @@ import { EamesLounge } from './EamesLounge';
 import { NoguchiTable } from './NoguchiTable';
 import { StereoPlayer } from './StereoPlayer';
 import { AR3aPair } from './AR3a';
-import { UsmLowboard } from './UsmLowboard';
 import { ROOM } from './config';
-import { GUITAR_OFFSET } from './shelfLayout';
 
 export function preloadLounge() {
   useLoader.preload(SVGLoader, '/models/fender/fender-logo.svg');
@@ -21,11 +19,9 @@ export function OfficeLounge({ reducedMotion, night }: { readonly night: boolean
     <Movable id="table"><NoguchiTable position={[...ROOM.table.position]} /></Movable>
     <Movable id="lounge"><EamesLounge night={night} /></Movable>
     <Movable id="music"><group position={[...ROOM.music.position]} rotation={[0, ROOM.music.rotation, 0]}>
-      <group position={[-GUITAR_OFFSET, 0, 0]}>
-        <FenderMusicCorner reducedMotion={reducedMotion} />
-      </group>
+      <FenderMusicCorner reducedMotion={reducedMotion} />
     </group></Movable>
-    <UsmLowboard />
+
     <StereoPlayer reducedMotion={reducedMotion} />
     <AR3aPair />
   </group>;

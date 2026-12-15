@@ -63,9 +63,9 @@ function blockedTopPoints(pose) {
   }
   for (let x = -4; x <= 4; x++) for (let z = -4; z <= 4; z++) {
     if (x * x + z * z > 16) continue;
-    sightline(deskPoint(ROOM.macMini.position[0] + 0.13 + x * 0.034 / 4,
+    sightline(deskPoint(0.52 + x * 0.034 / 4,
       0.0185 + ROOM.desk.height + 0.033 - z * 0.034 / 4 * Math.tan(Math.PI / 18),
-      ROOM.macMini.position[2] + z * 0.034 / 4), `dial ${x},${z}`);
+      0.064 + z * 0.034 / 4), `dial ${x},${z}`);
   }
   return blocked;
 }
@@ -75,7 +75,7 @@ describe('object reading camera composition', () => {
     let meshes = 0;
     scene.traverse(object => { if (object.isMesh) meshes += 1; });
     expect(meshes).toBeGreaterThan(30);
-    expect(blockedTopPoints({ position: [0.45998057, 1.56181426, -1.06419503] }).length).toBeGreaterThan(0);
+    expect(blockedTopPoints({ position: [-.59, 1.38, -1.20] }).length).toBeGreaterThan(0);
   });
   for (const [name, pose] of [['desktop', FOCUS.projects], ['mobile', MOBILE_FOCUS.projects]]) {
     test(`Given the production monitor and arm, when viewing the Mac mini on ${name}, then its full top and Halo remain visible from the front`, () => {

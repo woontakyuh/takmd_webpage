@@ -46,5 +46,5 @@ export function selectFamilyPhoto(): PhotoMemory {
   const candidates = photos.length > 1 ? photos.filter(item => item.src !== previous) : photos;
   const photo = candidates[Math.floor(Math.random() * candidates.length)] ?? { src: profileImage };
   try { sessionStorage.setItem('takmd-frame-photo', photo.src); } catch { /* Selection works without storage. */ }
-  return { ...photo, ...FAMILY_CAPTIONS[photo.src], title: 'With family', kicker: 'A photograph from the desk', alt: 'A family photograph in the desk frame' };
+  return { ...photo, ...FAMILY_CAPTIONS[photo.src], title: 'With family', kicker: 'A photograph from the library', alt: 'A family photograph in the library frame' };
 }

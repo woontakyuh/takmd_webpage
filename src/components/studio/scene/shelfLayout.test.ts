@@ -2,51 +2,50 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Box3, Vector3 } from 'three';
 import { ROOM } from './config';
-import { AMP_BAY, AMP_LOCAL, GUITAR_OFFSET, SHELF_LEVELS, shelfParts } from './shelfLayout';
+import { AMP_LOCAL, ampCabinet, divisions, SHELF_LEVELS, shelfParts } from './shelfLayout';
+import { ampPosition, onLibrary, entry } from './officePlan';
 import { BOOK_SHELF_TOP } from '../personalBooks';
 
 const parts = shelfParts();
 const near = (value: number, expected: number) => assert.ok(Math.abs(value - expected) < 1e-6, value + ' vs ' + expected);
 
-test('Deluxe Reverb sits on microcement in an open-back bay below a full-width drawer', () => {
-  const [x, y, z] = ROOM.music.position;
-  near(x + GUITAR_OFFSET - AMP_LOCAL[0], AMP_BAY.x);
-  near(y + AMP_LOCAL[1], .006 + .025 / 2);
-  near(z - AMP_LOCAL[2], AMP_BAY.ampZ);
-  assert.ok(AMP_BAY.front - (AMP_BAY.ampZ - .144) > .08);
-  assert.ok((AMP_BAY.width - .622) / 2 >= .10);
-  assert.ok(AMP_BAY.height - .445 >= .15);
-  assert.ok(ROOM.architecture.farZ - .04 - (AMP_BAY.ampZ + .121) > .20);
-  const door = parts.panels.find(p => p.position[0] === AMP_BAY.x && p.size[2] === .363);
-  assert.ok(door);
-  near(door.position[1] - door.size[1] / 2, AMP_BAY.floor + AMP_BAY.height);
+test('amp stands on the floor below the drawer, connected to the guitar corner', () => {
+  const world = new Vector3(...AMP_LOCAL).applyAxisAngle(new Vector3(0,1,0), ROOM.music.rotation).add(new Vector3(...ROOM.music.position));
+  near(world.distanceTo(new Vector3(...ampPosition)), 0);
+  near(world.y, .006 + .025 / 2);
+  near(world.distanceTo(new Vector3(...ROOM.music.position)), Math.hypot(.6,.005));
+  const drawer = ampCabinet[3];
+  near(drawer.position[1] - drawer.size[1]/2, .487);
+  assert.ok(.487 - .445 > .04);
+  assert.ok((drawer.size[0] - .622)/2 > .045);
 });
 
-test('opening from floor to upper door has no plinth, feet or protruding hardware', () => {
+test('amp bay has no plinth, feet or hardware in its opening', () => {
   const opening = new Box3().setFromCenterAndSize(
-    new Vector3(AMP_BAY.x, AMP_BAY.floor + AMP_BAY.height / 2, 3.04), new Vector3(AMP_BAY.width, AMP_BAY.height, .55),
+    new Vector3(AMP_LOCAL[0], .487/2, AMP_LOCAL[2]), new Vector3(.718, .487, .55),
   ).expandByScalar(-1e-6);
-  for (const part of [...parts.panels, ...parts.rods]) {
-    const [w, h, d] = part.size;
-    const size = parts.panels.includes(part) ? new Vector3(w, h, d)
-      : part.axis === 'x' ? new Vector3(h, 2*w, 2*d)
-      : part.axis === 'z' ? new Vector3(2*w, 2*d, h) : new Vector3(2*w, h, 2*d);
-    const bounds = new Box3().setFromCenterAndSize(new Vector3(...part.position), size);
+  for (const part of ampCabinet) {
+    const bounds = new Box3().setFromCenterAndSize(new Vector3(...part.position), new Vector3(...part.size));
     assert.ok(!bounds.intersectsBox(opening), JSON.stringify(part));
   }
 });
 
-test('both display towers retain every shelf level and a strip below each shelf', () => {
+test('six joined bays run from the window reveal to the door and light each display shelf', () => {
   near(BOOK_SHELF_TOP, SHELF_LEVELS[0]);
-  assert.equal(parts.joints.length, 40);
-  assert.equal(parts.strips.length, 8);
-  assert.equal(parts.backs.length, 2);
-  for (const x of [-1.875, 1.875]) for (const y of SHELF_LEVELS) {
-    const plate = parts.panels.find(p => p.position[0] === x && p.position[1] === y - .0015);
-    assert.ok(plate);
-    assert.deepEqual(plate.size, [1.05, .003, .3]);
-    const strip = parts.strips.find(p => p.position[0] === x && p.position[1] === y - .0075);
-    assert.ok(strip);
-    near(strip.position[1] + strip.size[1] / 2, y - .003);
+  assert.equal(parts.backs.length, 6);
+  assert.equal(parts.strips.length, 19);
+  assert.equal(parts.joints.length, 34);
+  assert.ok(onLibrary([divisions[6],0,3])[2] < entry.hinge - entry.width - .2);
+  near(divisions[6] - divisions[0], 5.33);
+  for (const [i, back] of parts.backs.entries()) {
+    near(back.size[0]+.026, divisions[i+1]-divisions[i]);
+    for (const y of (i === 3 ? [1.50,2,2.4] : i === 2 || i === 0 ? [2,2.4] : SHELF_LEVELS)) {
+      const plate = parts.panels.find(p => p.position[0] === back.position[0] && p.position[1] === y-.011);
+      assert.ok(plate);
+      near(plate.size[0], back.size[0]);
+      const strip = parts.strips.find(p => p.position[0] === back.position[0] && p.position[1] === y-.026);
+      assert.ok(strip);
+      near(strip.position[1] + strip.size[1]/2, y-.022);
+    }
   }
 });

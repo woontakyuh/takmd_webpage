@@ -114,7 +114,7 @@ export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready,
           <mesh visible={focusedScreen !== 'education'} name="Wall TV screen" position={[0, 0.003, WALL_TV.depth / 2 + 0.001]}>
             <planeGeometry args={[WALL_TV.screenWidth, WALL_TV.screenHeight]} />
             {/* Keep the shallow screen clear of its chassis at distant, oblique camera angles. */}
-            <meshStandardMaterial ref={tvMaterial} map={screenTexture} emissiveMap={screenTexture} emissive={PALETTE.white} emissiveIntensity={0.1} roughness={0.4}
+            <meshStandardMaterial ref={tvMaterial} map={screenTexture} emissiveMap={screenTexture} emissive={PALETTE.white} emissiveIntensity={0.1} roughness={0.82}
               polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
           </mesh>
           {focusedScreen === 'education' && teachingTopic && <TvTeachingReader path={teachingTopic.path} onTalk={onTalk} onClose={onClose} />}

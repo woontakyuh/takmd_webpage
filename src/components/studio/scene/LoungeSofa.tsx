@@ -33,7 +33,7 @@ export function LoungeSofa() {
   useDisposeGeometry(model);
   const maps = useMemo(leatherMaps, []);
   useEffect(() => () => { maps.map.dispose(); maps.normalMap.dispose(); }, [maps]);
-  return <group name="Florence Knoll Relaxed two-seater" position={[...ROOM.sofa.position]}>
+  return <group name="Florence Knoll Relaxed two-seater" position={[...ROOM.sofa.position]} scale={[1, .91, 1]}>
     <mesh geometry={model.leather} castShadow receiveShadow>
       <meshStandardMaterial {...maps} color={saddle.color} vertexColors roughness={saddle.roughness} />
     </mesh>

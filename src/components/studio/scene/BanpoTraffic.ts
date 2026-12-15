@@ -1,3 +1,4 @@
+import { riverProjection, glassOpening } from './riverProjection';
 import {
   BufferGeometry, Color, DataTexture, DoubleSide, Float32BufferAttribute, FloatType,
   InstancedBufferAttribute, InstancedMesh, Matrix4, RGBAFormat, ShaderMaterial,
@@ -5,10 +6,8 @@ import {
 import type { Vector4 } from 'three';
 import { bridgeLength, bridgePoint, expressways } from './BanpoDioramaGeometry';
 import { JAMSU, jamsuHeight } from './BanpoJamsu';
-import { ROOM } from './config';
 
 const samples = 512;
-const opening = ROOM.architecture.window;
 const routes = [
   { name: 'Banpo', points: [[...bridgePoint(0), 21], [...bridgePoint(bridgeLength), 21]], lanes: [4.4, 10.4], speed: 18, spacing: 37 },
   { name: 'Jamsu', points: Array.from({ length: JAMSU.length / 15 + 1 }, (_, i) =>
@@ -37,7 +36,7 @@ function sampleRoute(points: number[][], table: Float32Array, row: number) {
 
 const vertexShader = `
   uniform sampler2D roads;
-  uniform vec4 aperture;
+  ${riverProjection}
   uniform float time;
   attribute vec4 lane;
   varying vec3 pane, body, local;
@@ -52,22 +51,17 @@ const vertexShader = `
     vec2 point = center.xy + heading * vehicle.z + vec2(heading.y, -heading.x) * (lane.w + vehicle.x);
     local = position;
     body = instanceColor;
-    vec2 offset = point - vec2(1090., -140.);
-    float depth = dot(offset, vec2(-.724, .69)) + 18. * (cameraPosition.x - 3.);
-    float side = dot(offset, vec2(.69, .724)) + clamp((cameraPosition.z + 5.) * 38., -360., 360.);
-    float elevation = center.z + vehicle.y - 235. - 20. * (cameraPosition.y - 2.3);
-    pane = vec3(side * 1.94 + .31 * depth, elevation * 3.1 + .47 * depth, depth);
-    gl_Position = projectionMatrix * viewMatrix * vec4(aperture.xyz * depth + vec3(0., pane.y, -pane.x), depth);
-    gl_Position.z = gl_Position.w * .99999 - .60 * (projectionMatrix * viewMatrix * vec4(aperture.xyz, 1.)).w;
+    pane = riverRay(vec3(point.x, center.z + vehicle.y, point.y));
+    gl_Position = riverClip(pane);
   }
 `;
 
 const fragmentShader = `
   varying vec3 pane, body, local;
-  uniform vec4 aperture;
+  ${glassOpening}
   uniform float night;
   void main() {
-    if (pane.z < 225. || abs(pane.x) > aperture.w * pane.z || abs(pane.y) > ${(opening.top - opening.bottom) / 2} * pane.z) discard;
+    if (!crossesGlass(pane)) discard;
     vec3 paint = body * (.65 + .5 * local.y);
     if (local.y > .53 && local.y < .99) paint = vec3(.17,.24,.32);
     vec2 lens = vec2(abs(local.x) - .31, local.y - .42);

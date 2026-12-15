@@ -30,14 +30,14 @@ describe('AR-3a stereo speakers', () => {
     expect([B.width, B.height, B.depth]).toEqual([.356, .635, .292]);
     expect(speakers.length).toBe(2);
     expect(B.stand + B.height - .095).toBeCloseTo(1.05, 4);
-    expect(speakers.map(s => s.position.toArray())).toEqual([[-1.035, .0185, 3.04], [1.035, .0185, 3.04]]);
+    expect(speakers.map(s => s.position.toArray())).toEqual([[-1.43, .0185, 3.04], [1.43, .0185, 3.04]]);
     expect(speakers[0].rotation.y).toBe(-speakers[1].rotation.y);
     for (const speaker of speakers) {
       const forward = speaker.getWorldDirection(new Vector3());
       expect(forward.z).toBeLessThan(-.85);
       const crossing = speaker.position.clone().addScaledVector(forward, -speaker.position.x / forward.x);
       expect(crossing.z).toBeCloseTo(ROOM.sofa.position[2], 6);
-      expect(Math.hypot(speaker.position.x, speaker.position.z - crossing.z) / 2.07).toBeWithin(.8, 1.2);
+      expect(Math.hypot(speaker.position.x, speaker.position.z - crossing.z) / 2.86).toBeCloseTo(1, 6);
     }
   });
 
@@ -49,14 +49,12 @@ describe('AR-3a stereo speakers', () => {
     const obstacles = [
       [[-.7615, .0185, 2.862], [.7615, .42, 3.260]], // console
       [[-.69, .42, 2.87], [.69, 1.18, 3.25]], // LPs, receiver and turntable
-      [[mx - .576, my, mz - .17], [mx + .576, my + 1.112, mz + .17]],
-      [[-2.42, .396, 2.86], [-1.35, 2.56, 3.32]],
-      [[1.35, .396, 2.86], [2.42, 2.56, 3.32]],
+      [[mx - .27, my, mz - .27], [mx + .27, my + 1.112, mz + .27]],
+      [[1.94, .0185, 2.50], [2.72, 1.14, 3.30]],
+      [[-2.71, .0185, -3.22], [-2.28, 3.01, 2.14]],
       [[-WALL_TV.width / 2, ROOM.gallery.position[1] - WALL_TV.height / 2, 3.229],
         [WALL_TV.width / 2, ROOM.gallery.position[1] + WALL_TV.height / 2, 3.261]],
-      [[-1.97, .0185, 2.47], [-1.6, .9, 2.78]], // Mantis base and counterweight
-      [[-2.69, .0185, 3.12], [-2.57, 1.6, 3.24]], // Signe
-      [[-2.61, .0185, -.97], [-2.23, .57, 2.07]], // USM
+      ...[-1.79, 1.79].map(x => [[x-.24, .0185, -2.95], [x+.24, 1.84, -2.47]]),
       [[lx - .61, ly, lz - .61], [lx + .61, ly + .86, lz + .61]],
       [[ox - .45, oy, oz - .45], [ox + .45, oy + .46, oz + .45]],
       [[sx - .8, sy, sz - .445], [sx + .8, sy + .795, sz + .445]], // sofa
@@ -70,7 +68,8 @@ describe('AR-3a stereo speakers', () => {
       expect(bounds.max.z).toBeLessThan(3.32);
       expect(bounds.min.z).toBeGreaterThan(2.82);
       expect(Math.min(Math.abs(bounds.min.x), Math.abs(bounds.max.x))).toBeGreaterThan(.80);
-      expect(Math.max(Math.abs(bounds.min.x), Math.abs(bounds.max.x))).toBeLessThan(1.27);
+      expect(Math.max(Math.abs(bounds.min.x), Math.abs(bounds.max.x))).toBeLessThan(1.66);
+      expect(bounds.distanceToPoint(new Vector3(mx-.27, .8, mz+.27))).toBeGreaterThanOrEqual(.25);
       for (const [min, max] of obstacles) {
         expect(bounds.intersectsBox(new Box3(new Vector3(...min), new Vector3(...max)))).toBe(false);
       }
@@ -87,8 +86,8 @@ describe('AR-3a stereo speakers', () => {
   test('front views keep the entire console and both bays clear', () => {
     for (const position of [[0, 1.6, -.8], [0, 1.55, -2.7]]) {
       expect(occludedSamples(position, [-.7615, .06, 2.862], [.7615, .42, 2.862])).toEqual([]);
-      for (const x of [-1.875, 1.875]) {
-        expect(occludedSamples(position, [x - .51, .82, 3.11], [x + .51, 2.56, 3.11])).toEqual([]);
+      for (const z of [-1.875, 1.61]) {
+        expect(occludedSamples(position, [-2.69, .82, z], [-2.30, 2.4, z])).toEqual([]);
       }
     }
   });
@@ -97,10 +96,10 @@ describe('AR-3a stereo speakers', () => {
     const faces = [
       [[-WALL_TV.screenWidth / 2, ROOM.gallery.position[1] - WALL_TV.screenHeight / 2, 3.228],
         [WALL_TV.screenWidth / 2, ROOM.gallery.position[1] + WALL_TV.screenHeight / 2, 3.228]],
-      [[-1.632, 1.32, 3.08], [-1.448, 1.535, 3.08]],
-      [[1.442, 1.835, 3.105], [1.741, 2.047, 3.105]],
+      [[-2.53, 1.70, -2.05], [-2.48, 1.91, -2.05]],
+      [[-2.53, 1.70, -1.65], [-2.48, 1.98, -1.65]],
     ];
-    for (const { position } of [TOUR[0], MOBILE_TOUR[0]]) for (const [min, max] of faces) {
+    for (const { position } of [TOUR[1], MOBILE_TOUR[1]]) for (const [min, max] of faces) {
       expect(occludedSamples(position, min, max)).toEqual([]);
     }
   });

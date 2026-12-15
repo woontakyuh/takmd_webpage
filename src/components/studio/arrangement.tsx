@@ -78,7 +78,7 @@ export function useArrangement() {
   return value;
 }
 export function moveFocus(pose: CameraPose, id: ExhibitId, layout: Layout): CameraPose {
-  if (!['ai', 'research', 'projects', 'family'].includes(id)) return pose;
+  if (!['ai', 'research', 'projects'].includes(id)) return pose;
   const delta = layout.desk ?? ZERO;
   const center = FURNITURE.desk.center;
   const transform = (point: Point): Point => {

@@ -48,7 +48,7 @@ function CoatLink() {
     onActivate: () => { window.open(PERSONAL_LINKS.hospital, '_blank', 'noopener,noreferrer'); },
   });
   return <group name="Chamjoeun Hospital physician coat · opens the hospital profile"
-    position={[EPOCH_HANGER_POSITIONS.coat[0], EPOCH_HANGER_POSITIONS.coat[1] - RACK_RAIL_HALF_HEIGHT, EPOCH_HANGER_POSITIONS.coat[2]]}
+    position={[ACADEMIC_OFFICE ? -EPOCH_HANGER_POSITIONS.coat[0] : EPOCH_HANGER_POSITIONS.coat[0], EPOCH_HANGER_POSITIONS.coat[1] - RACK_RAIL_HALF_HEIGHT, EPOCH_HANGER_POSITIONS.coat[2]]}
     rotation={[0, Math.PI / 2 + 0.08, 0]} {...handlers}>
     <HoverAccent active={hovered}><DoctorCoat /></HoverAccent>
   </group>;

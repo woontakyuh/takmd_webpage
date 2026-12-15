@@ -3,7 +3,7 @@ import { useThree } from '@react-three/fiber';
 import { useRef, useState, type RefObject } from 'react';
 import type { RoomControl } from '../OfficeRoomControls';
 import { Block, Rod } from './Primitives';
-import { ROOM, type Point } from './config';
+import type { Point } from './config';
 import { RIVER_SHELL, TV_WALL_SHIFT } from './roomEdition';
 import { useArrangement } from '../arrangement';
 import { scheduleSceneSingleAction } from './sceneGesture';
@@ -16,8 +16,8 @@ export function RoomSwitches({ onControl, panel }: {
   readonly panel?: RefObject<HTMLDivElement | null>;
 }) {
   return <>
-    <WallButton position={[2.57, SWITCH_HEIGHT, 3.305 + TV_WALL_SHIFT]} rotation={Math.PI} label="Room lights" control="room" panel={panel} onClick={() => onControl('room')} />
-    {RIVER_SHELL && <WallButton position={[ROOM.architecture.leftX + 0.055, SWITCH_HEIGHT, ROOM.architecture.window.centerZ + ROOM.architecture.window.width / 2 + 0.13]} rotation={Math.PI / 2} label="Roller blinds" control="shades" panel={panel} double onClick={() => onControl('shades')} />}
+    <WallButton position={[-1.255, SWITCH_HEIGHT, 3.278 + TV_WALL_SHIFT]} rotation={Math.PI} label="Room lights" control="room" panel={panel} onClick={() => onControl('room')} />
+    {RIVER_SHELL && <WallButton position={[-1.442, SWITCH_HEIGHT, 3.278 + TV_WALL_SHIFT]} rotation={Math.PI} label="Roller blinds" control="shades" panel={panel} double onClick={() => onControl('shades')} />}
   </>;
 }
 

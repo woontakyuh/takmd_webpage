@@ -37,13 +37,13 @@ export function OfficeDetails(props: StudioSceneProps & { readonly phone: boolea
     <StaticMerge />
     {(mobile || low) && <PhoneMerge />}
     {!low && ROOM_ENVIRONMENT}
-    <ambientLight intensity={low ? .48 + skyFill * .86 + sun.lamp * .84 : 0.06 + skyFill * 0.16}
+    <ambientLight intensity={low ? .48 + skyFill * .86 + sun.lamp * .84 : 0.07 + skyFill * 0.22 + sun.lamp * .29}
       color={low && sun.lamp > .1 ? props.roomPalette.color : PALETTE.paperLight} />
-    <hemisphereLight args={[low ? PALETTE.paperLight : sun.skyColor, PALETTE.walnut, low ? .4 + skyFill * .79 + sun.lamp * .76 : 0.10 + skyFill * 0.48]} />
+    <hemisphereLight args={[low ? PALETTE.paperLight : sun.skyColor, PALETTE.walnut, low ? .4 + skyFill * .79 + sun.lamp * .76 : 0.16 + skyFill * 0.55 + sun.lamp * .32]} />
     <directionalLight ref={sunlight} name="Window sunlight" position={[...position]} intensity={sun.sunIntensity}
       color={sun.sunColor} castShadow shadow-mapSize={[SHADOW_SIZE, SHADOW_SIZE]} />
     <directionalLight position={[4, 4, -3]} intensity={low ? .44 + sun.lamp * .92 : 0.04 + skyFill * 0.18} color={low ? props.roomPalette.color : PALETTE.paperLight} />
-    <spotLight visible={!low} name="Room ceiling fill" position={[0, ROOM.architecture.height - 0.13, 0]} intensity={sun.lamp * 0.85} distance={7} decay={2}
+    <spotLight visible={!low} name="Room ceiling fill" position={[0, ROOM.architecture.height - 0.13, 0]} intensity={sun.lamp * 5.8} distance={7} decay={2}
       angle={1.3} penumbra={1} color={props.roomPalette.color} />
     <DeskFurniture {...props} />
     <Movable id="desk" handle={false}><Folio {...props} /></Movable>

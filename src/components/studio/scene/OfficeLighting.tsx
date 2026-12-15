@@ -1,9 +1,10 @@
+import { lampX, lampZ } from './officePlan';
+import { CanvasTexture, Color, DoubleSide, SRGBColorSpace } from 'three';
 import { Movable } from './Movable';
 import type { RoomLightPalette } from '../lightingPresets';
 import type { BlindLift } from '../types';
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Color } from 'three';
 import type { MeshStandardMaterial, RectAreaLight } from 'three';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { MantisFloor } from './MantisFloor';
@@ -25,9 +26,9 @@ export function WindowDaylight({ daylight, blindLift }: { readonly daylight: num
     {blindLift.map((lift, side) => {
       const height = (opening.top - opening.bottom) * lift;
       return <rectAreaLight key={side} name={`Window daylight ${side}`}
-        position={[leftX + 0.2, opening.bottom + height / 2, opening.centerZ + (side === 0 ? 1 : -1) * opening.width / 4]}
-        rotation={[0, -Math.PI / 2, 0]} width={opening.width / 2 - 0.045} height={Math.max(height, 0.001)}
-        color="#FFF5E6" intensity={height > 0 ? daylight * 3 : 0} />;
+        position={side ? [0, opening.bottom + height / 2, -3.17] : [-leftX - .2, opening.bottom + height / 2, 0]}
+        rotation={[0, side ? Math.PI : Math.PI / 2, 0]} width={side ? 5.45 : 6.62} height={Math.max(height, 0.001)}
+        color="#FFF5E6" intensity={height > 0 ? daylight * 1.8 : 0} />;
     })}
   </group>;
 }
@@ -36,7 +37,7 @@ export function OfficeLighting({ power, palette, tvFocused, reducedMotion }: {
   readonly power: number; readonly palette: RoomLightPalette; readonly tvFocused: boolean; readonly reducedMotion: boolean;
 }) {
   return <group name="warm-office-lighting">
-    {ACADEMIC_OFFICE ? <MouldingLight power={power} color={palette.color} /> : <>
+    {ACADEMIC_OFFICE ? [-1, 1].map(s => <Lamp key={s} x={s * lampX} power={power} color={palette.color} />) : <>
       <Movable id="mantis"><group position={[0, 0, TV_WALL_SHIFT]}><MantisFloor power={power} color={palette.color} /></group></Movable>
       <Movable id="signe"><SigneFloor power={power} palette={palette} /></Movable>
       <UnderStorageWash power={power} color={palette.gradient[0]} />
@@ -46,23 +47,30 @@ export function OfficeLighting({ power, palette, tvFocused, reducedMotion }: {
   </group>;
 }
 
-function MouldingLight({ power, color }: { readonly power: number; readonly color: string }) {
-  const low = useRenderTier() === 'low';
-  const { height, farZ, leftX } = ROOM.architecture;
-  const [width, , depth] = ROOM.platform.size;
-  return <group name="Time-controlled concealed crown lighting">
-    <mesh position={[0, height - .126, farZ - .095]} rotation={[Math.PI / 2, 0, 0]}>
-      <planeGeometry args={[width - .16, .025]} />
-      <meshStandardMaterial color="#fff4df" emissive={color} emissiveIntensity={power * 3} />
-    </mesh>
-    <mesh position={[leftX + .095, height - .126, ROOM.platform.position[2]]} rotation={[Math.PI / 2, 0, Math.PI / 2]}>
-      <planeGeometry args={[depth - .16, .025]} />
-      <meshStandardMaterial color="#fff4df" emissive={color} emissiveIntensity={power * 3} />
-    </mesh>
-    <rectAreaLight visible={!low} position={[0, height - .14, farZ - .14]} rotation={[-Math.PI / 2, 0, 0]}
-      width={width - .2} height={.18} color={color} intensity={power * 14} />
-    <rectAreaLight visible={!low} position={[leftX + .14, height - .14, ROOM.platform.position[2]]} rotation={[-Math.PI / 2, 0, Math.PI / 2]}
-      width={depth - .2} height={.18} color={color} intensity={power * 14} />
+function painted(w:number, h:number, draw:(c:CanvasRenderingContext2D)=>void) {
+  const canvas=document.createElement('canvas');
+  canvas.width=w; canvas.height=h;
+  draw(canvas.getContext('2d')!);
+  const texture=new CanvasTexture(canvas);
+  texture.colorSpace=SRGBColorSpace;
+  return texture;
+}
+
+function Lamp({x,power,color}:{x:number;power:number;color:string}){
+  const shade=useMemo(()=>painted(256,128,c=>{
+    const g=c.createLinearGradient(0,0,0,128);
+    g.addColorStop(0,'#ad9374');g.addColorStop(.47,'#efe3cf');g.addColorStop(1,'#bea584');
+    c.fillStyle=g;c.fillRect(0,0,256,128);
+    for(let i=0;i<256;i+=2){c.fillStyle='#62391915';c.fillRect(i,0,1,128);c.fillRect(0,i,256,1)}
+  }),[]);
+  useEffect(()=>()=>shade.dispose(),[shade]);
+  return <group position={[x,.019,lampZ]} name="Linen floor lamp">
+    <mesh position={[0,.018,0]}><cylinderGeometry args={[.158,.175,.036,48]}/><meshStandardMaterial metalness={.76} color="#726961"/></mesh>
+    {[-1,1].map(s=><Block color="#3b3835" key={s} position={[s*.073,.58,0]} size={[.014,1.11,.014]}/>)}
+    <Block color="#3b3835" position={[0,1.14,0]} size={[.16,.018,.016]}/><Block color="#3b3835" position={[0,1.41,0]} size={[.014,.56,.014]}/>
+    <mesh position={[0,1.68,0]}><cylinderGeometry args={[.235,.24,.315,56,1,true]}/><meshStandardMaterial side={DoubleSide} map={shade} emissive={color} emissiveMap={shade} emissiveIntensity={.18 + power * 2.1}/></mesh>
+    {[-1,1].map(s=><mesh key={s} position={[0,1.68+s*.157,0]}><cylinderGeometry args={[.237,.238,.005,48]}/><meshBasicMaterial color={power > 0 ?'#ffe2b2':'#c6b299'} toneMapped={false}/></mesh>)}
+    <pointLight position={[0,1.54,.04]} color={color} intensity={power * 3.8} distance={3.6} decay={2}/>
   </group>;
 }
 

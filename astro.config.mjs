@@ -13,6 +13,7 @@ const buildId = process.env.BUILD_ID ?? (() => { try { return execSync('git rev-
 
 // https://astro.build/config
 export default defineConfig({
+  cacheDir: './.astro/cache',
   integrations: [react(), {
     name: 'build-id',
     hooks: {

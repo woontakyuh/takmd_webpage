@@ -148,7 +148,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   const previousAward = useRef(awardSubject);
   const previousTeaching = useRef(Boolean(tvTeachingPath));
   const userMoved = useRef(false);
-  const desiredFov = windowView ? Math.min(91, 2 * Math.atan(1.23 * size.height / size.width) * 180 / Math.PI)
+  const desiredFov = windowView ? Math.min(91, 2 * Math.atan(.94 * size.height / size.width) * 180 / Math.PI)
     : (inspection?.collection || (ACADEMIC_OFFICE && selected === 'award-photo')) ? focusFov(null, compact, size.width, size.height)
     : ((selected === 'education' && tvTeachingPath) || (ACADEMIC_OFFICE && !selected && viewCommand.view === 2)) ? teachingWallFov(size.width, size.height)
       : selected === 'ai' ? monitorReadingFov(size.width, size.height)
@@ -409,9 +409,11 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       dragged ||= Math.hypot(dx, event.clientY - down.clientY) >= 5;
       const orbit = controls.current;
       if (!dragged || transition.current || !orbit) return;
-      azimuth = MathUtils.clamp(start - dx / size.width, -.12, .12);
-      orbit.target.set(inspection.position[0] - .46 * Math.cos(azimuth), inspection.target[1],
-        inspection.position[2] + .46 * Math.sin(azimuth));
+      azimuth = MathUtils.clamp(start - dx / size.width, -.35, .35);
+      const dx0 = inspection.target[0] - inspection.position[0];
+      const dz0 = inspection.target[2] - inspection.position[2];
+      orbit.target.set(inspection.position[0] + dx0 * Math.cos(azimuth) + dz0 * Math.sin(azimuth), inspection.target[1],
+        inspection.position[2] + dz0 * Math.cos(azimuth) - dx0 * Math.sin(azimuth));
       camera.lookAt(orbit.target);
       canvas.dispatchEvent(new Event('office:motion'));
     };
@@ -622,6 +624,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
 
   return (
     <OrbitControls ref={controls} makeDefault enabled={!cameraLocked} {...orbitLimits}
+      minPolarAngle={selected || inspection || readingObject ? orbitLimits.minPolarAngle : Math.PI * .31}
       enablePan enableRotate rotateSpeed={shortWindow ? size.height / 720 : 1}
       enableDamping={!reducedMotion} dampingFactor={0.12}
       onStart={interrupt} onChange={() => {

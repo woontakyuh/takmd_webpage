@@ -36,8 +36,8 @@ export function HaloDeskPool({ power, temperature }: HaloProps) {
   const material = (amount: number) => <meshBasicMaterial map={beam} transparent depthWrite={false}
     blending={AdditiveBlending} color={color} opacity={amount * power} toneMapped={false} />;
   return <group name="Halo desk illumination">
-    <mesh position={[0, y + .0008, .042]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => undefined}>
-      <planeGeometry args={[1.28, .612]} />{material(.5)}
+    <mesh position={[.385, y + .0008, .042]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => undefined}>
+      <planeGeometry args={[1.01, .612]} />{material(.5)}
     </mesh>
     <group position={[0, y + .017, .1]} rotation={[0, -.055, 0]}>
       <mesh position={[0, .03, 0]} rotation={[-Math.PI / 2 + .055, 0, 0]} raycast={() => undefined}>

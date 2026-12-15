@@ -6,15 +6,14 @@ import { ROOM } from './config';
 import { botanicalModel } from './IndoorPlants';
 import { DESKER } from './motionDeskLayout';
 
-test('potted plants stay at the perimeter with clear gaps to the desk, window cabinet and sofa', () => {
+test('potted plants stay at the perimeter with clear gaps to the desk, window and sofa in solid-backed bays', () => {
   const [x, z, r] = planters.olive;
   const [fx, fz, fr] = planters.fig;
-  const wallGap = z - r + ROOM.platform.size[2] / 2;
-  assert.ok(wallGap >= .15 && wallGap <= .20);
-  assert.ok(z + r < ROOM.architecture.window.centerZ - ROOM.architecture.window.width / 2);
-  assert.ok(fx - fr > ROOM.sofa.position[0] + .8);
-  assert.ok(fz - fr > ROOM.desk.position[2] - DESKER.centerZ + DESKER.depth / 2 + .9);
+  assert.ok(z - r > -ROOM.architecture.farZ + .20);
+  assert.ok(fx + fr < ROOM.sofa.position[0] - .8);
+  assert.ok(fz - fr > ROOM.desk.position[2] - DESKER.centerZ + DESKER.depth / 2);
   assert.ok(x + r < ROOM.desk.position[0] - DESKER.width / 2);
+  assert.ok(x-r > -2.69 && fx-fr > -2.69);
   const plants = botanicalModel();
   const point = new Vector3();
   for (const [key, count] of [['olive', 2016], ['fig', 19]] as const) {
@@ -24,8 +23,8 @@ test('potted plants stay at the perimeter with clear gaps to the desk, window ca
       point.fromBufferAttribute(position, i).applyMatrix4(leaf.matrix);
       assert.ok(point.x >= ROOM.architecture.leftX && point.x < ROOM.platform.size[0] / 2);
       assert.ok(point.z > -ROOM.platform.size[2] / 2);
-      if (key === 'fig') assert.ok(point.x > ROOM.sofa.position[0] + .8 || point.y > .84);
-      else assert.ok(point.z < ROOM.architecture.window.centerZ - ROOM.architecture.window.width / 2);
+      if (key === 'fig') assert.ok(point.x < ROOM.sofa.position[0] - .8 || point.y > .84);
+      else assert.ok(point.z > -3.20 && point.z < -2.41);
     }
   }
   for (const part of Object.values(plants.geometry)) {

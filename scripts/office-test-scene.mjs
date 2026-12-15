@@ -24,6 +24,36 @@ export function observeScene() {
     }
   }, true);
 
+  window.deskSight = () => {
+    const { scene, camera, raycaster } = window.office();
+    scene.updateMatrixWorld(true);
+    const screen = scene.getObjectByName('Wall TV screen');
+    screen.geometry.computeBoundingBox();
+    const { min, max } = screen.geometry.boundingBox;
+    const eye = camera.position.clone().set(0, 1.20, -2.59);
+    const ray = new raycaster.constructor();
+    ray.camera = camera;
+    const blockers = [];
+    scene.traverseVisible(mesh => {
+      if (!mesh.isMesh || mesh === screen) return;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      if (materials.some(m => m.visible && m.colorWrite && m.opacity >= .2)) blockers.push(mesh);
+    });
+    const blocked = [];
+    for (let i = 0; i <= 100; i++) {
+      const point = screen.localToWorld(min.clone().setX(min.x + (max.x-min.x)*i/100));
+      const delta = point.clone().sub(eye);
+      ray.far = delta.length() - .005;
+      ray.set(eye, delta.normalize());
+      const hits = [];
+      for (const mesh of blockers) {
+        if (mesh.userData.staticMerge === 'merged') mesh.constructor.prototype.raycast.call(mesh, ray, hits);
+        else mesh.raycast(ray, hits);
+      }
+      if (hits.length) blocked.push([i, hits[0].object.name || hits[0].object.parent.name]);
+    }
+    return { subject: 'TV lower edge from seated desk', eye: eye.toArray(), samples: 101, blocked };
+  };
   window.officeSight = (subject, instance) => {
     const { scene, camera, raycaster } = window.office();
     const node = scene.getObjectByName(subject);
@@ -56,7 +86,7 @@ export function observeScene() {
     });
     meshes.push(...targets);
     const box = axis => {
-      if (subject === 'Window glass') return [-1, 1];
+      if (subject === 'Window glass' || subject === 'Desk window glass') return [-1, 1];
       const values = points.map(p => p[axis]);
       return [Math.min(...values), Math.max(...values)];
     };
