@@ -3,6 +3,7 @@ import { useLoader, useThree } from '@react-three/fiber';
 import { CanvasTexture, ImageLoader, SRGBColorSpace } from 'three';
 import { academicInterests, activities, profileImage } from '../../../data/cv';
 import { PALETTE } from './config';
+import { usePhone } from './Device';
 import { whenMotionIdle } from './motionIdle';
 
 type Surface = {
@@ -85,15 +86,34 @@ export function useDocumentTexture({ image, title, eyebrow, detail, dark = false
 }
 
 export function useWorkstationTexture() {
+  const phone = usePhone();
   const portrait = useLoader(ImageLoader, profileImage);
   const anisotropy = useThree(state => Math.max(1, Math.min(16, state.gl.capabilities.getMaxAnisotropy())));
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas');
-    canvas.width = 2560; canvas.height = 1440;
+    canvas.width = phone ? 1024 : 2560;
+    canvas.height = canvas.width * 9 / 16;
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Could not create CV canvas');
-    {
-      context.scale(2560 / 1440, 1440 / 810);
+    if (phone) {
+      context.fillStyle = PALETTE.paperLight;
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.fillStyle = PALETTE.teal;
+      context.font = 'italic bold 54px Georgia';
+      context.fillText('Curriculum Vitae', 48, 126);
+      context.fillStyle = PALETTE.ink;
+      context.font = 'bold 74px Georgia';
+      context.fillText('Woon Tak Yuh', 46, 242);
+      context.font = '52px Arial';
+      context.fillText('Neurosurgeon', 48, 324);
+      context.fillStyle = PALETTE.teal;
+      context.fillRect(48, 380, 548, 4);
+      context.font = '46px Arial';
+      context.fillText('Research · Teaching', 48, 464);
+      const height = portrait.height * 350 / portrait.width;
+      context.drawImage(portrait, 650, canvas.height - height, 350, height);
+    } else {
+      context.scale(canvas.width / 1440, canvas.height / 810);
       context.textBaseline = 'top';
       context.fillStyle = PALETTE.paperLight; context.fillRect(0, 0, 1440, 810);
       context.fillStyle = '#000'; context.font = 'italic 700 32px Georgia';
@@ -156,7 +176,7 @@ export function useWorkstationTexture() {
     }
     const result = new CanvasTexture(canvas); result.colorSpace = SRGBColorSpace; result.anisotropy = anisotropy;
     return result;
-  }, [anisotropy, portrait]);
+  }, [anisotropy, portrait, phone]);
   useEffect(() => () => texture.dispose(), [texture]);
   return texture;
 }
