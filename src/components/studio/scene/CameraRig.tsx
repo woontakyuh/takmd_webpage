@@ -523,7 +523,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     }
     const active = transition.current;
     if (active) {
-      constrainOrbit(active.position, active.target);
+      constrainOrbit(active.position, active.target, inspection?.collection);
       const damping = reducedMotion ? 1 : 1 - Math.exp(-MOTION.camera * Math.min(delta, 0.1));
       camera.position.lerp(active.position, damping);
       orbit.target.lerp(active.target, damping);
@@ -535,7 +535,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
         finishTransition(active, orbit);
       }
     }
-    constrainOrbit(camera.position, orbit.target);
+    constrainOrbit(camera.position, orbit.target, inspection?.collection);
   });
 
   return (
@@ -543,7 +543,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       enablePan enableRotate rotateSpeed={shortWindow ? size.height / 720 : 1}
       enableDamping={!reducedMotion} dampingFactor={0.12}
       onStart={interrupt} onChange={() => {
-        if (controls.current) constrainOrbit(camera.position, controls.current.target);
+        if (controls.current) constrainOrbit(camera.position, controls.current.target, inspection?.collection);
       }} />
   );
 }

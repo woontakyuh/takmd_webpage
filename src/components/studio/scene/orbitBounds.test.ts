@@ -14,6 +14,19 @@ test('authored desktop and phone cutaways and Talks keep their framing', () => {
   }
 });
 
+test('shelf inspection preserves the high left frame axis beyond the credenza', () => {
+  for (const x of [-2.25, -2.27]) {
+    const target = new Vector3(x, 1.82, 3.147);
+    const eye = new Vector3(x, 1.9, 2.65);
+    constrainOrbit(eye, target, true);
+    assert.equal(eye.x, x);
+    assert.equal(target.x, x);
+    eye.y = .5;
+    constrainOrbit(eye, target, true);
+    assert.ok(eye.x >= -2.134);
+  }
+});
+
 test('extreme orbits stop inside solid walls and floor on the same ray', () => {
   const target = new Vector3(0, 1, 0);
   for (const [eye, stop] of [

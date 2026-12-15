@@ -7,7 +7,8 @@ const front = ROOM.platform.position[2] - depth / 2;
 
 // Allow for the Royal System cabinet fronts (z=2.877), projecting doors and
 // the credenza (x=-2.2335). Targets can still point at the wall behind them.
-const cameraMin = new Vector3(ROOM.credenza.position[0] + ROOM.credenza.depth / 2 + .10, .08, -11);
+const freeCameraMin = new Vector3(ROOM.credenza.position[0] + ROOM.credenza.depth / 2 + .10, .08, -11);
+const shelfCameraMin = freeCameraMin.clone().setX(leftX + .20);
 const cameraMax = new Vector3(10, 8, farZ - .56);
 const targetMin = new Vector3(leftX + .20, .18, front);
 const targetMax = new Vector3(width / 2, height, farZ - .14);
@@ -21,7 +22,9 @@ function rayScale(origin: number, delta: number, min: number, max: number) {
   return ((delta < 0 ? min : max) - origin) / delta;
 }
 
-export function constrainOrbit(position: Vector3, target: Vector3): void {
+export function constrainOrbit(position: Vector3, target: Vector3, inspecting = false): void {
+  const aboveCabinet = position.y > ROOM.credenza.position[1] + ROOM.credenza.height + .1;
+  const cameraMin = inspecting && aboveCabinet && target.z > cameraMax.z ? shelfCameraMin : freeCameraMin;
   const x = position.x - target.x;
   const y = position.y - target.y;
   const z = position.z - target.z;
