@@ -5,10 +5,10 @@ const { leftX, farZ, height } = ROOM.architecture;
 const [width, , depth] = ROOM.platform.size;
 const front = ROOM.platform.position[2] - depth / 2;
 
-// The solid walls are 8 cm thick. Leave room for the near plane and a minimum
-// orbit between the target and the camera. Front, right and roof are open.
-const cameraMin = new Vector3(leftX + .10, .08, -11);
-const cameraMax = new Vector3(10, 8, farZ - .06);
+// Allow for the Royal System cabinet fronts (z=2.877), projecting doors and
+// the credenza (x=-2.2335). Targets can still point at the wall behind them.
+const cameraMin = new Vector3(ROOM.credenza.position[0] + ROOM.credenza.depth / 2 + .10, .08, -11);
+const cameraMax = new Vector3(10, 8, farZ - .56);
 const targetMin = new Vector3(leftX + .20, .18, front);
 const targetMax = new Vector3(width / 2, height, farZ - .14);
 
@@ -28,10 +28,13 @@ export function constrainOrbit(position: Vector3, target: Vector3): void {
   target.clamp(targetMin, targetMax);
   const radius = Math.sqrt(x * x + y * y + z * z);
   if (!radius) {
-    position.copy(target);
+    position.copy(target).clamp(cameraMin, cameraMax);
+    target.copy(position);
     position.z -= orbitLimits.minDistance;
     return;
   }
+  if (x < 0) target.x = Math.max(target.x, cameraMin.x - x / radius * orbitLimits.minDistance);
+  if (z > 0) target.z = Math.min(target.z, cameraMax.z - z / radius * orbitLimits.minDistance);
   // Translate a panned pair together, then shorten only along the viewing ray.
   const scale = Math.min(
     MathUtils.clamp(radius, orbitLimits.minDistance, orbitLimits.maxDistance) / radius,
@@ -40,4 +43,12 @@ export function constrainOrbit(position: Vector3, target: Vector3): void {
     rayScale(target.z, z, cameraMin.z, cameraMax.z),
   );
   position.set(target.x + x * scale, target.y + y * scale, target.z + z * scale);
+  if (position.x < cameraMin.x) {
+    target.x += cameraMin.x - position.x;
+    position.x = cameraMin.x;
+  }
+  if (position.z > cameraMax.z) {
+    target.z -= position.z - cameraMax.z;
+    position.z = cameraMax.z;
+  }
 }
