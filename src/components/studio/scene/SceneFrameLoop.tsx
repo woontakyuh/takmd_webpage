@@ -67,7 +67,7 @@ export function SceneFrameLoop({ active, settled, minimumTier, onTierChange }: {
       const ratio = bufferDensity(width, height, density);
       if (ratio !== gl.getPixelRatio()) gl.setPixelRatio(ratio);
       state.advance(state.clock.elapsedTime + step);
-      if (context && settled) {
+      if (context) {
         const fence = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
         if (fence) pending.push(fence);
       }
