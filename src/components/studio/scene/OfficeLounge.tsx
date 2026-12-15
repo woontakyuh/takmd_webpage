@@ -7,7 +7,7 @@ import { LoungeSofa } from './LoungeSofa';
 import { EamesLounge } from './EamesLounge';
 import { NoguchiTable } from './NoguchiTable';
 import { Beosound9000 } from './Beosound9000';
-import { Beolab8000Pair } from './Beolab8000';
+import { AR3aPair } from './AR3a';
 import { UsmLowboard } from './UsmLowboard';
 import { ROOM } from './config';
 import { BEOSOUND_ALBUMS } from './BeosoundAlbums';
@@ -34,6 +34,6 @@ export function OfficeLounge({ reducedMotion }: { readonly reducedMotion: boolea
     <group name="Beosound 9000 shelf display" position={[0, .82, 3.111]} rotation={[0, Math.PI, 0]}>
       <Beosound9000 reducedMotion={reducedMotion} />
     </group>
-    <Beolab8000Pair />
+    <AR3aPair />
   </group>;
 }

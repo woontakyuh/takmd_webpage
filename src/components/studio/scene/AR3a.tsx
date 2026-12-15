@@ -1,0 +1,117 @@
+import { useEffect, useMemo } from 'react';
+import { BoxGeometry, CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three';
+import { AR3A as B, AR3A_PAIR } from './AR3aLayout';
+import { block, join, useDisposeGeometry } from './SeatingGeometry';
+import { Block } from './Primitives';
+
+function finish(kind: 'walnut' | 'linen' | 'badge') {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = kind === 'badge' ? 64 : 128;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('AR-3a finishes require a canvas context');
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.anisotropy = 4;
+  if (kind === 'badge') {
+    ctx.fillStyle = '#d2b273';
+    ctx.fillRect(0, 0, 128, 64);
+    ctx.strokeStyle = '#69492c';
+    ctx.strokeRect(4, 4, 120, 56);
+    ctx.fillStyle = '#713127';
+    ctx.font = 'bold 46px Georgia, serif';
+    ctx.fillText('AR', 10, 48);
+    ctx.font = 'bold 27px Georgia, serif';
+    ctx.fillText('3a', 82, 48);
+  } else if (kind === 'linen') {
+    texture.wrapS = texture.wrapT = RepeatWrapping;
+    texture.repeat.set(5, 10);
+    const cloth = ctx.createImageData(128, 128);
+    for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
+      const warp = ((x >> 2) + (y >> 2)) % 2 === 0;
+      const thread = Math.sin((warp ? x : y) * Math.PI / 4) ** 2;
+      const value = Math.round(164 + 62 * thread + 13 * Math.sin((warp ? x : y) * 1.7));
+      const offset = 4 * (128 * y + x);
+      cloth.data[offset] = value + 12;
+      cloth.data[offset + 1] = value;
+      cloth.data[offset + 2] = value - 25;
+      cloth.data[offset + 3] = 255;
+    }
+    ctx.putImageData(cloth, 0, 0);
+  } else {
+    ctx.fillStyle = '#8a5636';
+    ctx.fillRect(0, 0, 128, 128);
+    for (let i = -8; i < 136; i++) {
+      const wave = Math.sin(i * .11) * 8;
+      ctx.strokeStyle = i % 3 ? '#482617' : '#e7b47f';
+      ctx.globalAlpha = .07 + .16 * Math.cos(i * 4.7) ** 2;
+      ctx.lineWidth = .5 + Math.cos(i * .23) ** 4;
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.bezierCurveTo(i + wave, 32, i - wave * .5, 74, i + 2, 128);
+      ctx.stroke();
+    }
+  }
+  return texture;
+}
+
+// Mitred walnut rails slope down from the cabinet lip to the recessed cloth.
+function frameGeometry() {
+  const rails = [];
+  for (const side of [-1, 1]) for (const horizontal of [true, false]) {
+    const length = horizontal ? B.width : B.height;
+    const distance = (horizontal ? B.height : B.width) / 2;
+    const rail = new BoxGeometry(length, .031, .018);
+    const vertices = rail.attributes.position;
+    for (let i = 0; i < vertices.count; i++) {
+      const inside = vertices.getY(i) < 0;
+      const x = Math.sign(vertices.getX(i)) * (length / 2 - (inside ? .031 : 0));
+      const z = vertices.getZ(i) > 0 ? (inside ? .004 : .018) : 0;
+      vertices.setXYZ(i, x, distance - (inside ? .031 : 0), z);
+    }
+    rail.computeVertexNormals();
+    rails.push(rail.rotateZ((horizontal ? 0 : Math.PI / 2) + (side < 0 ? Math.PI : 0)));
+  }
+  return join(rails);
+}
+
+function standGeometry() {
+  const parts = [block([.33, .012, .268], [0, B.stand - .006, 0])];
+  for (const x of [-.145, .145]) {
+    parts.push(block([.018, .018, .25], [x, .009, 0]));
+    for (const z of [-.116, .116]) {
+      parts.push(block([.018, B.stand - .03, .018], [x, (B.stand + .006) / 2, z]));
+    }
+  }
+  return join(parts);
+}
+
+export function AR3aPair() {
+  const surfaces = useMemo(() => ({ wood: finish('walnut'), cloth: finish('linen'), badge: finish('badge') }), []);
+  useEffect(() => () => Object.values(surfaces).forEach(texture => texture.dispose()), [surfaces]);
+  const geometry = useMemo(() => ({ stand: standGeometry(), frame: frameGeometry() }), []);
+  useDisposeGeometry(geometry);
+  const front = B.depth / 2 - .018;
+  return <group name="Acoustic Research AR-3a stereo pair">
+    {AR3A_PAIR.map(speaker => <group key={speaker.channel} name={`AR-3a ${speaker.channel}`}
+      position={[...speaker.position]} rotation={[0, speaker.rotation, 0]}>
+      <mesh name="Low black steel stand" geometry={geometry.stand} castShadow receiveShadow>
+        <meshStandardMaterial color="#292825" metalness={.48} roughness={.48} />
+      </mesh>
+      <group name="AR-3a walnut enclosure" position={[0, B.stand + B.height / 2, 0]}>
+        <Block size={[B.width, B.height, B.depth - .018]} position={[0, 0, -.009]}
+          color="#ffffff" texture={surfaces.wood} radius={.0025} roughness={.47} />
+        <mesh name="Mitred walnut surround" geometry={geometry.frame} position={[0, 0, front]} castShadow receiveShadow>
+          <meshStandardMaterial color="#e6d1c3" map={surfaces.wood} roughness={.46} />
+        </mesh>
+        <Block size={[B.width - .063, B.height - .063, .004]} position={[0, 0, front + .002]}
+          color="#ffffff" texture={surfaces.cloth} radius={.0015} roughness={.96}
+          material={{ bumpMap: surfaces.cloth, bumpScale: .00025 }} />
+        <mesh name="AR 3a brass badge" position={[speaker.channel === 'left' ? .114 : -.114, -.261, front + .0046]}>
+          <planeGeometry args={[.042, .021]} />
+          <meshStandardMaterial map={surfaces.badge} metalness={.42} roughness={.38} />
+        </mesh>
+      </group>
+    </group>)}
+  </group>;
+}
