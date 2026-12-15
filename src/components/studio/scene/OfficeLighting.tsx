@@ -1,5 +1,5 @@
 import { lampX, lampZ } from './officePlan';
-import { CanvasTexture, Color, DoubleSide, SRGBColorSpace } from 'three';
+import { CanvasTexture, Color, DoubleSide, Group, MathUtils, Mesh, SRGBColorSpace } from 'three';
 import { Movable } from './Movable';
 import type { RoomLightPalette } from '../lightingPresets';
 import type { BlindLift } from '../types';
@@ -64,12 +64,28 @@ function Lamp({x,power,color}:{x:number;power:number;color:string}){
     for(let i=0;i<256;i+=2){c.fillStyle='#62391915';c.fillRect(i,0,1,128);c.fillRect(0,i,256,1)}
   }),[]);
   useEffect(()=>()=>shade.dispose(),[shade]);
+  const body = useRef<Group>(null);
+  useFrame(({ camera }) => {
+    if (!body.current) return;
+    const p = camera.position;
+    const distance = Math.hypot(p.x - x, Math.max(0, p.y - 1.86), p.z - lampZ);
+    const opacity = MathUtils.smoothstep(distance, 1.32, 1.84);
+    body.current.visible = opacity > 0;
+    body.current.traverse(part => {
+      if (!(part instanceof Mesh)) return;
+      part.material.opacity = opacity;
+      part.material.transparent = true;
+      part.material.depthWrite = opacity === 1;
+    });
+  }, .5);
   return <group position={[x,.019,lampZ]} name="Linen floor lamp">
+    <group ref={body}>
     <mesh position={[0,.018,0]}><cylinderGeometry args={[.158,.175,.036,48]}/><meshStandardMaterial metalness={.76} color="#726961"/></mesh>
     {[-1,1].map(s=><Block color="#3b3835" key={s} position={[s*.073,.58,0]} size={[.014,1.11,.014]}/>)}
     <Block color="#3b3835" position={[0,1.14,0]} size={[.16,.018,.016]}/><Block color="#3b3835" position={[0,1.41,0]} size={[.014,.56,.014]}/>
     <mesh position={[0,1.68,0]}><cylinderGeometry args={[.235,.24,.315,56,1,true]}/><meshStandardMaterial side={DoubleSide} map={shade} emissive={color} emissiveMap={shade} emissiveIntensity={.18 + power * 2.1}/></mesh>
     {[-1,1].map(s=><mesh key={s} position={[0,1.68+s*.157,0]}><cylinderGeometry args={[.237,.238,.005,48]}/><meshBasicMaterial color={power > 0 ?'#ffe2b2':'#c6b299'} toneMapped={false}/></mesh>)}
+    </group>
     <pointLight position={[0,1.54,.04]} color={color} intensity={power * 3.8} distance={3.6} decay={2}/>
   </group>;
 }

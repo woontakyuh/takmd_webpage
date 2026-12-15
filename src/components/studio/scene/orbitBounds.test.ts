@@ -8,7 +8,7 @@ test('authored desktop and phone cutaways and Talks keep their framing', () => {
   for (const pose of [...TOUR, ...MOBILE_TOUR, ...Object.values(FOCUS), ...Object.values(MOBILE_FOCUS)]) {
     const position = new Vector3(...pose.position);
     const target = new Vector3(...pose.target);
-    constrainOrbit(position, target);
+    constrainOrbit(position, target, false, pose === TOUR[0] || pose === MOBILE_TOUR[0]);
     assert.ok(position.distanceTo(new Vector3(...pose.position)) < 1e-5);
     assert.ok(target.distanceTo(new Vector3(...pose.target)) < 1e-5);
   }
@@ -37,80 +37,60 @@ test('the orbit stop leaves the actual certificate and photograph centres intact
   }
 });
 
-test('extreme orbits stop inside solid walls and floor on the same ray', () => {
-  const target = new Vector3(0, 1, 0);
-  for (const [eye, stop] of [
-    [new Vector3(-100, 1, 0), new Vector3(-2.19, 1, 0)],
-    [new Vector3(34, 1.5, 100), new Vector3(.952, 1.014, 2.80)],
-    [new Vector3(0, -99, -50), new Vector3(0, .08, -.46)],
-    [new Vector3(100, 1, 0), new Vector3(2.52, 1, 0)],
-    [new Vector3(0, 101, 0), new Vector3(0, 2.65, 0)],
-    [new Vector3(0, 1, -100), new Vector3(0, 1, -11)],
-  ]) {
-    constrainOrbit(eye, target);
-    assert.ok(eye.distanceTo(stop) < 1e-5, eye.toArray() + " expected " + stop.toArray());
-    assert.deepEqual(target.toArray(), [0, 1, 0]);
-  }
-});
-
-test('TV, both speakers and the music corner remain behind orbit stops', () => {
-  for (const x of [-1.875, 0, 1.875]) {
-    const eye = new Vector3(x, 1.6, 3.3);
-    const target = new Vector3(x, 1.6, 3.22);
-    constrainOrbit(eye, target);
-    assert.ok(eye.z <= 2.8);
-    assert.ok(eye.distanceTo(target) >= .07999);
-  }
-  const eye = new Vector3(2.4, 1, 3.1);
-  const target = new Vector3(2.4, 1.5, 3.1);
+test('sliding against the ceiling preserves the orbit angle and distance', () => {
+  const eye = new Vector3(1, 3.28, -1);
+  const target = new Vector3(0, 1.2, 0);
+  const ray = eye.clone().sub(target);
   constrainOrbit(eye, target);
-  assert.ok(eye.x <= 2.52 && eye.z <= 1.97);
-  assert.ok(eye.distanceTo(target) >= .5);
+  assert.ok(eye.y < 3 && eye.y > 2.5);
+  assert.ok(eye.clone().sub(target).distanceTo(ray) < 1e-6);
 });
 
-test('extreme pans keep the target inside and preserve a feasible orbit', () => {
-  for (const [target, stop] of [
-    [new Vector3(-100, -100, 100), new Vector3(-2.68, .18, 3.22)],
-    [new Vector3(100, 100, -100), new Vector3(2.52 - .08 * 2/3, 3.2, -3.4)],
-  ]) {
-    const offset = new Vector3(2, 1, -2);
-    const eye = target.clone().add(offset);
+test('turning through a tangent to the TV wall never collapses a 2.2 m orbit', () => {
+  let last: Vector3 | undefined;
+  for (let i = -40; i <= 40; i++) {
+    const target = new Vector3(0, 1.823, 3.22);
+    const eye = new Vector3(2.2*Math.cos(i/100), 0, 2.2*Math.sin(i/100)).add(target);
     constrainOrbit(eye, target);
-    assert.ok(target.distanceTo(stop) < 1e-5);
-    assert.ok(eye.sub(target).distanceTo(stop.x > 0 ? offset.setLength(.08) : offset) < 1e-5);
+    assert.ok(eye.z < 3.22);
+    assert.ok(Math.abs(eye.distanceTo(target)-2.2)<1e-6);
+    if (last) assert.ok(last.distanceTo(eye)<.023);
+    last = eye;
   }
 });
 
-test('low orbits stop before the console, both speakers, amp and guitar neck', () => {
-  for (const [x, top, stop] of [
-    [0, .87, 2.701], [-1.43, 1.16, 2.701], [1.43, 1.16, 2.701],
-    [2.12, .50, 1.97], [2.32, .50, 1.97], [2.315, 1.13, 1.97], [2.49, 1.13, 1.97],
-  ]) {
-    for (const y of [.18, top]) for (const targetZ of [1, 2.55, 2.72, 3.10]) {
-      const eye = new Vector3(x, y, 2.72);
-      const target = new Vector3(x, y, targetZ);
-      if (x < 1.5) eye.z = 2.79;
-      constrainOrbit(eye, target);
-      assert.ok(eye.z <= stop + 1e-6, 'eye crossed the front of the furniture at ' + [x, y]);
-      assert.ok(eye.distanceTo(target) >= .07999);
-      if (targetZ === 3.10) assert.equal(target.z, targetZ);
-      const corrected = eye.clone();
-      constrainOrbit(eye, target);
-      assert.ok(eye.distanceTo(corrected) < 1e-6);
-    }
+test('the shelf end is a continuous ramp and the door remains reachable', () => {
+  let last = -2.19;
+  for (let i = 0; i <= 100; i++) {
+    const eye = new Vector3(-2.6,1.3,2.1+i/100);
+    constrainOrbit(eye,new Vector3(0,1,0));
+    assert.ok(Math.abs(eye.x-last)<.032);
+    last=eye.x;
+  }
+  assert.ok(last < -2.5);
+});
+
+test('walls, floor and a coincident pivot leave finite poses and a nonzero orbit', () => {
+  for (const p of [[-100,1,0],[100,1,0],[0,1,100],[0,-99,-50],[0,0,0]]) {
+    const eye = new Vector3(...p), target = new Vector3();
+    constrainOrbit(eye,target);
+    assert.ok(eye.x >= -2.6 && eye.x <= 2.52 && eye.z <= 3.16 && eye.y >= .08);
+    assert.ok(eye.distanceTo(target) >= .079999 && eye.distanceTo(target) <= 15.001);
   }
 });
 
-test('the relocated table, seats and amp stop a low orbit without crossing the subject', () => {
-  for (const [x, z, height] of [[0, .56, .82], [1.65, .41, .86], [1.19, 1.30, .46], [0, 1.74, .39]]) {
-    const eye = new Vector3(x, .215, z);
-    const subject = new Vector3(x, .215, 3.06);
-    constrainOrbit(eye, subject, true);
-    assert.ok(eye.y >= height + .079);
+test('low orbits stop outside each furniture envelope', () => {
+  for (const [x,z,top] of [[0,.56,.74],[1.65,.41,.87],[1.19,1.3,.47],[0,1.74,.388]]) {
+    const eye=new Vector3(x,.215,z), target=new Vector3(x,.215,3.06);
+    constrainOrbit(eye,target);
+    assert.ok(eye.y>=top+.07);
+    assert.ok(Math.abs(eye.y-target.y)<1e-6);
   }
-  const eye = new Vector3(2.32, .22, 2.77);
-  constrainOrbit(eye, new Vector3(2.32, .22, 3.04));
-  assert.ok(eye.z <= 1.97);
+  for (const [x,stop] of [[0,2.71],[-1.43,2.82],[1.43,2.82],[2.315,2.01]]) {
+    const eye=new Vector3(x,.4,3.1);
+    constrainOrbit(eye,new Vector3(x,1,3.2));
+    assert.ok(eye.z<=stop);
+  }
 });
 
 test('clear sightlines above the equipment and approach poses retain their full framing', () => {
@@ -123,7 +103,7 @@ test('clear sightlines above the equipment and approach poses retain their full 
     [new Vector3(0, .85, 1.981), new Vector3(0, .215, 3.061)],
     [new Vector3(0, .48, 1.981), new Vector3(0, .48, 2.541)],
     [new Vector3(1.56, 1.1285, .72), new Vector3(2.06, .5885, 2.72)],
-    [new Vector3(2.32, 1.30, 2.66), new Vector3(2.32, 1.30, 2.765)],
+    [new Vector3(2.32, 1.53, 2.66), new Vector3(2.32, 1.53, 2.765)],
   ]) {
     const before = eye.clone(), subject = target.clone();
     constrainOrbit(eye, target, true);

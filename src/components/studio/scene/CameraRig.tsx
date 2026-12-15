@@ -1,4 +1,4 @@
-import { constrainOrbit, orbitLimits } from './orbitBounds';
+import { constrainOrbit, measureOrbitVolumes, orbitLimits } from './orbitBounds';
 import { useRenderTier, usePhone } from './Device';
 import { ACADEMIC_OFFICE } from './roomEdition';
 import { useArrangement, moveFocus } from '../arrangement';
@@ -95,6 +95,11 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   const shortWindow = useRenderTier() === 'low' && !phone && size.height < 720;
   const controls = useRef<OrbitControlsImpl>(null);
   const transition = useRef<Transition | null>(null);
+  const volumes = useRef<ReturnType<typeof measureOrbitVolumes> | undefined>(undefined);
+  const correction = useMemo(() => new Vector3(), []);
+  useLayoutEffect(() => {
+    if (roomReady) volumes.current = measureOrbitVolumes(scene);
+  }, [roomReady, scene, layout]);
   const savedFreePose = useRef<SavedPose | null>(null);
   const inspectionReturnPose = useRef<SavedPose | null>(null);
   const objectReturnPose = useRef<SavedPose | null>(null);
@@ -154,6 +159,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       : selected === 'ai' ? monitorReadingFov(size.width, size.height)
       : selected === 'research' && reading ? folioReadingView(size.width, size.height).fov
       : selected === 'award-photo' ? awardPairReadingFov(size.width, size.height)
+      : !selected && !inspection && viewCommand.view === 0 ? (compact ? 79 : 58)
       : !selected && !compact && viewCommand?.view === 1
         ? Math.max(42, 2 * Math.atan(5.6 * size.height / (8 * size.width)) * 180 / Math.PI)
         : focusFov(selected, compact, size.width, size.height);
@@ -234,7 +240,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16
         : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? canvas.clientHeight : 1;
       const pixels = MathUtils.clamp(event.deltaY * unit * (event.ctrlKey ? 8 : 1), -160, 160);
-      if (pixels !== 0) zoomAt(event.clientX, event.clientY, Math.exp(pixels * 0.002));
+      if (pixels !== 0) zoomAt(event.clientX, event.clientY, Math.exp(pixels * .0014));
     };
     canvas.addEventListener('wheel', handleWheel, { capture: true, passive: false });
     return () => {
@@ -430,6 +436,8 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       if (!dragged || transition.current || !orbit) return;
       const speed = 1 / Math.sqrt(windowZoom);
       aim(start - dx / size.width * speed, pitch + (event.clientY - down.clientY) / size.height * speed);
+      [start, pitch] = angles();
+      down = event;
     };
     const release = (event: PointerEvent) => {
       if (!down || down.pointerId !== event.pointerId) return;
@@ -621,8 +629,14 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       camera.updateProjectionMatrix();
     }
     const active = transition.current;
+    const overview = !selected && !inspection && viewCommand.view === 0;
+    // Remove the last collision translation before resolving this frame.
+    // OrbitControls keeps its distance and angular momentum at the boundary.
+    camera.position.sub(correction);
+    orbit.target.sub(correction);
+    correction.set(0,0,0);
     if (active) {
-      constrainOrbit(active.position, active.target, inspection?.collection);
+      constrainOrbit(active.position, active.target, inspection?.collection, overview, volumes.current);
       camera.position.lerp(active.position, damping);
       orbit.target.lerp(active.target, damping);
       camera.lookAt(orbit.target);
@@ -633,16 +647,16 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
         finishTransition(active, orbit);
       }
     }
-    constrainOrbit(camera.position, orbit.target, inspection?.collection);
+    correction.copy(camera.position);
+    constrainOrbit(camera.position, orbit.target, inspection?.collection, overview || Boolean(active && camera.position.y > ROOM.architecture.height - .46), volumes.current);
+    correction.subVectors(camera.position, correction);
+    camera.lookAt(orbit.target);
   });
 
   return (
     <OrbitControls ref={controls} makeDefault enabled={!cameraLocked} {...orbitLimits}
-      minPolarAngle={selected || inspection || readingObject ? orbitLimits.minPolarAngle : Math.PI * .31}
-      enablePan enableRotate rotateSpeed={shortWindow ? size.height / 720 : 1}
+      enablePan enableRotate rotateSpeed={shortWindow ? size.height / 840 : .76}
       enableDamping={!reducedMotion} dampingFactor={0.12}
-      onStart={interrupt} onChange={() => {
-        if (controls.current) constrainOrbit(camera.position, controls.current.target, inspection?.collection);
-      }} />
+      onStart={interrupt} />
   );
 }
