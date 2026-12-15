@@ -2,7 +2,7 @@ import { createInterface } from 'node:readline';
 import { createWriteStream } from 'node:fs';
 import { resolve } from 'node:path';
 
-const out = Object.fromEntries(['buildings', 'water', 'islands', 'roads', 'streets', 'bridges', 'peaks'].map(key =>
+const out = Object.fromEntries(['buildings', 'water', 'islands', 'roads', 'streets', 'bridges', 'peaks', 'trees'].map(key =>
   [key, createWriteStream(resolve(process.argv[2], key + '.ndjson'))]));
 
 for await (const line of createInterface({ input: process.stdin })) {
@@ -11,6 +11,7 @@ for await (const line of createInterface({ input: process.stdin })) {
   if (!geometry) continue;
   const { type, coordinates } = geometry;
   const { name, highway, place, building, water } = properties;
+  if (type === 'Point' && properties.natural === 'tree') out.trees.write(line.replace(/,$/, '') + '\n');
   if (type === 'Point' && properties.natural === 'peak' && name) out.peaks.write(line.replace(/,$/, '') + '\n');
   if (type === 'MultiPolygon') {
     if (properties.man_made === 'bridge' && name) out.bridges.write(line.replace(/,$/, '') + '\n');

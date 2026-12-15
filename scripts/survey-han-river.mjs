@@ -151,7 +151,7 @@ const rows = [...positions, ...landmarks].map(({ name, kind, spans, point }) => 
           ? '회전'
           : '—',
   );
-  return [name, Math.round(dist(mid)), az.toFixed(1), pts.map((p) => bearing(p).toFixed(1)).join(' → '), ...modes];
+  return [name, Math.round(dist(mid)), az.toFixed(1), pts.map((p) => bearing(p).toFixed(1)).join(' → '), ...modes, (Math.atan2(origin[2], dist(mid)) * 180 / Math.PI).toFixed(1)];
 });
 const dir = resolve(process.argv[3]);
 fs.mkdirSync(dir, { recursive: true });
@@ -160,14 +160,14 @@ fs.writeFileSync(
   dir + '/sightlines.md',
   `# 두 통창에서 본 한강의 거리와 방위
 
-9월 pilotCameraOffset (280, 300, −1400)을 모델의 Y축 +90° 회전에서 역변환했다. 지도 원점 37.5101° N, 126.9918° E 기준 동쪽 1,400 m, 남쪽 280 m, 수면 기준 300 m다. 관측점은 ${(lat - 280 / m).toFixed(6)}° N, ${(lon + 1400 / e).toFixed(6)}° E다. 실내에서 이동한 수 m는 이 표에서 제외했다.
+9월 pilotCameraOffset (280, 300, −1400)을 모델의 Y축 +90° 회전에서 역변환했다. 지도 원점 37.5101° N, 126.9918° E 기준 동쪽 1,400 m, 남쪽 280 m, 수평 위치는 그대로 두고 관측 고도는 수면 기준 ${origin[2]} m로 낮췄다. 관측점은 ${(lat - 280 / m).toFixed(6)}° N, ${(lon + 1400 / e).toFixed(6)}° E다. 실내에서 이동한 수 m는 이 표에서 제외했다.
 
 승인된 E2의 창 법선은 책상 뒤 294°, 옆 24°다. 방 한가운데에서 보이는 수평 범위는 각각 254.6°~333.4°와 333.4°~74.6°다. 창에 접근하면 정면 화각은 ${fov.toFixed(1)}°이고 ±20.1° 좌우 이동까지 고려한 범위는 각각 ${(294 - sweep).toFixed(1)}°~${(294 + sweep).toFixed(1)}°, ${(384 - sweep).toFixed(1)}°~${(24 + sweep).toFixed(1)}°다.
 
-거리는 평면상 교축 끝점 평균까지의 직선거리다. 방위는 진북에서 시계 방향으로 잰 각도다. 중앙은 방 중앙에서 창을 통해 교량 일부라도 들어오는 경우, 정면과 회전은 창에 가까이 갔을 때 추가로 들어오는 경우다. 이 표는 시야각 판정으로 원거리 안개와 건물, 멀리언, 산에 의한 차폐는 별개다. 가시권은 서울 도심을 중심으로 반경 20km까지 산정했다. 관악산은 두 통창의 정면·회전 범위 밖에 있다.
+내림각은 각 지점의 수면 높이를 기준으로 계산했다. 거리는 평면상 교축 끝점 평균까지의 직선거리다. 방위는 진북에서 시계 방향으로 잰 각도다. 중앙은 방 중앙에서 창을 통해 교량 일부라도 들어오는 경우, 정면과 회전은 창에 가까이 갔을 때 추가로 들어오는 경우다. 이 표는 시야각 판정으로 원거리 안개와 건물, 멀리언, 산에 의한 차폐는 별개다. 가시권은 서울 도심을 중심으로 반경 20km까지 산정했다. 관악산은 두 통창의 정면·회전 범위 밖에 있다.
 
-| 이름 | 거리 m | 중심 ° | 끝점 ° | 책상 뒤 | 옆 |
-|---|---:|---:|---|---|---|
+| 이름 | 거리 m | 중심 ° | 끝점 ° | 책상 뒤 | 옆 | 수면 내림각 ° |
+|---|---:|---:|---|---|---|---:|
 ${rows.map((row) => '| ' + row.join(' | ') + ' |').join('\n')}
 
 [좌표 원본](survey.json) · [OSM 서울 추출본](https://download.bbbike.org/osm/bbbike/Seoul/) · [서울시 교량 경관조명](https://news.seoul.go.kr/safe/archives/852) · [OSM 기여자 및 ODbL](https://www.openstreetmap.org/copyright)

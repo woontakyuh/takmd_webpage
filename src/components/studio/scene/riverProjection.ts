@@ -1,4 +1,4 @@
-export const riverOrigin = [1400, -280, 300] as const;
+export const riverOrigin = [1400, -280, 140] as const;
 export const riverHeading = 24 * Math.PI / 180;
 
 export const riverProjection = `

@@ -115,6 +115,13 @@ const fragmentShader = `
       float ledge = smoothstep(.37-aa.y,.37+aa.y,cell.y);
       color *= 1. - ledge * .18;
       color = mix(color, glass, coverage.x * coverage.y);
+      if (reach < 1850.) {
+        float mullion = 1. - smoothstep(.017, .035 + aa.x, cell.x);
+        float reveal = 1. - smoothstep(.016, .035 + aa.y, abs(cell.y - size.y));
+        color *= 1. - (1. - aa.x * 2.) * (.24*mullion + .27*reveal);
+        float bay = step(.82, hash(vec2(floor(grid.x), floor(normal.z*8.))));
+        if (residential) color *= 1. - .19 * bay;
+      }
       float rail = 1. - smoothstep(.012,.03 + aa.y,abs(fract(grid.y)-.28));
       if (residential) color = mix(color, vec3(.69,.74,.73)*(1.-.8*night), rail * .48 * (1. - aa.y * 2.));
     } else if (surface.a == 8.) {

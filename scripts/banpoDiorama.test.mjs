@@ -1,7 +1,7 @@
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { tiles } from '../src/components/studio/scene/banpo-diorama.json';
+import { tiles, trees as sites } from '../src/components/studio/scene/banpo-diorama.json';
 import { crossings } from '../src/components/studio/scene/HanCrossings';
 import { expect, test } from 'bun:test';
 import { createRiverCuller } from '../src/components/studio/scene/riverSectors';
@@ -53,9 +53,13 @@ for (const phone of [false, true]) {
     expect(path(568)).not.toEqual(path(561));
     const trees = createWalkTrees(material, phone);
     trees.computeBoundingBox();
-    expect(trees.count).toBeGreaterThan(70);
-    expect(trees.boundingBox.min.y).toBeCloseTo(6.6);
-    expect(trees.boundingBox.max.y).toBeLessThan(14);
+    expect(sites.length).toBeGreaterThan(0);
+    expect(trees.count).toBe(sites.length);
+    sites.forEach(([x, y, z], i) => {
+      expect(Array.from(trees.instanceMatrix.array.slice(i*16 + 12, i*16 + 15))).toEqual([x, z, y]);
+    });
+    expect(trees.boundingBox.min.y).toBeCloseTo(7);
+    expect(trees.boundingBox.max.y).toBeLessThan(16);
     expect(elevations(480, 130)[0]).toBeGreaterThan(0);
     expect(elevations(10, 1150)[0]).toBeGreaterThan(0);
     expect([elevations(364, 263)[0], elevations(274, 175)[0], elevations(266, 275)[0]]).toEqual([27, 34, 20]);

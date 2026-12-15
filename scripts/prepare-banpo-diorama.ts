@@ -11,9 +11,7 @@ import streets from '../public/models/han-river/local-streets.json';
 import south from '../public/models/han-river/south-bank.json';
 import landmarks from '../public/models/han-river/building-identities.json';
 import { BANPO_FACADE_SOURCES } from '../src/components/studio/scene/BanpoFacadeSources';
-import { BANPO_PARK_FEATURES } from '../src/components/studio/scene/BanpoPark';
-import { generateParkTrees } from '../src/components/studio/scene/BanpoParkPlanting';
-import { generateCanopyPlacements } from '../src/components/studio/scene/BanpoCanopyPlacement';
+import { crossings } from '../src/components/studio/scene/HanCrossings';
 import { riverOrigin } from '../src/components/studio/scene/riverProjection';
 
 type Point = number[];
@@ -180,14 +178,50 @@ const arterial = read<Path>('streets').flatMap(({ properties: t, geometry }) => 
   return [[-2, t.highway === 'primary' ? 23 : t.highway === 'secondary' ? 15 : 9, 0, ...path.flat()]];
 });
 streetRows.push(...arterial);
-const planting = south.trees.map(([x,y,z,r]) => [-3, Math.round(r * 10), Math.round(z), Math.round(x), Math.round(y)]);
-for (const tree of [...generateParkTrees(BANPO_PARK_FEATURES), ...generateCanopyPlacements()]) {
-  planting.push([-3, Math.round(20 * tree.scale), Math.round(tree.elevation), Math.round(tree.east), Math.round(tree.north)]);
+// Filter the rounded coordinates that will actually render. Never snap or redistribute a tree.
+const linePoints = (row: Point) => Array.from({ length: (row.length - 3) / 2 }, (_, i) => row.slice(3 + i * 2, 5 + i * 2));
+const roadsides: [Path, number][] = streetRows.map(row => [linePoints(row), row[1] / 2]);
+const footpaths: [Path, number][] = parkRows.map(row => [linePoints(row), row[1] / 20]);
+const exclusions: [Path, number][] = [
+  ...highways.map((p): [Path, number] => [p, 12]),
+  ...crossings.map(({ from, to }): [Path, number] => [[from, to], 25]),
+  [[[611,-65],[584,38],[226,975],[196,1099],[166,1445]], 26],
+];
+function clearance([x,y]: Point, paths: [Path, number][]) {
+  let gap = Infinity;
+  for (const [path, radius] of paths) {
+    for (let i = 1; i < path.length; i++) {
+      const [a,b] = path[i-1], [u,v] = path[i];
+      const dx = u-a, dy = v-b;
+      const t = Math.max(0, Math.min(1, ((x-a)*dx+(y-b)*dy) / (dx*dx+dy*dy || 1)));
+      gap = Math.min(gap, Math.hypot(x-a-dx*t, y-b-dy*t) - radius);
+    }
+  }
+  return gap;
+}
+function inside([x,y]: Point, ring: Path) {
+  let hit = false;
+  for (let i = 0; i < ring.length; i++) {
+    const [a,b] = ring[i], [u,v] = ring[(i+1) % ring.length];
+    if ((b > y) !== (v > y) && x < a + (y-b)*(u-a)/(v-b)) hit = !hit;
+  }
+  return hit;
+}
+const water = [...banks[0], ...banks[1]];
+const footprints = [...buildings, ...extras].map(linePoints);
+const trees: Path = [];
+for (const { geometry } of read<Point>('trees')) {
+  const p = xy(geometry.coordinates);
+  if (distance(p, [ox,oy]) > 5000 || p[1] < -1000 || inside(p, water)) continue;
+  const gap = clearance(p, roadsides);
+  const walk = clearance(p, footpaths);
+  if (gap < 2 || walk < 1 || (gap > 5 && walk > 7) || clearance(p, exclusions) < 1 || footprints.some(r => inside(p,r))) continue;
+  trees.push([...p, gap <= 5 ? 10 : 7]);
 }
 const blocksByRow = [...blocks.values()].sort((a,b) => b[0] - a[0]).slice(0, 2550)
   .map(([,shape,z,x,y]) => [-4, shape, z, x, y]);
-const rows = [...blocksByRow, ...parkRows, ...planting, ...streetRows, ...extras];
-const groups = [parkRows, planting, ...[streetRows, extras, blocksByRow].flatMap(list => {
+const rows = [...blocksByRow, ...parkRows, ...streetRows, ...extras];
+const groups = [parkRows, ...[streetRows, extras, blocksByRow].flatMap(list => {
   const ordered = list.sort((a,b) => a[3] - b[3]);
   const sets: Path[] = [];
   // Equal-sized longitude bands avoid a tiny final request and upload.
@@ -217,7 +251,7 @@ chunks.forEach((bytes, i) => writeFileSync(resolve(out, revision + '-' + i + '.b
 const data = {
   buildings: buildings.map(row => row.map((v, i) => i < 5 ? v : v - row[i - 2])),
   terrain: city.terrain.filter((_, i) => i % 2 === 0).map(row => row.filter((_, i) => i % 2 === 0).map(Math.round)),
-  ridges, banks, highways, islands,
+  ridges, banks, highways, islands, trees,
   sebit: city.islands.map(({ p }) => p.map(round)),
   park: features.map(f => ({ kind: f.kind, p: f.p.map(round) })),
   paths: paths.filter(f => f.widthM >= 4).map(f => [round(f.p[0]), round(f.p.at(-1)!)]),
@@ -228,4 +262,4 @@ writeFileSync(resolve(out, 'base.json'), json);
 writeFileSync(new URL('../src/components/studio/scene/banpo-diorama.json', import.meta.url), json);
 console.log({ banks: banks.map(p => p.length), highways: highways.map(p => [p[0], p.at(-1), p.length]),
   buildings: buildings.length, detailed: extras.length, streets: streetRows.length, paths: paths.length,
-  blocks: blocksByRow.length, rows: rows.length, base: gzipSync(json).length, bytes: Buffer.concat(chunks).length, tiles: data.tiles });
+  trees: trees.length, blocks: blocksByRow.length, rows: rows.length, base: gzipSync(json).length, bytes: Buffer.concat(chunks).length, tiles: data.tiles });

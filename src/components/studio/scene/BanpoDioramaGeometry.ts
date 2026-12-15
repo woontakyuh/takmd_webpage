@@ -94,20 +94,30 @@ function addBuilding(city: Batch, building: number[], pass: 'shell' | 'detail' |
   const ring: number[][] = [];
   for (let j = 3; j < building.length; j += 2) ring.push([building[j], building[j + 1]]);
   const seed = scatter(x + 3 * y);
-  const walls = style === 3 ? [0x7f9ca8, 0x859ca7, 0x6b8997] : [0xe1d9cc, 0xc7ced0, 0xd6d8d8, 0xe0dad0, 0xb7c2c7];
-  const color = style === 2 ? 0xe5daca : walls[Math.floor(seed * walls.length)];
+  const near = Math.hypot(x - riverOrigin[0], y - riverOrigin[1]) < 1850;
+  const walls = style === 3 ? [0x7f9ca8, 0x859ca7, 0x6b8997] : near ? [0xe5d6ba, 0xcaa994, 0xcac8bf, 0xe9e4da, 0x98a9ab, 0xc1b29f] : [0xe1d9cc, 0xc7ced0, 0xd6d8d8, 0xe0dad0, 0xb7c2c7];
+  const color = !near && style === 2 ? 0xe5daca : walls[Math.floor(seed * walls.length)];
   const cap = style === 3 ? 0x8b9ea3 : seed > .65 ? 0x93b3a6 : 0xc8c8bf;
   if (pass !== 'shell' && Math.hypot(x - riverOrigin[0], y - riverOrigin[1]) < 4700) {
     const shadow = ring.map(([a, b]) => [a - height * .22, b + height * .14, 6.8]);
     city.face(shadow, 0x707d76);
   }
   if (pass !== 'detail') city.prism(ring, 5, roof, color, cap, style === 3 ? 7 : style === 2 ? 6 : style === 1 ? 5 : facade);
-  if (pass === 'shell' || (style < 2 && height < 55)) return;
+  if (pass === 'shell' || (!near && style < 2 && height < 55)) return;
   const u = ring.reduce((s, p) => s + p[0], 0) / ring.length;
   const v = ring.reduce((s, p) => s + p[1], 0) / ring.length;
   city.fine = true;
   city.strip([u - 4, v], [u + 4, v], 6, roof + 3.2, 0xc1c6c6, 3.3);
-  if (style === 2 || (style === 1 && height > 55)) {
+  if (near) {
+    city.strip([u - 3, v + 1], [u + 1, v + 1], 2, roof + 4.1, 0x65777a, .95);
+    for (let j = 0; j < ring.length; j++) {
+      const a = ring[j], b = ring[(j + 1) % ring.length];
+      if (Math.hypot(a[0]-b[0], a[1]-b[1]) < 8) continue;
+      city.strip(a, b, .58, roof + .79, 0xe6dfd4, .86);
+      if (height > 17) city.strip(a, b, .95, base + 4.4, 0x82776b, .83);
+    }
+  }
+  if (style === 2 || (style === 1 && (near || height > 55))) {
     for (let j = 0; j < ring.length; j++) {
       const a = ring[j], b = ring[(j + 1) % ring.length];
       const length = Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -148,38 +158,10 @@ function skyline() {
   return city.geometry();
 }
 
-// Deterministic variation keeps each tree in the same place across lighting changes.
+// Deterministic surface variation across lighting changes.
 function scatter(seed: number) {
   const value = Math.sin(seed * 136.19) * 43758.5453;
   return value - Math.floor(value);
-}
-
-function crown(batch: Batch, x: number, y: number, base: number, r: number) {
-  const seed = scatter(x + y);
-  const colors = [0x528053, 0x4b805e, 0x73994c, 0x859e44, 0x367062, 0x94ab54];
-  const color = colors[Math.floor(seed * colors.length)];
-  const distant = Math.hypot(x - riverOrigin[0], y - riverOrigin[1]) > 1450;
-  const count = distant ? 5 : 7;
-  const edge = Array.from({ length: count }, (_, i) => {
-    const angle = i * 2 * Math.PI / count + seed * 3;
-    return [x + Math.cos(angle) * r, y + Math.sin(angle) * r, base + r * (1.2 + .36 * scatter(i + x))];
-  });
-  for (let i = 0; i < count; i++) {
-    const pair = [edge[i], edge[(i + 1) % count]];
-    const tip = [x + r * .14, y, base + r * (1.96 + seed * .48)];
-    if (distant) batch.face([...pair, tip], color);
-    else {
-      const [a, b] = pair.map(([e, n]) => [x + .68*(e-x), y + .68*(n-y), tip[2] - r*.24]);
-      batch.face([...pair, b, a], color);
-      batch.face([a, b, tip], color);
-    }
-    if (!distant && pair[0][0] + pair[1][0] - 2 * x > pair[0][1] + pair[1][1] - 2 * y)
-      batch.face([...pair, [x, y, base]], 0x365e40);
-  }
-  if (!distant) {
-    batch.face(edge.map(([e, n]) => [e - r * .56, n, base + .3]), 0x597551);
-    batch.face([[x-.28,y,base],[x+.28,y,base],[x+.28,y,base+r],[x-.28,y,base+r]], 0x655c48);
-  }
 }
 
 const southBank = data.banks[0];
@@ -241,38 +223,26 @@ function riverWalk(land: Batch) {
 
 export function createWalkTrees(material: Material, reduced: boolean) {
   const tree = new Batch(true);
-  const count = reduced ? 5 : 7;
-  const ring = (i: number, radius: number, height: number) => {
-    const angle = 2 * Math.PI * i / count;
-    return [radius * Math.cos(angle), radius * Math.sin(angle), height];
-  };
-  tree.face([[-.13, 0, 0], [.13, 0, 0], [.13, 0, 3], [-.13, 0, 3]], 0x645240);
+  const winter = [11, 0, 1].includes(new Date().getMonth());
+  const bark = 0x67594e;
+  tree.strip([-.04, 0], [.04, 0], .17, 2.65, bark, 2.65);
+  const count = reduced ? 5 : 8;
   for (let i = 0; i < count; i++) {
-    const a = ring(i, 2.35, 3.8), b = ring(i + 1, 2.35, 3.8);
-    const c = ring(i, 1.7, 5.6), d = ring(i + 1, 1.7, 5.6);
-    if (!reduced) tree.face([a, b, [0, 0, 1.4]], 0x315846);
-    tree.face([a, b, d, c], 0x52774c);
-    if (!reduced) tree.face([c, d, [.25, 0, 6.1]], 0x85a35d);
+    const a = i * 2 * Math.PI / count;
+    const branch = (r: number, z: number, angle = a) => [r * Math.cos(angle), r * Math.sin(angle), z];
+    const h = 3.2 + .95 * scatter(i);
+    tree.face([[0,0,1.35], [0,0,1.68], branch(1.68, h)], bark);
+    tree.face([branch(.74,h-.8), branch(.84,h-.65), branch(1.95, h-.18, a+.48)], bark);
+    const r = winter ? .36 : .95;
+    const crown = [branch(1-r,h), branch(1.18,h-.38,a-.6*r), branch(1.18+r,h-.18), branch(1.2,h+.12,a+.6*r)];
+    for (let j = 0; j < 4; j++) tree.face([crown[j], crown[(j+1)%4], branch(1,h+r*.62)],
+      winter ? (i%2 ? 0x877564 : 0x705e51) : (i%2 ? 0x647650 : 0x4d6648));
   }
-  if (reduced) tree.face(Array.from({ length: count }, (_, i) => ring(i, 1.7, 5.6)), 0x85a35d);
-  else tree.face(Array.from({ length: count }, (_, i) => {
-    const [x, y] = ring(i, 2.2, 0);
-    return [x - 1, y + .6, .24];
-  }), 0x607853);
-  const sites = alongPromenade(16, 18.5);
-  parkLoop.forEach(([x, y], i) => {
-    sites.push([x + 6, y - 6]);
-    if (!reduced) sites.push([x - 8, y + 8]);
-    if (i > 1 && i < 10) sites.push([x - 18 + scatter(i) * 10, y + 30 + scatter(i + 8) * 12]);
-  });
-  for (const [i, [, [x, y]]] of data.paths.entries()) {
-    if (x > 800 && y > 365 && i % (reduced ? 5 : 3) === 0) sites.push([x - 6, y - 8]);
-  }
-  const trees = new InstancedMesh(tree.geometry(), material, sites.length);
+  const trees = new InstancedMesh(tree.geometry(), material, data.trees.length);
   const matrix = new Matrix4();
-  sites.forEach(([x, y], i) => {
-    const size = .75 + scatter(i) * .5;
-    trees.setMatrixAt(i, matrix.makeScale(size, .9 + .25 * scatter(i + 4), size).setPosition(x, 6.6, y));
+  data.trees.forEach(([x, y, base], i) => {
+    const size = .8 + scatter(i) * .34;
+    trees.setMatrixAt(i, matrix.makeScale(size, size, size).setPosition(x, base, y));
   });
   return trees;
 }
@@ -547,7 +517,6 @@ export function riverPark() {
         const [e, n] = center(s, shift * .55);
         park.strip([e - 1.15, n], [e + 1.15, n], 2, base + 6, 0xffcf7c, 1.6, lamp);
       }
-      crown(park, x, y, base, 3.1 + 2 * scatter(s + seed * 2));
     }
   };
   for (const [i, line] of shoreline.entries()) {
@@ -634,21 +603,28 @@ export function riverTile(bytes: Uint8Array) {
       batch.strip(point(-size), point(size), ((value >> 3) % 8) * 5, roof,
         [0xbaafa4, 0xa5b0ac, 0xbfc3c1, 0xbcb8ae][Math.floor(variation * 4)], roof - 4, facade);
     }
-    else if (kind === -3) crown(batch, x, y, elevation, Math.min(value / 10, 4));
     else {
       const street = kind === -2;
       const width = street ? value : value / 10;
       const z = street ? 10 : 7.1;
       for (let j = 5; j < row.length; j += 2) {
         const a = row.slice(j - 2, j), b = row.slice(j, j + 2);
+        const close = street && Math.hypot(a[0] - riverOrigin[0], a[1] - riverOrigin[1]) < 2100;
+        if (close || street && width >= 10) batch.strip(a, b, width + 10, z - .18, 0xc3bdb1);
+        if (close) batch.strip(a, b, width + 1.4, z - .06, 0xebe5d6);
         batch.strip(a, b, width, z, street ? 0x80868a : elevation ? 0xb2806c : 0xdacbae);
         if (street && width >= 7) batch.strip(a, b, .65, z + .4, 0xcac9b7);
         if (street && width >= 10) {
           const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy);
+          if (close) for (let s = 0; s + 4 < d; s += 11) {
+            for (const offset of [-width / 4, width / 4]) {
+              const mark = (t: number) => [a[0]+(t*dx-dy*offset)/d, a[1]+(t*dy+dx*offset)/d];
+              batch.strip(mark(s), mark(s + 4), .38, z + .1, 0xece4cf);
+            }
+          }
           for (let s = 18; s < d; s += 48) {
             const offset = width * .55 + 2;
             const e = a[0] + (s * dx - dy * offset) / d, n = a[1] + (s * dy + dx * offset) / d;
-            crown(batch, e, n, z, 3.2 + 1.5 * scatter(e));
             batch.strip([e - 1, n], [e + 1, n], 2, z + 10, 0xffca81, 1.6, lamp);
           }
         }
