@@ -19,17 +19,22 @@ type HaloProps = {
 };
 
 export function ScreenBarHalo2({ power, temperature }: HaloProps) {
-  const low = useRenderTier() === 'low';
-  const beam = useHaloBeam();
-  const rearAim = useMemo(() => new Object3D(), []);
-  const color = useMemo(() => haloColor(temperature), [temperature]);
   return <group name="BenQ ScreenBar Halo 2">
-    <primitive object={rearAim} position={[0, -0.03, -1.02]} />
     <ScreenBarBody power={power} temperature={temperature} />
     <MonitorClamp power={power} temperature={temperature} />
     <Cable points={[
       [0.044, 0.219, -0.05], [0.078, 0.188, -0.06], [0.094, 0.084, -0.056], [0.078, -0.118, -0.052],
     ]} radius={0.0017} />
+  </group>;
+}
+
+export function ScreenBarLights({ power, temperature }: HaloProps) {
+  const low = useRenderTier() === 'low';
+  const beam = useHaloBeam();
+  const rearAim = useMemo(() => new Object3D(), []);
+  const color = useMemo(() => haloColor(temperature), [temperature]);
+  return <group>
+    <primitive object={rearAim} position={[0, -0.03, -1.02]} />
     {!low && [-0.15, 0.15].map(x => <FrontEmitter key={x} x={x} power={power} temperature={temperature} beam={beam} />)}
     <spotLight visible={!low} name="ScreenBar Halo 2 rear diffuse light" position={[0, 0.203, -0.11]} target={rearAim}
       color={color} intensity={0.36 * power} distance={1.12} decay={2} angle={1.02} penumbra={1} />

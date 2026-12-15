@@ -11,7 +11,7 @@ import type { StudioSceneProps } from '../types';
 import { Interactive } from './Interactive';
 import { MonitorArm } from './MonitorArm';
 import { Block } from './Primitives';
-import { ScreenBarHalo2 } from './ScreenBarHalo2';
+import { ScreenBarHalo2, ScreenBarLights } from './ScreenBarHalo2';
 import { TvTeachingReader } from './TvTeachingReader';
 import { tvTeachingTopic } from '../tvTeaching';
 import { useWorkstationTexture, useDocumentTexture } from './CollectionTextures';
@@ -28,6 +28,7 @@ import { isScreenFocusSettled } from './screenFocus';
 type DisplaysProps = Pick<StudioSceneProps, 'tvTeachingPath' | 'guidedSection' | 'entry' | 'compact' | 'ready' | 'selected' | 'onSelect' | 'reducedMotion' | 'halo' | 'presentations' | 'collection' | 'onTalk' | 'onTalkSlide' | 'onClose' | 'monitorScroll' | 'onRoomReady'>;
 
 export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready, selected, onSelect, reducedMotion, halo, presentations, collection, onTalk, onTalkSlide, onClose, monitorScroll, onRoomReady }: DisplaysProps) {
+  const showMonitor = !tvTeachingPath && !(ACADEMIC_OFFICE && (guidedSection === 2 || selected === 'education'));
   const entryReader = ready && !selected && (entry === 'capture' || (!compact && entry === 'seated'));
   const camera = useThree(state => state.camera);
   const { layout } = useArrangement();
@@ -79,18 +80,25 @@ export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready,
   const screenTexture = teachingTopic ? teachingCover : board;
   return (
     <group>
-      {!tvTeachingPath && !(ACADEMIC_OFFICE && (guidedSection === 2 || selected === 'education')) && <Movable id="desk" handle={false}><Interactive id="ai" selected={selected} onSelect={onSelect} reducedMotion={reducedMotion}
-        position={ROOM.monitor.position} rotation={ROOM.monitor.rotation} onHoverChange={setMonitorHovered}>
-        <MonitorArm />
-        <group position={MONITOR_SCREEN.mount} rotation={[MONITOR_SCREEN.tilt, 0, 0]}>
-          <Block size={[MONITOR.width, MONITOR.height, 0.027]} radius={0.008} color={PALETTE.ink} roughness={0.3} metalness={0.25} />
-          <Block size={[0.3, 0.26, 0.035]} position={[0, 0, -0.025]} color={PALETTE.ink} radius={0.028} />
-          <mesh visible={focusedScreen !== 'ai' && !entryReader} name="Desk monitor screen" position={MONITOR_SCREEN.surface}><planeGeometry args={[MONITOR.screenWidth, MONITOR.screenHeight]} /><meshStandardMaterial ref={monitorMaterial} map={monitor} emissiveMap={monitor} emissive={PALETTE.white} emissiveIntensity={0.1} roughness={0.4} /></mesh>
-          {(focusedScreen === 'ai' || entryReader) && ready && <MonitorScreenReader active entry={entryReader} onEngage={entryReader ? () => onSelect('ai') : undefined} hovered={monitorHovered} texture={monitor} scrollState={monitorScroll} publicationCount={collection.paperCount} presentationCount={presentations.length} onClose={onClose} />}
-          <mesh position={[0.332, -0.203, 0.015]}><sphereGeometry args={[0.002, 8, 6]} /><meshBasicMaterial color={PALETTE.tealLight} /></mesh>
-          <ScreenBarHalo2 power={halo.power} temperature={halo.temperature} />
+      <Movable id="desk" handle={false}>
+        <group position={ROOM.monitor.position} rotation={[0, ROOM.monitor.rotation, 0]}>
+          <group position={MONITOR_SCREEN.mount} rotation={[MONITOR_SCREEN.tilt, 0, 0]}>
+            <ScreenBarLights power={showMonitor ? halo.power : 0} temperature={halo.temperature} />
+          </group>
         </group>
-      </Interactive></Movable>}
+        {showMonitor && <Interactive id="ai" selected={selected} onSelect={onSelect} reducedMotion={reducedMotion}
+          position={ROOM.monitor.position} rotation={ROOM.monitor.rotation} onHoverChange={setMonitorHovered}>
+          <MonitorArm />
+          <group position={MONITOR_SCREEN.mount} rotation={[MONITOR_SCREEN.tilt, 0, 0]}>
+            <Block size={[MONITOR.width, MONITOR.height, 0.027]} radius={0.008} color={PALETTE.ink} roughness={0.3} metalness={0.25} />
+            <Block size={[0.3, 0.26, 0.035]} position={[0, 0, -0.025]} color={PALETTE.ink} radius={0.028} />
+            <mesh visible={focusedScreen !== 'ai' && !entryReader} name="Desk monitor screen" position={MONITOR_SCREEN.surface}><planeGeometry args={[MONITOR.screenWidth, MONITOR.screenHeight]} /><meshStandardMaterial ref={monitorMaterial} map={monitor} emissiveMap={monitor} emissive={PALETTE.white} emissiveIntensity={0.1} roughness={0.4} /></mesh>
+            {(focusedScreen === 'ai' || entryReader) && ready && <MonitorScreenReader active entry={entryReader} onEngage={entryReader ? () => onSelect('ai') : undefined} hovered={monitorHovered} scrollState={monitorScroll} publicationCount={collection.paperCount} presentationCount={presentations.length} onClose={onClose} />}
+            <mesh position={[0.332, -0.203, 0.015]}><sphereGeometry args={[0.002, 8, 6]} /><meshBasicMaterial color={PALETTE.tealLight} /></mesh>
+            <ScreenBarHalo2 power={halo.power} temperature={halo.temperature} />
+          </group>
+        </Interactive>}
+      </Movable>
       <Interactive id="education" selected={selected} onSelect={onSelect} reducedMotion={reducedMotion} position={ROOM.gallery.position} rotation={ROOM.gallery.rotation}
         fixed onHoverChange={setWallTvHovered}>
         <group name={WALL_TV.model}>
