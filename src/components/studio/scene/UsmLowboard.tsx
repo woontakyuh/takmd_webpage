@@ -54,10 +54,6 @@ function foldedPanel(width: number, height: number, position: Point, rotation: P
 }
 
 const windowBoard = { ...ROOM.credenza, bays: 4 };
-const stereoBoard = {
-  bays: 3, width: 3 * .5 + USM.ballRadius * 2, depth: .375 + USM.ballRadius * 2,
-  height: .42 - .0185, openBay: 1,
-};
 
 type Board = { width: number; height: number; depth: number; bays: number; openBay?: number };
 
@@ -135,12 +131,6 @@ function createLowboardGeometry({ width, height, depth, bays, openBay }: Board) 
 export function UsmLowboard() {
   return <group name="usm-haller-lowboard" position={[...ROOM.credenza.position]}>
     <Lowboard board={windowBoard} />
-  </group>;
-}
-
-export function StereoConsole() {
-  return <group name="usm-haller-stereo-console" position={[0, .0185, 3.061]} rotation={[0, Math.PI / 2, 0]}>
-    <Lowboard board={stereoBoard} />
   </group>;
 }
 

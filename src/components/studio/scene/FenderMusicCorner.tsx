@@ -8,6 +8,7 @@ import type { Group } from 'three';
 import { OfficeIcon } from '../OfficeIcon';
 import { useArrangement } from '../arrangement';
 import { focusFov } from './config';
+import { AMP_LOCAL } from './shelfLayout';
 import { DeluxeReverb } from './DeluxeReverb';
 import { FenderStrat } from './FenderStrat';
 import { proposalMemory } from '../proposalMemory';
@@ -30,9 +31,9 @@ export function FenderMusicCorner({ reducedMotion = false }: { readonly reducedM
   const approach = useCallback(() => {
     if (!corner.current || editing) return;
     const tangent = Math.tan(focusFov(null, width < 760, width, height) * Math.PI / 360);
-    const distance = Math.max(1.24 * height / Math.max(100, width - 64),
+    const distance = Math.max(1.48 * height / Math.max(100, width - 64),
       1.28 * height / Math.max(100, height - 128)) / (2 * tangent);
-    const target = new Vector3(0.386, 0.57, 0.02);
+    const target = new Vector3(.431, .57, -.17);
     const position = target.clone().add(new Vector3(distance * (ACADEMIC_OFFICE ? .25 : .62), distance * (ACADEMIC_OFFICE ? .27 : .18), distance));
     corner.current.updateWorldMatrix(true, false);
     setInspection({ id: 'music-corner', position: corner.current.localToWorld(position).toArray(), target: corner.current.localToWorld(target).toArray() });
@@ -59,7 +60,7 @@ export function FenderMusicCorner({ reducedMotion = false }: { readonly reducedM
           onClick={event => { event.stopPropagation(); if (event.detail === 0) approach(); }} />
       </Html>}
     </group>
-    <group name="Approach Fender amplifier" position={[0.65, 0, 0.005]} rotation={[0, -0.035, 0]} {...amplifier.handlers}>
+    <group name="Approach Fender amplifier" position={[...AMP_LOCAL]} {...amplifier.handlers}>
       <HoverAccent active={amplifier.hovered && !selected}><DeluxeReverb /></HoverAccent>
       {!ACADEMIC_OFFICE && <ProposalMemoryFrame {...proposalMemory} reducedMotion={reducedMotion} />}
       {!editing && <Html center position={[0, 0.23, 0.14]} style={{ pointerEvents: 'none' }}>

@@ -4,7 +4,7 @@ import { BoxGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Float3
 import type { BufferGeometry, Group, Mesh } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { useRenderTier } from './Device';
-import { RACK_CENTER, sleeveHeight, sleeveDepth, pullHeight } from './LpRack';
+import { FLOATING_LP_CENTER } from './LpRack';
 import { MUSIC_ALBUMS } from './MusicAlbums';
 import type { AlbumId } from './MusicAlbums';
 
@@ -264,15 +264,16 @@ export function VintageStereo({ playing, transfer, album, reducedMotion }: Stere
     const progress = Math.min(1, (now - state.departure) / 1250);
     const flying = progress < 1;
     if (flying) {
-      const across = MathUtils.smootherstep(progress, .2, .87);
-      const down = MathUtils.smootherstep(progress, .58, 1);
-      const lift = MathUtils.smootherstep(progress, 0, .32);
+      const [x, y, z] = FLOATING_LP_CENTER;
+      const across = MathUtils.smootherstep(progress, .26, .84);
+      const lift = MathUtils.smootherstep(progress, 0, .36);
+      const down = MathUtils.smootherstep(progress, .6, 1);
       disc.current.position.set(
-        MathUtils.lerp(1000 * RACK_CENTER[0] - 250, -49, across),
-        MathUtils.lerp((sleeveHeight(album - 1) + pullHeight) * 1000, 785, lift) - 685.4 * down,
-        (1000 * sleeveDepth(album - 1)) * (1 - across) + 94 * Math.sin(progress * Math.PI),
+        MathUtils.lerp(1000 * x - 250, -49, across),
+        MathUtils.lerp(MathUtils.lerp(1000 * y, 400, lift), 99.6, down),
+        1000 * z * (1 - across),
       );
-      disc.current.rotation.set(-.05 - (Math.PI / 2 - .05) * MathUtils.smootherstep(progress, .22, .86), 0, 0);
+      disc.current.rotation.set(-Math.PI / 2 * MathUtils.smootherstep(progress, .31, .77), 0, 0);
       invalidate();
     } else if (playing && !reducedMotion) {
       record.current.rotation.y = (record.current.rotation.y - seconds * Math.PI * 10 / 9) % (Math.PI * 2);

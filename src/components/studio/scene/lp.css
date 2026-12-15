@@ -4,7 +4,8 @@
   display: grid;
   place-items: end center;
   padding: max(68px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
-  pointer-events: none;
+  pointer-events: auto;
+  background: rgb(15 22 20 / 14%);
   color: var(--studio-ink);
   font: 500 13px/1.4 var(--studio-sans);
 }
@@ -28,7 +29,7 @@
   touch-action: manipulation;
 }
 .lp-rack button:focus-visible { outline-offset: -3px; }
-.lp-rack :is(.lp-close, .lp-strip, .lp-booklet, .lp-index) {
+.lp-rack :is(.lp-close, .lp-strip, .lp-booklet) {
   pointer-events: auto;
   border-radius: 12px;
   background: var(--studio-light);
@@ -41,63 +42,53 @@
 }
 .lp-index {
   position: absolute;
-  inset: 65px 2% 90px 52%;
-  margin: auto;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(5, minmax(44px, 1fr));
-  max-width: 570px;
-  max-height: 382px;
-  padding: 7px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  inset: 0;
+  pointer-events: none;
 }
 .lp-index button {
-  justify-content: flex-start;
-  gap: clamp(6px, .8vw, 12px);
-  padding: 0 clamp(5px, .65vw, 10px);
-  text-align: left;
-  line-height: 1.16;
-  touch-action: pan-y;
+  position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
 }
-.lp-index button[aria-current] {
-  color: #204339;
-  background: #dce6dd;
-  box-shadow: inset 0 0 0 1px #345a5040;
+.lp-index canvas { flex: none; pointer-events: none; }
+.lp-index button:focus-visible {
+  outline: 2px solid var(--studio-light);
+  box-shadow: 0 0 0 2px var(--studio-teal);
 }
-.lp-thumb {
-  flex: none;
-  width: clamp(32px, min(5vw, 9vh), 54px);
-  aspect-ratio: 1;
-  background: url('/studio/lp-atlas.webp') 0 0 / 1000% 100%;
-  box-shadow: 0 1px 3px #29231935;
+.lp-index button > span {
+  position: absolute;
+  top: calc(100% + 3px);
+  max-width: 100%;
+  padding: 3px 6px;
+  border-radius: 5px;
+  color: #f8f6f0;
+  background: rgb(19 27 24 / 88%);
+  line-height: 1.12;
+  box-shadow: 0 2px 7px #0002;
+}
+.lp-index button[aria-current] > span {
+  background: #f8f6f0;
+  color: #202d2a;
 }
 .lp-index strong, .lp-index small {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.lp-index button span:last-child { min-width: 0; }
-.lp-index strong {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  font-size: clamp(11px, 1.2vw, 14px);
-  font-weight: 700;
-}
-.lp-index small {
-  margin-top: 2px;
-  color: var(--studio-muted);
-  font-size: clamp(11px, 1vw, 12px);
   white-space: nowrap;
 }
+.lp-index strong { font-size: clamp(11px, 1vw, 14px); font-weight: 700; }
+.lp-index small { font-size: clamp(10px, .88vw, 12px); margin-top: 2px; font-weight: 400; }
+@media (prefers-reduced-motion: no-preference) {
+  .lp-index button > span, .lp-index canvas { animation: lp-labels 520ms ease-out; }
+  @keyframes lp-labels { 0%, 72% { opacity: 0; } 100% { opacity: 1; } }
+}
 @media (orientation: portrait) {
-  .lp-index {
-    inset: auto 14px max(100px, calc(78px + env(safe-area-inset-bottom)));
-    height: 235px;
+  .lp-index strong {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
-  .lp-thumb { width: 34px; }
-  .lp-index strong { font-size: 12px; }
 }
 .lp-strip {
   display: grid;
@@ -213,6 +204,7 @@
 .lp-number { color: var(--studio-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 @media (hover: hover) {
   .lp-rack :where(button:enabled):hover { background: #345a5012; }
+  .lp-index button:hover { background: transparent; }
   .lp-rack .lp-close:hover { background: var(--studio-paper); }
   .lp-rack .lp-action:hover { background: var(--studio-ink); }
 }
@@ -246,3 +238,13 @@
   .lp-meta :is(h2, p) { font-size: 13px; margin: 0; }
   .lp-meta .lp-action { grid-column: 2; grid-row: 1 / 3; }
 }
+html[data-tier="low"] .lp-rack :is(button, .lp-strip, .lp-booklet, .lp-cover, .lp-index button > span) {
+  box-shadow: none;
+  border-radius: 0;
+}
+html[data-tier="low"] .lp-rack[data-selected="false"] { background: none; }
+html[data-tier="low"] .lp-index button > span {
+  animation: none;
+  background: #17211e;
+}
+html[data-tier="low"] .lp-index button[aria-current] > span { background: #f8f6f0; }

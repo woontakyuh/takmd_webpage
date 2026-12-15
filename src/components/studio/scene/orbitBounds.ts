@@ -1,12 +1,11 @@
 import { MathUtils, Vector3 } from 'three';
 import { ROOM } from './config';
+import { GUITAR_OFFSET } from './shelfLayout';
 
 const { leftX, farZ, height } = ROOM.architecture;
 const [width, , depth] = ROOM.platform.size;
 const front = ROOM.platform.position[2] - depth / 2;
 
-// Allow for the Royal System cabinet fronts (z=2.877), projecting doors and
-// the credenza (x=-2.2335). Targets can still point at the wall behind them.
 const freeCameraMin = new Vector3(ROOM.credenza.position[0] + ROOM.credenza.depth / 2 + .10, .08, -11);
 const shelfCameraMin = freeCameraMin.clone().setX(leftX + .20);
 const cameraMax = new Vector3(10, 8, farZ - .56);
@@ -22,8 +21,6 @@ function rayScale(origin: number, delta: number, min: number, max: number) {
   return ((delta < 0 ? min : max) - origin) / delta;
 }
 
-// Keep the eye clear of the console, angled grilles, amp and guitar. Blend
-// back to the shelf stop at each edge to avoid jumps when panning.
 const [musicX, musicY, musicZ] = ROOM.music.position;
 const clearance = .08;
 const musicStop = musicZ - .17 - clearance;
@@ -34,12 +31,10 @@ function avoidAudioWall(position: Vector3, target: Vector3) {
   if (position.z <= musicStop) return;
   const { x, y } = position;
   const stereoEdge = Math.max(Math.abs(x) - 1.26, y - .89);
-  const rackEdge = Math.max(Math.abs(x + .512) - .18, y - 1.19);
-  const ampEdge = Math.max(Math.abs(x - musicX) - .576, y - musicY - .53);
-  const guitarEdge = Math.max(Math.abs(x - musicX - .386) - .19, y - musicY - 1.112);
+  const guitarEdge = Math.max(Math.abs(x - musicX - GUITAR_OFFSET) - .19, y - musicY - 1.112);
   const stop = Math.min(
-    stereoStop + (cameraMax.z - stereoStop) * Math.max(0, Math.min(stereoEdge, rackEdge) - clearance) / stereoBlend,
-    musicStop + (cameraMax.z - musicStop) * Math.max(0, Math.min(ampEdge, guitarEdge) - clearance) / musicBlend,
+    stereoStop + (cameraMax.z - stereoStop) * Math.max(0, stereoEdge - clearance) / stereoBlend,
+    musicStop + (cameraMax.z - musicStop) * Math.max(0, guitarEdge - clearance) / musicBlend,
   );
   if (position.z <= stop) return;
   // Keep a front-facing inspection target pinned. When looking back into

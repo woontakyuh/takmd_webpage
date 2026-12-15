@@ -58,7 +58,7 @@ export const PERSONAL_ROOM = {
   sofa: { position: [1.92, .0185, -.20] },
   table: { position: [.78, .0185, .62] },
   lounge: { position: [-1.56, .0185, 1.31] },
-  stereo: { position: [.223, .42, 3.061], rotation: Math.PI },
+  stereo: { position: [0, .53, 3.061], rotation: Math.PI },
   credenza: { position: [-2.42, 0.0185, 0.55], width: 3.023, depth: 0.373, height: 0.55 },
   music: { position: [2.105, .0185, 2.55], rotation: Math.PI },
   signe: { position: [-2.63, 0.0185, 3.18], radius: .0555 },

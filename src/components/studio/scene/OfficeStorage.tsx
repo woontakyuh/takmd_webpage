@@ -10,7 +10,7 @@ type OfficeStorageProps = { readonly wood: Texture; readonly lamp: number; reado
 
 export function OfficeStorage({ wood, selected, reducedMotion, onAwardPhoto, lamp }: OfficeStorageProps) {
   return <group name="office-storage">
-    <group position={[0, 0, TV_WALL_SHIFT]}><RoyalSystem wood={wood} onAwardPhoto={onAwardPhoto} selected={selected} reducedMotion={reducedMotion} /></group>
+    <group position={[0, 0, TV_WALL_SHIFT]}><RoyalSystem wood={wood} lamp={lamp} onAwardPhoto={onAwardPhoto} selected={selected} reducedMotion={reducedMotion} /></group>
     {!ACADEMIC_OFFICE && <Movable id="whisky"><group position={[...WHISKY_CABINET.center]} rotation={[0, WHISKY_CABINET.rotation, 0]}>
       <WhiskyCabinet wood={wood} reducedMotion={reducedMotion} lamp={lamp} />
     </group></Movable>}

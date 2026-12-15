@@ -1,13 +1,17 @@
 import { Html } from '@react-three/drei';
+import { useThree } from '@react-three/fiber';
 import { useLayoutEffect, useRef, type KeyboardEvent, type SyntheticEvent } from 'react';
 import { OfficeIcon } from '../OfficeIcon';
 import { ALBUM_IDS, MUSIC_ALBUMS, type AlbumId } from './MusicAlbums';
 import { PlaybackGlyph } from './PlaybackGlyph';
+import { coverFlow } from './LpRack';
 import { stereoTracks, type useStereo } from './useStereo';
 import './lp.css';
 
 type Props = {
   readonly album: AlbumId;
+  readonly pendingCover?: HTMLImageElement;
+  readonly hovered: AlbumId | null;
   readonly selected: boolean;
   readonly player: ReturnType<typeof useStereo>;
   readonly flip: (delta: number) => void;
@@ -38,17 +42,34 @@ function keepFocus(event: KeyboardEvent<HTMLDivElement>) {
   (event.shiftKey ? last : first).focus();
 }
 
-function AlbumIndex({ album, preview, pick }: Pick<Props, 'album' | 'preview' | 'pick'>) {
+type Layout = { readonly layout: ReturnType<typeof coverFlow> };
+
+function PendingFace({ image, index, active, layout }: { image: HTMLImageElement; index: number; active: boolean } & Layout) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const draw = () => canvas.current?.getContext('2d')?.drawImage(image,
+      index % 4 * 112, Math.floor(index / 4) * 112, 112, 112, 0, 0, 112, 112);
+    if (image.naturalWidth) draw();
+    else image.addEventListener('load', draw, { once: true });
+    return () => image.removeEventListener('load', draw);
+  }, [image, index]);
+  const { angle, size } = layout[index];
+  return <canvas ref={canvas} width={112} height={112} aria-hidden="true"
+    style={{ width: size, height: size, transform: active ? 'scale(1.1)' : `rotate(${angle}rad)` }} />;
+}
+
+function AlbumIndex({ album, preview, pick, layout, pendingCover }: Pick<Props, 'album' | 'preview' | 'pick' | 'pendingCover'> & Layout) {
   return <div className="lp-index" role="group" aria-label="Albums">
     {ALBUM_IDS.map((id, index) => {
       const { album: title, artist } = MUSIC_ALBUMS[id];
+      const { x, y, size, pitch } = layout[index];
       return <button key={id} data-lp-id={id} type="button" aria-current={id === album || undefined}
+        style={{ left: x - (pitch - 4) / 2, top: y - size / 2, width: pitch - 4, height: size }}
         aria-label={`${title} · ${artist}`} onClick={() => pick(id)}
         onPointerEnter={event => { if (event.pointerType !== 'touch') preview(id); }}
         onPointerLeave={() => preview(null)}
         onFocus={() => preview(id)} onBlur={() => preview(null)}>
-        <span className="lp-thumb" aria-hidden="true"
-          style={{ backgroundPositionX: `${100 * index / (ALBUM_IDS.length - 1)}%` }} />
+        {pendingCover && <PendingFace image={pendingCover} index={index} active={album === id} layout={layout} />}
         <span>
           <strong>{title.replace(/ (?:\(Deluxe Edition\)|\[Special Repackage\])$/, '')}</strong>
           <small>{artist}</small>
@@ -58,12 +79,13 @@ function AlbumIndex({ album, preview, pick }: Pick<Props, 'album' | 'preview' | 
   </div>;
 }
 
-function RackPanel({ album, selected, player, flip, preview, pick, select, back, close, play }: Props) {
+function RackPanel({ album, hovered, selected, player, flip, preview, pick, select, back, close, play, layout, pendingCover }: Props & Layout) {
   const primary = useRef<HTMLButtonElement>(null);
-  const record = MUSIC_ALBUMS[album];
+  const currentAlbum = selected ? album : hovered ?? album;
+  const record = MUSIC_ALBUMS[currentAlbum];
   const first = stereoTracks.findIndex(track => track.albumId === album);
   const playing = (player.status === 'playing' || player.status === 'loading') && stereoTracks[player.index]?.albumId === album;
-  const counter = `${digits(ALBUM_IDS.indexOf(album) + 1)} / ${digits(ALBUM_IDS.length)}`;
+  const counter = `${digits(ALBUM_IDS.indexOf(currentAlbum) + 1)} / ${digits(ALBUM_IDS.length)}`;
 
   useLayoutEffect(() => {
     const previous = document.activeElement;
@@ -79,10 +101,13 @@ function RackPanel({ album, selected, player, flip, preview, pick, select, back,
   useLayoutEffect(() => { primary.current?.focus({ preventScroll: true }); }, [selected]);
 
   return <div className="lp-rack" data-selected={selected} data-album={album} role="dialog" aria-label="LP rack"
-    aria-modal={selected} onPointerDown={stop} onPointerUp={stop} onPointerMove={stop} onWheel={stop}
-    onClick={stop} onDoubleClick={stop} onKeyDown={keepFocus}>
+    aria-modal="true" onPointerDown={stop} onPointerUp={stop} onPointerMove={stop} onWheel={stop}
+    onClick={event => {
+      stop(event);
+      if (event.target === event.currentTarget) close();
+    }} onDoubleClick={stop} onKeyDown={keepFocus}>
     <button className="lp-close" type="button" aria-label="Close LP rack" onClick={close}><OfficeIcon name="close" /></button>
-    {!selected && <AlbumIndex album={album} preview={preview} pick={pick} />}
+    {!selected && <AlbumIndex album={currentAlbum} preview={preview} pick={pick} layout={layout} pendingCover={pendingCover} />}
     {selected ? <section className="lp-booklet" aria-label={record.album}>
       <header>
         <button className="lp-back" type="button" aria-label="Back to albums" onClick={back}><Arrow />Albums</button>
@@ -130,8 +155,9 @@ function RackPanel({ album, selected, player, flip, preview, pick, select, back,
 }
 
 export function LpControls(props: Props) {
+  const { width, height } = useThree(state => state.size);
   return <Html fullscreen zIndexRange={[35, 30]} style={{ pointerEvents: 'none' }}
     calculatePosition={(_object, _camera, size) => [size.width / 2, size.height / 2]}>
-    <RackPanel {...props} />
+    <RackPanel {...props} layout={coverFlow(width, height)} />
   </Html>;
 }
