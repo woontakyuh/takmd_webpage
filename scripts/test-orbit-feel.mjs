@@ -75,7 +75,7 @@ for(const mobile of [false,true]){
  await page.waitForTimeout(1500);
  await page.evaluate(monitor);
  const preset=async label=>{
-   await page.locator('.office-guided button').filter({hasText:new RegExp('^'+label+'$')}).evaluate(b=>b.click());
+   await page.locator('.office-guided button').filter({hasText:new RegExp('^'+label+'$')}).evaluate(b=>{ if (!(b instanceof HTMLButtonElement)) throw Error("Preset is not a button"); b.click(); });
    await page.waitForTimeout(2000);
    return page.evaluate(()=>window.orbitProbe.pose());
  };
