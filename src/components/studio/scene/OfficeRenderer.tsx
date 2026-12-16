@@ -146,10 +146,12 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
         const river = scene.getObjectByName('Banpo diorama');
         const visible = river?.visible;
         try {
-          gl.setViewport(0, 0, 320, 180);
-          const [x, , z] = ROOM.chair.position;
-          probe.position.set(x, 1.35, z);
-          probe.lookAt(ROOM.gallery.position[0], probe.position.y, ROOM.gallery.position[2]);
+          // Cover the monitor face and bookshelf seen from the window-side orbit.
+          gl.setViewport(0, 0, 480, 300);
+          probe.position.set(ROOM.chair.position[0], 1.78, -ROOM.architecture.farZ + .18);
+          probe.lookAt(ROOM.gallery.position[0], 1.17, ROOM.gallery.position[2]);
+          probe.fov = 65;
+          probe.updateProjectionMatrix();
           probe.updateMatrixWorld();
           gl.render(scene, probe);
           // The broad pass uploads the room. Restore normal culling before
