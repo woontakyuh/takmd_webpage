@@ -1,5 +1,5 @@
-export const riverOrigin = [1162, 293, 180] as const;
-export const riverHeading = 24 * Math.PI / 180;
+export const riverOrigin = [78, -424, 114] as const;
+export const riverHeading = 58 * Math.PI / 180;
 
 export const riverProjection = `
   vec3 riverRay(vec3 geo) {
