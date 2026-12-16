@@ -1,4 +1,5 @@
 ---
+import { presentationLabel } from '../data/presentationLabel';
 import SectionHeader from '../components/SectionHeader.astro';
 import { academicInterests, currentRoles, career, educationPrograms, awards, profileImage } from '../data/cv';
 import Layout from '../layouts/Layout.astro';
@@ -184,7 +185,7 @@ const presentationYears = Array.from(new Set(presentations.map((presentation) =>
                   <p class="mt-1 text-sm leading-6 text-[var(--color-text-secondary)]">{presentation.topics[0]}</p>
                   <div class="mt-2 flex flex-wrap gap-2">
                     {presentation.categories.map((category) => (
-                      <span class="tag">{category}</span>
+                      <span class="tag">{presentationLabel(category)}</span>
                     ))}
                   </div>
                 </div>

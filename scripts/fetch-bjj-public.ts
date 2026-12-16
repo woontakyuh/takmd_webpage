@@ -162,7 +162,7 @@ async function main(): Promise<void> {
     generatedAt: new Date().toISOString(),
     source: "Notion · BJJ training + Lo Profile",
     profile: {
-      displayName: text(profileProps.Name),
+      displayName: "Woon Tak Yuh",
       belt: selectValue(profileProps.Belt).toLowerCase(),
       stripes: Number(object(profileProps.Stripes, "stripes property").number ?? 0),
       trainingStartDate: dateValue(profileProps["Training Start Date"]),

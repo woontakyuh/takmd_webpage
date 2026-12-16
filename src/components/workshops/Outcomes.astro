@@ -13,5 +13,5 @@ const outcome = workshopOutcomes[0];
     </div>
     <aside class="wk-composition"><p class="eyebrow">Respondents · n = {outcome.n}</p><ul>{outcome.composition.map(item => <li>{item}</li>)}</ul></aside>
   </div>
-  <div class="wk-quotes">{outcome.quotes.map(quote => <blockquote><p>“{quote.en}”</p><details><summary>Original response · 한국어</summary><p lang="ko">{quote.ko}</p></details><cite>Anonymous workshop participant</cite></blockquote>)}</div>
+  <div class="wk-quotes">{outcome.quotes.map(quote => <blockquote><p>“{quote.en}”</p><cite>Anonymous workshop participant</cite></blockquote>)}</div>
 </section>

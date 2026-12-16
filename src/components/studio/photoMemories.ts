@@ -18,11 +18,11 @@ export type PhotoMemory = {
 
 export const PHOTO_MEMORIES: Readonly<Record<'ppomppu' | 'kosess-award', PhotoMemory>> = {
   ppomppu: {
-    kicker: '우리만의 첫 번째 이스터에그', title: '뽐뿌방', heart: true,
+    kicker: 'Our first Easter egg', title: 'Ppomppu Chat', heart: true,
     src: '/studio/memories/ppomppu.webp', width: 1800, height: 1399,
-    alt: '서래본갈비에서 함께한 여운탁, 고용산, 박용진. 왼쪽부터 순서대로.',
-    occasion: 'KOSESS 2026 뒷풀이', dateTime: '2026-08-29T20:13:39', dateLabel: '2026.08.29 · 20:13',
-    place: '서래본갈비', people: '왼쪽부터 여운탁 · 고용산 · 박용진',
+    alt: 'Woon Tak Yuh, Yong-San Ko and Yong-Jin Park at Seorae Bon Galbi, from left to right.',
+    occasion: 'KOSESS 2026 after-party', dateTime: '2026-08-29T20:13:39', dateLabel: '2026.08.29 · 20:13',
+    place: 'Seorae Bon Galbi', people: 'From left to right · Woon Tak Yuh · Yong-San Ko · Yong-Jin Park',
   },
   'kosess-award': {
     kicker: 'A moment of recognition', title: 'Best Shorts Award',

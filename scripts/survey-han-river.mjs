@@ -121,8 +121,37 @@ const landmarks = [
     )
     .map((o) => ({ name: o.properties.name, point: convert(o.geometry.coordinates) })),
 ];
-for (const { label, from, to } of crossings) {
-  const spans = positions.find((p) => p.name === label).spans;
+const osmNames = {
+  "Banghwa": "방화대교",
+  "Magok": "마곡대교",
+  "Gayang": "가양대교",
+  "World Cup": "월드컵대교",
+  "Seongsan": "성산대교",
+  "Yanghwa": "양화대교",
+  "Dangsan": "당산철교",
+  "Seogang": "서강대교",
+  "Mapo": "마포대교",
+  "Wonhyo": "원효대교",
+  "Hangang Railway": "한강철교",
+  "Hangang South": "한강대교",
+  "Hangang North": "한강대교",
+  "Dongjak": "동작대교",
+  "Hannam": "한남대교",
+  "Dongho": "동호대교",
+  "Seongsu": "성수대교",
+  "Yeongdong": "영동대교",
+  "Cheongdam": "청담대교",
+  "Jamsil": "잠실대교",
+  "Jamsil Railway": "잠실철교",
+  "Olympic": "올림픽대교",
+  "Cheonho": "천호대교",
+  "Gwangjin": "광진교",
+  "Guri-Amsa": "구리암사대교",
+  "Godeok-Topyeong": "고덕토평대교",
+  "Gangdong": "강동대교"
+};
+for (const { name, label, from, to } of crossings) {
+  const spans = positions.find((p) => p.name === osmNames[name]).spans;
   assert(
     spans.some(([a, b]) => a[0] === from[0] && a[1] === from[1] && b[0] === to[0] && b[1] === to[1]),
     label + ' axis has changed',
@@ -142,7 +171,7 @@ const rows = [...positions, ...landmarks].map(({ name, kind, spans, point }) => 
     const d = pts.map((p) => delta(bearing(p), az) + delta(az, center));
     return Math.min(...d) <= half && Math.max(...d) >= -half;
   }
-  const modes = [294, 24].map((c, i) =>
+  const modes = [heading + 270, heading].map((c, i) =>
     visible(c, (Math.atan(i ? 3.36 / 2.76 : 2.76 / 3.36) * 180) / Math.PI)
       ? '중앙'
       : visible(c, fov / 2)
@@ -160,9 +189,9 @@ fs.writeFileSync(
   dir + '/sightlines.md',
   `# 두 통창에서 본 한강의 거리와 방위
 
-반포 남단 강변 동의 중심을 기준으로 삼았다. 지도 원점 37.5101° N, 126.9918° E에서 동쪽 ${origin[0].toLocaleString('en-US')} m, 북쪽 ${origin[1]} m이며, 관측점은 ${(lat + origin[1] / m).toFixed(6)}° N, ${(lon + origin[0] / e).toFixed(6)}° E다. 수면 기준 ${origin[2]} m는 조망 비교를 위한 가상 고도다. 실내 이동 수 m는 표에서 제외했다.
+반포 남단 강변 아파트 동의 중심을 기준으로 삼았다. 지도 원점 37.5101° N, 126.9918° E에서 동쪽 ${origin[0].toLocaleString('en-US')} m, ${origin[1] < 0 ? "남쪽" : "북쪽"} ${Math.abs(origin[1])} m이며, 관측점은 ${(lat + origin[1] / m).toFixed(6)}° N, ${(lon + origin[0] / e).toFixed(6)}° E다. 수면 기준 ${origin[2]} m는 조망 비교를 위한 가상 고도다. 실내 이동 수 m는 표에서 제외했다.
 
-승인된 E2의 창 법선은 책상 뒤 294°, 옆 24°다. 방 한가운데에서 보이는 수평 범위는 각각 254.6°~333.4°와 333.4°~74.6°다. 창에 접근하면 정면 화각은 ${fov.toFixed(1)}°이고 ±20.1° 좌우 이동까지 고려한 범위는 각각 ${(294 - sweep).toFixed(1)}°~${(294 + sweep).toFixed(1)}°, ${(384 - sweep).toFixed(1)}°~${(24 + sweep).toFixed(1)}°다.
+E2의 창 법선은 책상 뒤 ${heading+270}°, 옆 ${heading}°다. 방 중앙에서 각 창은 법선 좌우 39.4°, 50.6°까지 보인다. 창 시점의 수평 화각은 ${fov.toFixed(1)}°이며 회전하면 각 법선 좌우 ${sweep.toFixed(1)}°까지 보인다.
 
 내림각은 각 지점의 수면 높이를 기준으로 계산했다. 거리는 평면상 교축 끝점 평균까지의 직선거리다. 방위는 진북에서 시계 방향으로 잰 각도다. 중앙은 방 중앙에서 창을 통해 교량 일부라도 들어오는 경우, 정면과 회전은 창에 가까이 갔을 때 추가로 들어오는 경우다. 이 표는 시야각 판정으로 원거리 안개와 건물, 멀리언, 산에 의한 차폐는 별개다. 가시권은 서울 도심을 중심으로 반경 20km까지 산정했다. 관악산은 두 통창의 정면·회전 범위 밖에 있다.
 

@@ -32,7 +32,7 @@ export function WorkshopDetails({ slug }: { readonly slug: string }) {
       {session.handsOn && <div className="workshop-session-part"><h4>Hands-on practice</h4><p>{session.handsOn.format}</p><small>{[session.handsOn.groups ? `${session.handsOn.groups} groups` : '', session.handsOn.sessions ? `${session.handsOn.sessions} practical sessions` : '', session.handsOn.durationMin ? `${session.handsOn.durationMin} minutes` : ''].filter(Boolean).join(' · ')}</small></div>}
       {session.trainees && <p className="workshop-session-meta">{session.trainees.count} participants</p>}
       {session.certification && <p className="workshop-session-meta">Followed by a certificate ceremony</p>}
-      <details className="workshop-programme"><summary>Programme details</summary><p>{session.title}</p>{session.titleKo && <p lang="ko">{session.titleKo}</p>}<p>{session.audience}</p>{session.trainees?.composition && <p>{session.trainees.composition.join(' · ')}</p>}</details>
+      <details className="workshop-programme"><summary>Programme details</summary><p>{session.title}</p><p>{session.audience}</p>{session.trainees?.composition && <p>{session.trainees.composition.join(' · ')}</p>}</details>
     </section>)}</div>
     <a className="studio-panel-footer" href={workshop ? `/workshops/${workshop.slug}` : '/workshops'} target="_blank" rel="noopener noreferrer">Explore the workshop portfolio<span aria-hidden="true">↗</span></a>
     <nav className="office-detail-links" aria-label="Workshop themes">{workshops.filter(item => item.slug !== slug).map(item => <a href={`/workshops/${item.slug}`} key={item.slug}>{item.title} →</a>)}</nav>

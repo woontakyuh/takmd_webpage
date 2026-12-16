@@ -145,7 +145,7 @@ function numberAtlas(buildings: readonly BanpoApartmentBuilding[]): THREE.Canvas
   context.textAlign = 'center'; context.fillStyle = banpoCssColor(BANPO_APPEARANCE.shindonga.lettering);
   buildings.forEach((building, index) => {
     const x = (index % 4) * 128 + 64; const y = Math.floor(index / 4) * 128;
-    context.font = '600 24px sans-serif'; context.fillText('신동아', x, y + 51);
+    context.font = '600 24px sans-serif'; context.fillText('Shindonga', x, y + 51);
     context.font = '600 30px sans-serif'; context.fillText(String(building.blockNumber), x, y + 89);
   });
   const texture = new THREE.CanvasTexture(canvas);
