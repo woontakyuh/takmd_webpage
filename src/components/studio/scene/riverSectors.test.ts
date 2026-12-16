@@ -2,7 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Box3, BufferGeometry, Group, Matrix4, Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { createRiverCuller } from './riverSectors';
-import { riverHeading, riverOrigin } from './riverProjection';
+import { MOBILE_TOUR, TOUR } from './config';
+import { sebit } from './banpo-diorama.json';
+import { bridgePoint } from './BanpoDioramaGeometry';
+import { riverHeading, riverOrigin, riverScale } from './riverProjection';
 
 test('the upload draws only visible river sectors and the next camera can reveal the rest', () => {
   const [x, z, y] = riverOrigin;
@@ -42,5 +45,34 @@ test('only submit sectors inside the visible glass, including when the aperture 
     crop.setPosition(offset, 0, 0);
     cull(geometry, camera);
     assert.deepEqual(geometry.drawRange, { start, count: 3 });
+  }
+});
+
+test('Overview keeps Sebitseom and Banpo Bridge in the map frustum beyond the office', () => {
+  const [east, north, elevation] = riverOrigin;
+  const sin = Math.sin(riverHeading), cos = Math.cos(riverHeading);
+  const sites = sebit.map(ring => ring.reduce(([x, z], [a, b]) =>
+    [x + a / ring.length, z + b / ring.length], [0, 0]));
+  sites.push(bridgePoint(360));
+  const cull = createRiverCuller();
+  for (const [tour, fov, aspect] of [[TOUR, 58, 1280 / 800], [MOBILE_TOUR, 79, 393 / 852]] as const) {
+    const camera = new PerspectiveCamera(fov, aspect, .015, 60);
+    assert.equal(riverScale(new Vector3(...tour[1].position)), 1);
+    camera.position.set(...tour[0].position);
+    camera.lookAt(...tour[0].target);
+    camera.updateMatrixWorld();
+    const scale = riverScale(camera.position);
+    assert.ok(scale > 1);
+    for (const [x, z] of sites) {
+      const a = x - east, b = z - north;
+      const ndc = new Vector3(sin*a + cos*b, 20 - elevation, cos*a - sin*b)
+        .divideScalar(scale).project(camera);
+      assert.ok(Math.abs(ndc.x) < .95 && Math.abs(ndc.y) < .95);
+      const geometry = new BufferGeometry();
+      const bounds = new Box3().setFromCenterAndSize(new Vector3(x, 20, z), new Vector3(1, 1, 1));
+      geometry.userData.ranges = [{ bounds, first: 0, end: 3 }];
+      cull(geometry, camera);
+      assert.equal(geometry.drawRange.count, 3);
+    }
   }
 });

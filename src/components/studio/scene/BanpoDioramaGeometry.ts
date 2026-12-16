@@ -685,7 +685,8 @@ function bridge() {
 }
 
 function islands() {
-  const batch = new Batch();
+  // The cutaway also sees the river-facing sides of the pavilions.
+  const batch = new Batch(true);
   batch.strip([268, 270], [276, 210], 7, 5, 0xf4e2bf, 2);
   batch.strip([290, 272], [350, 266], 7, 5, 0xf4e2bf, 2);
   for (const [i, ring] of data.sebit.entries()) {
@@ -693,11 +694,17 @@ function islands() {
     const cx = ring.reduce((sum, p) => sum + p[0], 0) / ring.length;
     const cy = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
     const floor = (r: number) => ring.map(([x, y]) => [cx + (x - cx) * r, cy + (y - cy) * r]);
-    for (let j = 0; j < [3, 4, 2][i]; j++) {
+    const levels = [3, 4, 2][i];
+    const glass = [0x50aecb, 0xab8ccc, 0x5bc6be][i];
+    for (let j = 0; j < levels; j++) {
       const top = 12 + j * 7;
-      batch.prism(floor(.72 + j * .04), top - 7, top, [0x50aecb, 0xab8ccc, 0x5bc6be][i], 0xe2eced, glazing);
+      batch.prism(floor(.72 + j * .04), top - 7, top, glass, 0xe2eced, glazing);
       batch.prism(floor(.78 + j * .04), top, top + 1.3, 0xf2e8cc);
     }
+    // Reuse each footprint for the glazed roof and its lit perimeter.
+    const roof = 5 + levels * 7 + 1.3;
+    batch.face(floor(.70).map(p => [...p, roof + .3]), glass, lamp);
+    batch.face(floor(.61).map(p => [...p, roof + .6]), 0x476773, glazing);
   }
   return batch.geometry();
 }

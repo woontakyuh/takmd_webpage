@@ -102,7 +102,7 @@ function vehicleBody() {
   return geometry;
 }
 
-type TrafficUniforms = { time: { value: number }; night: { value: number }; aperture: { value: Vector4 } };
+type TrafficUniforms = { mapScale: { value: number }; time: { value: number }; night: { value: number }; aperture: { value: Vector4 } };
 
 export function createBanpoTraffic(uniforms: TrafficUniforms) {
   const pixels = new Float32Array((samples + 1) * routes.length * 4);

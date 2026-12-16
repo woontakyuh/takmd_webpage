@@ -21,6 +21,8 @@ const pivot = behindPanel(0, 0, plateDepth)[1];
 // the horizontal tilt hinge directly behind the 14 mm VESA plate.
 const hingeDepth = plateDepth + .007 + .018 + .029;
 const clamp = -.388, elbow = -.197;
+const baseHeight = .146;
+const elbowHeight = (baseHeight + pivot) / 2;
 const back = DESKER.centerZ - DESKER.depth / 2 + ROOM.monitor.position[2] - ROOM.desk.position[2] + .011668;
 const miniX = ROOM.macMini.position[0] + ROOM.monitor.position[0] - ROOM.desk.position[0];
 const MINI_REAR_Y = ROOM.macMini.position[1] + 0.026 - ROOM.monitor.position[1];
@@ -28,8 +30,8 @@ const MINI_REAR_Z = ROOM.macMini.position[2] + ROOM.monitor.position[2] - ROOM.d
 
 export const MONITOR_ARM = {
   deskEdgeContact: [clamp, 0, back],
-  basePivot: [clamp, .146, back],
-  elbowPivot: [elbow, .213, back - .119],
+  basePivot: [clamp, baseHeight, back],
+  elbowPivot: [elbow, elbowHeight, back - .119],
   vesaPivot: behindPanel(0, 0, hingeDepth),
   vesaPlate: behindPanel(0, 0, plateDepth),
   miniDisplayPort: [miniX - 0.0015, MINI_REAR_Y, MINI_REAR_Z],
@@ -41,9 +43,9 @@ export const MONITOR_ARM = {
 } as const satisfies Readonly<Record<string, Point>>;
 
 const ARM_CABLE_ROUTE: readonly Point[] = [
-  [clamp, .146, back - .033],
+  [clamp, baseHeight, back - .033],
   ...[0.2, 0.5, 0.8].map(progress => rearCablePoint(MONITOR_ARM.basePivot, MONITOR_ARM.elbowPivot, progress)),
-  [elbow, .213, MONITOR_ARM.elbowPivot[2] - .034],
+  [elbow, elbowHeight, MONITOR_ARM.elbowPivot[2] - .034],
   ...[0.2, 0.5, 0.8].map(progress => rearCablePoint(MONITOR_ARM.elbowPivot, MONITOR_ARM.vesaPivot, progress)),
 ];
 
@@ -177,7 +179,7 @@ function VesaPlate() {
         <cylinderGeometry args={[0.0055, 0.0055, 0.003, 16]} />
         <meshStandardMaterial color={PALETTE.steel} roughness={0.3} metalness={0.84} />
       </mesh>))}
-      <Block size={[0.052, 0.052, 0.018]} position={[0, 0, -0.015]} color={PALETTE.graphite}
+      <Block size={[0.052, 0.052, 0.018]} position={[0, 0, -0.016]} color={PALETTE.graphite}
         radius={0.007} roughness={0.36} metalness={0.76} />
     </group>
   );

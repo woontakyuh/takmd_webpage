@@ -1,4 +1,4 @@
-import { riverProjection, glassOpening } from './riverProjection';
+import { riverProjection, glassOpening, riverScale } from './riverProjection';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BackSide, Box3, Color, DoubleSide, Frustum, Matrix4, PerspectiveCamera, ShaderMaterial, Vector3, Vector4 } from 'three';
@@ -31,10 +31,16 @@ function windowClip() {
   const frustum = new Frustum(), matrix = new Matrix4();
   const viewport = new Vector4(), saved = new Vector4(), clip = new Vector4();
   const other = new Vector4(), crop = new Matrix4();
-  let applied = false;
+  let applied = false, exterior = false;
   return {
     crop,
-    update(camera: PerspectiveCamera, gl: WebGLRenderer) {
+    update(camera: PerspectiveCamera, gl: WebGLRenderer, scale: number) {
+      exterior = scale > 1;
+      if (exterior) {
+        camera.updateMatrixWorld();
+        crop.identity();
+        return true;
+      }
       const facesRear = looksTowardRear(camera);
       frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       gl.getViewport(viewport);
@@ -58,7 +64,7 @@ function windowClip() {
       return true;
     },
     onBeforeRender(gl: WebGLRenderer) {
-      if (gl.getRenderTarget() || gl.getScissorTest()) return;
+      if (exterior || gl.getRenderTarget() || gl.getScissorTest()) return;
       gl.getScissor(saved);
       gl.setScissor(clip);
       gl.setScissorTest(true);
@@ -171,6 +177,11 @@ const fragmentShader = `
     }
     float fog = .33 * smoothstep(650., 6000., reach) + .65 * smoothstep(4200., 19900., reach);
     fog *= mix(1., .82, night);
+    // The distant ridge strips model a skyline at eye level. Fade them
+    // and the sparse edge of the terrain together in the aerial view.
+    if (mapScale > 1.) {
+      fog = mix(fog, 1., smoothstep(1., 70., mapScale) * smoothstep(1600., 3900., reach));
+    }
     gl_FragColor = vec4(mix(color, horizon, fog), 1.);
   }
 `;
@@ -213,11 +224,18 @@ export function BanpoDiorama({ sky, night, ambient, phone }: Props) {
     zenith: { value: new Color() },
     horizon: { value: new Color() },
     night: { value: 0 },
+    mapScale: { value: 1 },
     aperture: { value: new Vector4(-leftX, -farZ, opening.bottom, opening.top) },
   }), []);
   const material = useMemo(() => new ShaderMaterial({
     uniforms, vertexShader, fragmentShader, toneMapped: false, side: DoubleSide,
   }), [uniforms]);
+  // Share the live projection uniform with the sky as well as the ground.
+  const skyMaterial = useMemo(() => new ShaderMaterial({
+    uniforms, side: BackSide, vertexShader: skyVertex, fragmentShader: skyFragment,
+    depthWrite: false, toneMapped: false,
+  }), [uniforms]);
+  useLayoutEffect(() => () => skyMaterial.dispose(), [skyMaterial]);
   const lights = useMemo(() => createBridgeLights(material), [material]);
   const trees = useMemo(() => createWalkTrees(material, false), [material]);
   useLayoutEffect(() => () => {
@@ -258,12 +276,14 @@ export function BanpoDiorama({ sky, night, ambient, phone }: Props) {
   useFrame(({ camera, gl }) => {
     if (group.current) {
       setRiverUploadEnabled(group.current, !cameraMoving());
-      group.current.visible = !(camera instanceof PerspectiveCamera) || clip.update(camera, gl);
+      const scale = riverScale(camera.position);
+      uniforms.mapScale.value = scale;
+      group.current.visible = !(camera instanceof PerspectiveCamera) || clip.update(camera, gl, scale);
       if (group.current.visible) {
         cull(group.current, camera);
         // The skyline already includes the building masses. Skip subpixel
         // balcony trim in the reduced moving view and restore it on settle.
-        if (low && cameraMoving() && !close) {
+        if (scale > 1 || (low && cameraMoving() && !close)) {
           for (const layer of group.current.children) if (layer.userData.facadeTrim) layer.visible = false;
         }
       }
@@ -271,14 +291,13 @@ export function BanpoDiorama({ sky, night, ambient, phone }: Props) {
     if (ambient) uniforms.time.value = performance.now() / 1000;
     const detail = group.current?.userData.detail;
     const streaming = detail && detail.uploaded < detail.expected;
-    traffic.simplify(low && !close && (cameraMoving() || streaming));
-    setDioramaMotion(geometry, cameraMoving() && (phone || tier !== 'high'), close);
+    const exterior = uniforms.mapScale.value > 1;
+    traffic.simplify(exterior || (low && !close && (cameraMoving() || streaming)));
+    setDioramaMotion(geometry, exterior || (cameraMoving() && (phone || tier !== 'high')), close);
   }, .5);
   return <group ref={group} name="Banpo diorama">
-    <mesh {...bounds} name="Banpo sky" frustumCulled={false} renderOrder={-100} raycast={() => undefined}>
+    <mesh {...bounds} name="Banpo sky" material={skyMaterial} frustumCulled={false} renderOrder={-100} raycast={() => undefined}>
       <sphereGeometry args={[1, 20, 12]} />
-      <shaderMaterial uniforms={uniforms} side={BackSide} vertexShader={skyVertex} fragmentShader={skyFragment}
-        depthWrite={false} toneMapped={false} />
     </mesh>
     <primitive {...bounds} object={traffic.mesh} />
     <primitive {...bounds} object={lights} name="Banpo bridge lights" frustumCulled={false} raycast={() => undefined} />

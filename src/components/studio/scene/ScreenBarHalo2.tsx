@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { AdditiveBlending, CanvasTexture, Color, Object3D } from 'three';
 import type { Texture } from 'three';
 import { Cable } from './Cable';
-import { deskPad, ROOM, LIGHTING, PALETTE } from './config';
+import { deskPad, ROOM, MONITOR, LIGHTING, PALETTE } from './config';
 import { Block } from './Primitives';
 import { useRenderTier } from './Device';
 import { SHADOW_SIZE } from './roomShadows';
@@ -77,7 +77,7 @@ function ScreenBarBody({ power, temperature }: HaloProps) {
 function MonitorClamp({ power, temperature }: HaloProps) {
   const color = useMemo(() => haloColor(temperature), [temperature]);
   return <group name="central anti-slip monitor clamp and rear counterweight">
-    <Block size={[0.096, 0.012, 0.035]} position={[0, 0.226, -0.022]} color={PALETTE.graphite}
+    <Block size={[0.096, 0.014, 0.035]} position={[0, MONITOR.height / 2 + .007, -0.013]} color={PALETTE.graphite}
       radius={0.003} roughness={0.38} metalness={0.72} />
     <Block size={[0.112, 0.018, 0.04]} position={[0, 0.218, -0.043]} color={PALETTE.graphite}
       radius={0.004} roughness={0.38} metalness={0.72} />

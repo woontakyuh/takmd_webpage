@@ -49,14 +49,15 @@ async function run(profile){
         const eye = seat.clone().add(camera.position.clone().set(0,state==='sit'?1.20:1.58,.22));
         const screen = panel.getWorldPosition(camera.position.clone());
         const sight = window.deskSight(eye.toArray());
-        return {state, seat:seat.toArray(), eye:eye.toArray(), screen:screen.toArray(),
+        const normal = panel.getWorldDirection(camera.position.clone());
+        return {state, normal:normal.toArray(), seat:seat.toArray(), eye:eye.toArray(), screen:screen.toArray(),
           eyeDistance:eye.distanceTo(screen), rearInset:top.max.z-body.min.z, clearDepth:body.min.z-top.min.z,
           keys:keyboard.min.z-top.min.z, screenGap:lcd.min.y-top.max.y, screenTop:lcd.max.y-seat.y,
           tv:{blocked:sight.blocked.length, samples:sight.samples, clearance:sight.clearance}};
       },state);
       await writeFile(out+'/'+profile+'-'+state+'-fit.json',JSON.stringify(data,null,2));
       if (Math.abs(data.seat[2]+2.59)>.001 || data.rearInset>.12 || data.clearDepth<.55 ||
-          data.eyeDistance<.70 || data.eyeDistance>.80 || data.keys<.10 || data.keys>.15 || data.screenGap<.093 || data.screenTop > (state==='sit'?1.20:1.58))
+          data.eyeDistance<.70 || data.eyeDistance>.80 || data.keys<.10 || data.keys>.15 || Math.abs(data.normal[2]+1)>1e-7 || data.screenGap<.0878 || data.screenTop > (state==='sit'?1.20:1.58))
         errors.push(state+' desk fit '+JSON.stringify(data));
     };
     for (const state of ['sit','stand']){

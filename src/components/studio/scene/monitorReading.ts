@@ -1,11 +1,11 @@
 import { Euler, Vector3 } from 'three';
-import { MONITOR, ROOM, monitorMountHeight } from './config';
+import { MONITOR, ROOM, monitorMountHeight, monitorSurface } from './config';
 import type { CameraPose, Point } from './config';
 
 export const MONITOR_SCREEN = {
   mount: [0, monitorMountHeight, 0],
-  tilt: -Math.PI / 18,
-  surface: [0, 0.004, 0.0145],
+  tilt: 0,
+  surface: monitorSurface,
   reader: [0, 0.004, 0.0147],
   readingDistance: 0.7,
 } as const;

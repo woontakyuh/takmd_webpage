@@ -77,15 +77,18 @@ const chairZ = RIVER_SHELL ? -2.59 : -3.26;
 const deskZ = chairZ + .61;
 const rearEdge = deskZ - PERSONAL_ROOM.desk.centerZ + PERSONAL_ROOM.desk.depth / 2;
 const monitorZ = rearEdge - .066;
-// With a 10° tilt the upper active edge is 199.5 mm above the VESA axis.
-export const monitorMountHeight = .28;
 const miniX = .465;
 const miniZ = rearEdge - .087;
 export const deskPad = { x: .09, z: .14, width: .74, depth: .33, thickness: .003, keyboardZ: .145 } as const;
 const wallOffset = 3.4 + TV_WALL_SHIFT;
 
 const seatedHeight = .72;
+// Align the upright active area to the seated eye, leaving 0.1 mm for rounding.
+export const monitorSurface = [0, .004, .0145] as const;
+export const monitorMountHeight = 1.1999 - seatedHeight - MONITOR.screenHeight / 2 - monitorSurface[1];
 const top = seatedHeight + .0185;
+const screenY = top + monitorMountHeight + monitorSurface[1];
+const screenZ = monitorZ - monitorSurface[2];
 const miniTarget = [-miniX, top + .026, miniZ] as const;
 export const ROOM = ACADEMIC_OFFICE ? {
   ...PERSONAL_ROOM,
@@ -94,7 +97,7 @@ export const ROOM = ACADEMIC_OFFICE ? {
   architecture: RIVER_SHELL ? PERSONAL_ROOM.architecture : { ...PERSONAL_ROOM.architecture, farZ: PERSONAL_ROOM.architecture.farZ + TV_WALL_SHIFT, leftX: -2.96 },
   desk: { ...PERSONAL_ROOM.desk, height: seatedHeight, position: [0, 0, deskZ] as const },
   chair: { ...PERSONAL_ROOM.chair, position: [0, 0.0185, chairZ] as const, rotation: Math.PI },
-  monitor: { ...PERSONAL_ROOM.monitor, position: [0, top, monitorZ] as const },
+  monitor: { rotation: PERSONAL_ROOM.desk.rotation, position: [0, top, monitorZ] as const },
   macMini: { position: [miniX, top, deskZ - miniZ] as const },
   folio: { ...PERSONAL_ROOM.folio, position: [.35, top + .007, deskZ - .125] as const,
     stowed: { ...PERSONAL_ROOM.folio.stowed, position: [.548, top + .007, deskZ + .028] as const } },
@@ -126,7 +129,7 @@ export const TEACHING_WALL_POSE: CameraPose = {
 };
 
 export const TOUR: typeof PERSONAL_TOUR = ACADEMIC_OFFICE ? [
-  { position: [1.62, 6.85, -5.32], target: [0, .62, .1], zoom: 1 },
+  { position: [-2, 6.5, -7.68], target: [.58, .62, -.38], zoom: 1 },
   { position: [-2.17, 1.60, 2.73], target: [1.12, 1.38, -.71], zoom: 1 },
   TEACHING_WALL_POSE,
   libraryView([0,1.52,-1.4], [0,1.43,3.05]), { position: [0,1.53,2.68], target: [0,1.37,-1.7], zoom: 1 },
@@ -161,7 +164,7 @@ export const FOCUS: typeof PERSONAL_FOCUS = ACADEMIC_OFFICE ? {
   bjj: libraryView([giX, garmentCenter, .85], [giX, garmentCenter, garmentFront]),
   spine: libraryView([specimenX, 1.28, 1.38], [specimenX, 1.12, niche.depth]),
   research: shiftDeskPose(PERSONAL_FOCUS.research),
-  ai: { position: [0,top+monitorMountHeight+.128,monitorZ-.704], target: [0,top+monitorMountHeight+.006,monitorZ-.014], zoom: 1 },
+  ai: { position: [0, screenY, screenZ - .7], target: [0, screenY, screenZ], zoom: 1 },
   projects: { position: [-miniX, miniTarget[1]+.633314388774916, miniZ-.65581624773617155], target: miniTarget, zoom: 1 },
   bookshelf: libraryView([awardBay, 1.45, 2.35], [awardBay, 1.445, 3.004]),
   books: libraryView([awardBay, 1.64, 1.87], [awardBay, 1.25, 2.15]),
@@ -180,7 +183,7 @@ export const PERSONAL_MOBILE_TOUR: readonly [CameraPose, CameraPose, CameraPose,
 ];
 
 export const MOBILE_TOUR: typeof PERSONAL_MOBILE_TOUR = ACADEMIC_OFFICE ? [
-  { position: [.38, 8.63, -5.9], target: [0, .73, .1], zoom: 1 },
+  { position: [7.35, 8.95, -8.7], target: [.3, .6, -.52], zoom: 1 },
   { position: [-2.17, 1.60, 2.73], target: [.37, 1.34, -1.06], zoom: 1 },
   TOUR[2], TOUR[3], TOUR[4],
 ] : PERSONAL_MOBILE_TOUR;

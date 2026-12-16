@@ -1,6 +1,6 @@
 import { Box3, BufferGeometry, Frustum, Matrix4, Mesh, Vector3 } from 'three';
 import type { Camera, Group } from 'three';
-import { riverOrigin, riverHeading } from './riverProjection';
+import { riverOrigin, riverHeading, riverScale } from './riverProjection';
 
 type Range = { bounds: Box3; first: number; end: number };
 const [east, north, height] = riverOrigin;
@@ -44,7 +44,11 @@ export function createRiverCuller(windowCrop?: Matrix4) {
   );
   const clip = new Matrix4(), frustum = new Frustum();
   function update(camera: Camera) {
-    clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(world);
+    // Scale the view translation exactly as riverRay scales cameraPosition.
+    const scale = riverScale(camera.position);
+    clip.copy(camera.matrixWorldInverse);
+    for (let i = 12; i < 15; i++) clip.elements[i] *= scale;
+    clip.premultiply(camera.projectionMatrix).multiply(world);
     if (windowCrop) clip.premultiply(windowCrop);
     // The river shader remaps depth beyond the room's far plane. Preserve
     // the four side planes and conservatively keep everything in front.

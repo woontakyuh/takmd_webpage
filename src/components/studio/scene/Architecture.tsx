@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { PerspectiveCamera, type Group } from 'three';
+import { roofCut, rearCut } from './riverProjection';
 import { looksTowardRear } from './WindowRenderRegion';
 import type { BlindLift } from '../types';
 import { Block } from './Primitives';
@@ -12,8 +13,8 @@ import { entry, wallFinish } from './officePlan';
 function Cutaway({ ceiling, children }: { ceiling?: boolean; children: ReactNode }) {
   const group = useRef<Group>(null);
   useFrame(({ camera }) => {
-    if (group.current) group.current.visible = ceiling ? camera.position.y < 3.02
-      : camera.position.z > -3.18 && (!(camera instanceof PerspectiveCamera) || looksTowardRear(camera));
+    if (group.current) group.current.visible = ceiling ? camera.position.y < roofCut
+      : camera.position.z > rearCut && (!(camera instanceof PerspectiveCamera) || looksTowardRear(camera));
   }, .5);
   return <group ref={group} userData={{ batchRoot: true }} name={ceiling ? 'Ceiling cutaway' : 'Rear window cutaway'}>{children}</group>;
 }

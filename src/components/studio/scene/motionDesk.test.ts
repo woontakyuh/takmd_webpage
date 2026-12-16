@@ -51,17 +51,18 @@ test('the entire 28 mm top moves with two three-stage legs and remains level wit
   assert.throws(() => motionDeskGeometry(1.29), RangeError);
 });
 
-test('arm holds the tilted screen clear of the desk and keeps the VESA faces flush', () => {
+test('arm holds the upright screen clear of the desk and keeps the VESA faces flush', () => {
   const { tilt, mount, surface } = MONITOR_SCREEN;
   const center = mount[1] + surface[1]*Math.cos(tilt) - surface[2]*Math.sin(tilt);
   const half = MONITOR.screenHeight * Math.cos(tilt)/2;
-  // The projected panel is 386 mm tall. At a 720 mm desk, requiring a
-  // 100 mm gap would put its upper edge above the 1.20 m seated eye.
-  assert.ok(center - half >= .093);
+  // A 392.06 mm upright LCD fits at most 87.94 mm above a 720 mm desk.
+  assert.ok(center - half >= .0878);
   const upper = ROOM.desk.height + center + half;
   assert.ok(upper <= 1.20 && upper >= 1.199);
   assert.ok(upper + deskTravel <= 1.58);
-  assert.ok(tilt <= -Math.PI/36 && tilt >= -Math.PI/18);
+  near(tilt, 0);
+  near(ROOM.monitor.rotation, ROOM.desk.rotation);
+  near(ROOM.monitor.rotation, ROOM.chair.rotation);
   near(ROOM.chair.position[2], -2.59);
   const display = new Vector3(...monitorReadingPose().target);
   const rear = ROOM.desk.position[2] - DESKER.centerZ + DESKER.depth / 2;
@@ -69,7 +70,7 @@ test('arm holds the tilted screen clear of the desk and keeps the VESA faces flu
   const bottom = display.z + Math.sin(tilt) * MONITOR.screenHeight / 2;
   const bezel = ROOM.monitor.position[2] + Math.sin(tilt)*MONITOR.height/2 - Math.cos(tilt)*.0135;
   const closest = Math.min(bottom, bezel);
-  assert.ok(rear - closest <= .12, 'front of the tilted panel must stay within 12 cm of the rear edge');
+  assert.ok(rear - closest <= .12, 'front of the upright panel must stay within 12 cm of the rear edge');
   assert.ok(closest - front >= .55, 'leave at least 55 cm in front of the display');
   const housing = ROOM.monitor.position[2] + .0425*Math.cos(tilt) - .13*Math.sin(tilt);
   assert.ok(rear - housing >= 0 && rear - housing <= .05);
@@ -88,6 +89,7 @@ test('arm holds the tilted screen clear of the desk and keeps the VESA faces flu
     .applyAxisAngle(new Vector3(1,0,0), -tilt);
   const hinge = new Vector3(...arm.vesaPivot).sub(new Vector3(...mount))
     .applyAxisAngle(new Vector3(1,0,0), -tilt);
+  near(arm.elbowPivot[1], (arm.basePivot[1] + arm.vesaPivot[1]) / 2);
   near(hinge.y,0);
   near(hinge.z + .029, plate.z - .007 - .018);
   near(plate.y,0);
