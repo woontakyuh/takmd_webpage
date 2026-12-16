@@ -155,9 +155,27 @@ for(const mobile of [false,true]){
    await writeFile(out+'/zoom.json',JSON.stringify(rows,null,2));
    await page.close();
    if(source==='dist' && rows.some(r=>r.position>.001 || r.target>.001 || Math.abs(r.min-r.base*.4)>.02 || Math.abs(r.end-r.base)>.02)) throw Error('In-place zoom drift or FOV range');
-   break;
+   continue;
  }
  const touch=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y],id)=>({x,y,id}))});
+ if (process.argv.includes('--zoom') && mobile) {
+   const start=await preset('Front');
+   const points=i=>[[105-i,420+i],[215+3*i,420+i]];
+   await touch('touchStart',points(0));
+   for(let i=1;i<=12;i++){
+     await touch('touchMove',points(i));
+     await page.waitForTimeout(35);
+   }
+   await touch('touchEnd',[]);
+   await page.waitForTimeout(500);
+   const end=await page.evaluate(()=>window.orbitProbe.pose());
+   const row={start,end,drift:distance(start.q,end.q),angle:angle(start.v,end.v),travel:distance(start.p,end.p)};
+   console.log('pinch',row.drift,row.angle,row.travel);
+   await writeFile(out+'/pinch.json',JSON.stringify(row,null,2));
+   if(source==='dist' && (row.drift>.001||row.angle>.01||row.travel<.1))throw Error('Pinch dragged the camera laterally');
+   await page.close();
+   break;
+ }
  for(const label of process.argv.includes("--movement")?[]:labels){
    if(label!=='Overview')await preset('Overview');
    const initial=await preset(label);
