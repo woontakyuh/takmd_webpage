@@ -63,9 +63,9 @@ function blockedTopPoints(pose) {
   }
   for (let x = -4; x <= 4; x++) for (let z = -4; z <= 4; z++) {
     if (x * x + z * z > 16) continue;
-    sightline(deskPoint(0.52 + x * 0.034 / 4,
+    sightline(deskPoint(0.546 + x * 0.034 / 4,
       0.0185 + ROOM.desk.height + 0.033 - z * 0.034 / 4 * Math.tan(Math.PI / 18),
-      0.064 + z * 0.034 / 4), `dial ${x},${z}`);
+      0.112 + z * 0.034 / 4), `dial ${x},${z}`);
   }
   return blocked;
 }
