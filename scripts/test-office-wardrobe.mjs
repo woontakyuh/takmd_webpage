@@ -35,9 +35,9 @@ try {
         controls.update();
         invalidate(.8);
         const hanger = scene.getObjectByName(id + '-hanger');
-        window.motion = [];
+        window.hangerSamples = [];
         const step = () => {
-          window.motion.push([performance.now(), hanger.position.y, hanger.position.z, hanger.rotation.y]);
+          window.hangerSamples.push([performance.now(), hanger.position.y, hanger.position.z, hanger.rotation.y]);
           window.sampleId = requestAnimationFrame(step);
         };
         step();
@@ -72,7 +72,7 @@ try {
       else await page.keyboard.press('Escape');
       await link.waitFor({ state: 'detached' });
       await page.waitForTimeout(1500);
-      const frames = await page.evaluate(() => { cancelAnimationFrame(window.sampleId); return window.motion; });
+      const frames = await page.evaluate(() => { cancelAnimationFrame(window.sampleId); return window.hangerSamples; });
       await writeFile(dir + '/' + device + '-' + id + '.json', JSON.stringify({ visible, copy, frames }));
       assert.ok(frames.some(f => f[3] < -1.57));
       assert.ok(frames.some(f => f[3] < -.1 && f[3] > -1.5));

@@ -3,11 +3,11 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import { Frustum, Matrix4, Mesh, MeshPhysicalMaterial, SpotLight, Vector3, Vector4 } from 'three';
 import type { BufferGeometry } from 'three';
 import type { StudioSceneProps } from '../types';
+import { FOCUS, ROOM, TOUR } from './config';
 import { DistantGlass } from './DistantGlass';
 import { prepareAreaLightMaterial } from './AreaLightCulling';
 import { usePhone, useRenderTier } from './Device';
 import { cameraMoving } from './motionIdle';
-import { useRoomReady } from './DeferredAssets';
 import { diffusePass } from './diffusePass';
 import { shadowCasterCount, updateSpotShadow } from './roomShadows';
 
@@ -16,8 +16,6 @@ type ShadowSnapshot = {
   geometry: BufferGeometry;
   frame: number;
 };
-
-const interiorDepths = [1, 2.4, 3.6, 4.5, 5.3, 5.65];
 
 export function OfficeRenderer({ lighting, environmentIntensity, software }: Pick<StudioSceneProps, 'lighting'> & { readonly environmentIntensity: number; readonly software: boolean }) {
   const tier = useRenderTier();
@@ -30,17 +28,6 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
   useLayoutEffect(() => { scene.environmentIntensity = environmentIntensity; }, [scene, environmentIntensity]);
   const snapshots = useRef(new WeakMap<Mesh, ShadowSnapshot>());
   const previousCount = useRef(0);
-  const ready = useRoomReady();
-  const invalidateScene = useThree(state => state.invalidate);
-  const warmStep = useRef(-1);
-  useLayoutEffect(() => {
-    if (!software || !ready || warmStep.current !== -1) return;
-    const timer = window.setTimeout(() => {
-      warmStep.current = 0;
-      invalidateScene();
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [ready, software, invalidateScene]);
   const compiled = useRef(false);
   const shadowScan = useRef(0);
   const pendingShadow = useRef(false);
@@ -66,7 +53,7 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
 
   // Run after controls and all object animation callbacks, then render once.
   useFrame(({ scene, camera, size, invalidate }) => {
-    const warm = low && !previousCount.current ? new Array<Mesh>() : null;
+    const warm = low && !compiled.current ? new Array<Mesh>() : null;
     const motion = cameraMoving();
     let count = 0;
     scene.updateMatrixWorld();
@@ -151,42 +138,28 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
         compiled.current = true;
         void gl.compileAsync(scene, camera);
       }
-      if (low && ready && !moving && warmStep.current >= 0 && warmStep.current < interiorDepths.length) {
+      if (warm && software) {
+        // SwiftShader builds pixel routines only when a triangle reaches the rasterizer.
+        // Cover the opposite wall and side furniture before handing over the controls.
         const probe = camera.clone();
-        const river = scene.getObjectByName('Banpo diorama');
-        const warmRiver = warmStep.current === 0 && river && !river.visible;
-        probe.translateZ(-interiorDepths[warmStep.current++]);
-        probe.updateMatrixWorld();
-        const dpr = gl.getPixelRatio();
-        const { width, height } = size;
-        const scale = Math.min(1, Math.sqrt(112_000 / (width * height)));
         const viewport = gl.getViewport(new Vector4());
         try {
-          if (warmRiver) {
-            const region = gl.getScissor(new Vector4());
-            const enabled = gl.getScissorTest();
-            try {
-              river.visible = true;
-              probe.position.set(0, 1.5, 2);
-              probe.lookAt(0, 1.5, -3.36);
-              probe.updateMatrixWorld();
-              gl.setScissorTest(true);
-              gl.setScissor(0, 0, 64, 64);
-              gl.setViewport(0, 0, 64, 64);
-              gl.render(river, probe);
-            } finally {
-              river.visible = false;
-              gl.setScissor(region);
-              gl.setScissorTest(enabled);
-            }
-          } else {
-            gl.setViewport(0, 0, Math.floor(width * scale) / dpr, Math.floor(height * scale) / dpr);
-            gl.render(scene, probe);
-          }
+          gl.setViewport(0, 0, 320, 180);
+          const [x, , z] = ROOM.chair.position;
+          probe.position.set(x, 1.35, z);
+          probe.lookAt(ROOM.gallery.position[0], probe.position.y, ROOM.gallery.position[2]);
+          probe.updateMatrixWorld();
+          gl.render(scene, probe);
+          // A straight-on view misses the chair and instrument meshes as they
+          // cross the edge of the frustum on the turn from the door to the TV.
+          const entry = TOUR[1], tv = FOCUS.education;
+          probe.position.fromArray(entry.position).lerp(new Vector3(...tv.position), .5);
+          probe.lookAt(new Vector3(...entry.target).lerp(new Vector3(...tv.target), .5));
+          probe.updateMatrixWorld();
+          gl.render(scene, probe);
         } finally {
           gl.setViewport(viewport);
         }
-        invalidate();
       }
       gl.render(scene, camera);
     }
