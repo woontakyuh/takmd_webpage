@@ -1,4 +1,4 @@
-import { librarySample } from './officeFinishes';
+import { librarySample, outsideSample } from './officeFinishes';
 import { garmentCenter, garmentFront, giX, guitarPosition, guitarYaw, libraryView, sofaCenter, tableCenter } from './officePlan';
 import { awardBay, awardLevel, ceremonyX, goldX, niche, specimenX } from './shelfLayout';
 import type { ExhibitId } from '../types';
@@ -49,7 +49,7 @@ const lounge = { position: [1.65, .0185, .41], rotation: -.48 } as const;
 export const PERSONAL_ROOM = {
   platform: { size: [5.6, 0.08, 6.8], position: [0, -0.045, 0], radius: 0.008 },
   architecture: { height: 3.2, farZ: 3.36, leftX: -2.76,
-    window: { centerZ: 0, width: 6.72, bottom: .035, top: 3.08 } },
+    window: { rearBays: 4, sideBays: 5, centerZ: 0, width: 6.72, bottom: .035, top: 3.08 } },
   desk: { position: [-0.05, 0, -1.5], rotation: Math.PI, width: 1.8, depth: 0.8, height: 0.755, centerZ: -0.05 },
   spine: { position: [-2.42, 0.5695, -0.16], height: 0.54, rotation: Math.PI / 2 - 0.12 },
   folio: { position: [0.38, 0.7805, -1.66], rotation: Math.PI - 0.17,
@@ -128,8 +128,25 @@ export const TEACHING_WALL_POSE: CameraPose = {
   position: [0, 1.55, -2.7 + wallOffset], target: [0, 1.55, -0.28 + wallOffset], zoom: 1,
 };
 
+const overviewPoses = {
+  S0: [
+    { position: [-2, 6.5, -7.68], target: [.58, .62, -.38], zoom: 1 },
+    { position: [7.35, 8.95, -8.7], target: [.3, .6, -.52], zoom: 1 },
+  ],
+  tower: [
+    { position: [5.9, 4.75, -9.25], target: [0, 1.46, 0], zoom: 1 },
+    { position: [7.8, 4.9, -10.35], target: [0, 1.46, 0], zoom: 1 },
+  ],
+  inside: [
+    { position: [2.42, 2.44, 3.03], target: [-.62, 1.02, -.66], zoom: 1 },
+    { position: [-2.38, 2.44, 3.03], target: [.55, 1.15, -.98], zoom: 1 },
+  ],
+} as const satisfies Record<typeof outsideSample, readonly [CameraPose, CameraPose]>;
+
+export const overviewFov = { S0: [58, 79], tower: [53, 79], inside: [76, 100] }[outsideSample];
+
 export const TOUR: typeof PERSONAL_TOUR = ACADEMIC_OFFICE ? [
-  { position: [-2, 6.5, -7.68], target: [.58, .62, -.38], zoom: 1 },
+  overviewPoses[outsideSample][0],
   { position: [-2.17, 1.60, 2.73], target: [1.12, 1.38, -.71], zoom: 1 },
   TEACHING_WALL_POSE,
   libraryView([0,1.52,-1.4], [0,1.43,3.05]), { position: [0,1.53,2.68], target: [0,1.37,-1.7], zoom: 1 },
@@ -183,7 +200,7 @@ export const PERSONAL_MOBILE_TOUR: readonly [CameraPose, CameraPose, CameraPose,
 ];
 
 export const MOBILE_TOUR: typeof PERSONAL_MOBILE_TOUR = ACADEMIC_OFFICE ? [
-  { position: [7.35, 8.95, -8.7], target: [.3, .6, -.52], zoom: 1 },
+  overviewPoses[outsideSample][1],
   { position: [-2.17, 1.60, 2.73], target: [.37, 1.34, -1.06], zoom: 1 },
   TOUR[2], TOUR[3], TOUR[4],
 ] : PERSONAL_MOBILE_TOUR;

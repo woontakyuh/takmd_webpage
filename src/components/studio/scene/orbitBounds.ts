@@ -1,5 +1,6 @@
 import { Box3, MathUtils, Vector3 } from 'three';
 import type { Object3D } from 'three';
+import { outsideSample } from './officeFinishes';
 import { ROOM, WALL_TV } from './config';
 import { AR3A, AR3A_PAIR } from './AR3aLayout';
 import { ampPosition, guitarPosition, lampX, lampZ, library } from './officePlan';
@@ -64,7 +65,8 @@ const unclipped = new Vector3();
 const blend = (d: number, margin: number) => 1 - MathUtils.smoothstep(d, guard, guard + margin);
 const clamp = MathUtils.clamp;
 
-export function constrainOrbit(eye: Vector3, target: Vector3, inspecting = false, outside = false, bounds = fallback, translated = false) {
+export function constrainOrbit(eye: Vector3, target: Vector3, inspecting = false, outside = false, bounds = fallback, translated = false, inside = outsideSample === 'inside') {
+  if (inside) outside = false;
   direction.subVectors(eye, target);
   if (!direction.lengthSq()) direction.set(0, 0, -1);
   direction.setLength(clamp(eye.distanceTo(target), orbitLimits.minDistance, orbitLimits.maxDistance));
@@ -74,7 +76,7 @@ export function constrainOrbit(eye: Vector3, target: Vector3, inspecting = false
   // The open-roof overview can pass above the walls. The cutaway only opens
   // behind the desk while looking into the room, never towards the river.
   const above = outside ? MathUtils.smoothstep(eye.y, height, height + 1.1) : 0;
-  const rear = MathUtils.smoothstep(-direction.z / direction.length(), 0, .55);
+  const rear = inside ? 0 : MathUtils.smoothstep(-direction.z / direction.length(), 0, .55);
   eye.z = clamp(eye.z, MathUtils.lerp(rearLimit, -depth * 1.6, rear), tvLimit + above * depth);
   const end = Math.max(divisions[0] - eye.z, eye.z - divisions[divisions.length-1]);
   const inset = inspecting ? MathUtils.smoothstep(eye.y, .79, .94) : 0;

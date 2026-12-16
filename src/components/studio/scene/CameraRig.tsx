@@ -10,7 +10,7 @@ import { Box3, MathUtils, Mesh, PerspectiveCamera, Vector2, Vector3 } from 'thre
 import type { Camera, Object3D } from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { StudioSceneProps } from '../types';
-import { ROOM, FOCUS, focusFov, MOBILE_FOCUS, MOBILE_TOUR, MOTION, SIDE_READER_SPACE, TOUR, TEACHING_WALL_POSE, teachingWallFov } from './config';
+import { ROOM, FOCUS, overviewFov, focusFov, MOBILE_FOCUS, MOBILE_TOUR, MOTION, SIDE_READER_SPACE, TOUR, TEACHING_WALL_POSE, teachingWallFov } from './config';
 import type { CameraPose } from './config';
 import { cancelSceneSingleAction, zoomPoseForPoint } from './sceneGesture';
 import { useSceneInspection } from './SceneInspection';
@@ -165,7 +165,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       : selected === 'ai' ? monitorReadingFov(size.width, size.height)
       : selected === 'research' && reading ? folioReadingView(size.width, size.height).fov
       : selected === 'award-photo' ? awardPairReadingFov(size.width, size.height)
-      : !selected && !inspection && viewCommand.view === 0 ? (compact ? 79 : 58)
+      : !selected && !inspection && viewCommand.view === 0 ? overviewFov[compact ? 1 : 0]
       : !inspection && !selected && viewCommand?.view === 1
         ? (compact ? 72 : 60)
         : focusFov(selected, compact, size.width, size.height);

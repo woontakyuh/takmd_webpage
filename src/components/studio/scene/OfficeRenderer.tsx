@@ -1,3 +1,4 @@
+import { outsideSample } from './officeFinishes';
 import { deskTravelPass } from './deskTravelPass';
 import { folioReadingPose } from './folioFocus';
 import { deskLift } from './motionDeskLayout';
@@ -166,16 +167,22 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
         const visible = river?.visible;
         const rear = scene.getObjectByName('Rear window cutaway');
         const rearVisible = rear?.visible;
+        const tower = outsideSample === 'tower' ? scene.getObjectByName('Tower section') : undefined;
+        const towerVisible = tower?.visible;
         try {
           // Cover the monitor face and bookshelf seen from the window-side orbit.
           gl.setViewport(0, 0, 384, 240);
           if (rear) rear.visible = false;
+          // Leaving the rear wall can expose a sliver of the adjacent floors
+          // on the first drag. Prime that instanced shader under the poster.
+          if (tower) tower.visible = true;
           probe.position.set(.82, 1.86, -ROOM.architecture.farZ - 2.05);
           probe.lookAt(ROOM.desk.position[0], 1.31, ROOM.sofa.position[2]);
           probe.fov = 62;
           probe.updateProjectionMatrix();
           probe.updateMatrixWorld();
           gl.render(scene, probe);
+          if (tower && towerVisible !== undefined) tower.visible = towerVisible;
           // The two oblique views expose different sides of the room.
           // The software driver also specializes clipped triangles at first use.
           for (const side of [-1, 1]) {
@@ -239,6 +246,7 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
             travel.invalidate();
           }
         } finally {
+          if (tower && towerVisible !== undefined) tower.visible = towerVisible;
           if (table && wasVisible !== undefined) table.visible = wasVisible;
           if (rear && rearVisible !== undefined) rear.visible = rearVisible;
           if (river && visible !== undefined) river.visible = visible;

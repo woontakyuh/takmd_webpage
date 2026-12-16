@@ -5,7 +5,7 @@ import { createRiverCuller } from './riverSectors';
 import { MOBILE_TOUR, TOUR } from './config';
 import { sebit } from './banpo-diorama.json';
 import { bridgePoint } from './BanpoDioramaGeometry';
-import { riverHeading, riverOrigin, riverScale } from './riverProjection';
+import { riverHeading, riverOrigin, riverScale, outsideShell } from './riverProjection';
 
 test('the upload draws only visible river sectors and the next camera can reveal the rest', () => {
   const [x, z, y] = riverOrigin;
@@ -74,5 +74,16 @@ test('Overview keeps Sebitseom and Banpo Bridge in the map frustum beyond the of
       cull(geometry, camera);
       assert.equal(geometry.drawRange.count, 3);
     }
+  }
+});
+
+test('tower opens the full river at true scale while inside retains both window masks', () => {
+  const exterior = new Vector3(5.9, 4.75, -9.25);
+  for (const mode of ['S0', 'tower', 'inside'] as const) {
+    const entry = new Vector3(...TOUR[1].position);
+    assert.equal(outsideShell(entry, mode), false);
+    assert.equal(riverScale(entry, mode), 1);
+    assert.equal(outsideShell(exterior, mode), mode !== 'inside');
+    assert.equal(riverScale(exterior, mode), mode === 'S0' ? 130 : 1);
   }
 });

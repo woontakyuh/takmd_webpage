@@ -9,7 +9,8 @@ export function WindowBay({ rear = false, blindLift, night }: {
 }) {
   const { leftX, farZ, window: { bottom, top, width } } = ROOM.architecture;
   const span = rear ? -2 * leftX : width;
-  const modules = rear ? 4 : 5;
+  const { rearBays, sideBays } = ROOM.architecture.window;
+  const modules = rear ? rearBays : sideBays;
   // Place the blind joint on an upright, including on the five-bay side.
   const joint = (Math.floor(modules / 2) / modules - .5) * span;
   const { inspection, setInspection } = useSceneInspection();

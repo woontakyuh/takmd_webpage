@@ -1,4 +1,4 @@
-import { riverProjection, glassOpening, riverScale } from './riverProjection';
+import { riverProjection, glassOpening, riverScale, outsideShell } from './riverProjection';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BackSide, Box3, Color, DoubleSide, Frustum, Matrix4, PerspectiveCamera, ShaderMaterial, Vector3, Vector4 } from 'three';
@@ -34,8 +34,8 @@ function windowClip() {
   let applied = false, exterior = false;
   return {
     crop,
-    update(camera: PerspectiveCamera, gl: WebGLRenderer, scale: number) {
-      exterior = scale > 1;
+    update(camera: PerspectiveCamera, gl: WebGLRenderer, outside: boolean) {
+      exterior = outside;
       if (exterior) {
         camera.updateMatrixWorld();
         crop.identity();
@@ -225,6 +225,7 @@ export function BanpoDiorama({ sky, night, ambient, phone }: Props) {
     horizon: { value: new Color() },
     night: { value: 0 },
     mapScale: { value: 1 },
+    outsideRoom: { value: false },
     aperture: { value: new Vector4(-leftX, -farZ, opening.bottom, opening.top) },
   }), []);
   const material = useMemo(() => new ShaderMaterial({
@@ -278,7 +279,8 @@ export function BanpoDiorama({ sky, night, ambient, phone }: Props) {
       setRiverUploadEnabled(group.current, !cameraMoving());
       const scale = riverScale(camera.position);
       uniforms.mapScale.value = scale;
-      group.current.visible = !(camera instanceof PerspectiveCamera) || clip.update(camera, gl, scale);
+      uniforms.outsideRoom.value = outsideShell(camera.position);
+      group.current.visible = !(camera instanceof PerspectiveCamera) || clip.update(camera, gl, uniforms.outsideRoom.value);
       if (group.current.visible) {
         cull(group.current, camera);
         // The skyline already includes the building masses. Skip subpixel

@@ -1,6 +1,9 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { PerspectiveCamera, type Group } from 'three';
+import { ROOM } from './config';
+import { outsideSample } from './officeFinishes';
+import { TowerSection } from './TowerSection';
 import { roofCut, rearCut } from './riverProjection';
 import { looksTowardRear } from './WindowRenderRegion';
 import type { BlindLift } from '../types';
@@ -10,13 +13,16 @@ import { MicrocementFloor } from './MicrocementFloor';
 import { createMineralSurface } from './mineralSurface';
 import { entry, wallFinish } from './officePlan';
 
-function Cutaway({ ceiling, children }: { ceiling?: boolean; children: ReactNode }) {
+function Cutaway({ ceiling, side, children }: { ceiling?: boolean; side?: boolean; children: ReactNode }) {
   const group = useRef<Group>(null);
   useFrame(({ camera }) => {
-    if (group.current) group.current.visible = ceiling ? camera.position.y < roofCut
+    if (!group.current) return;
+    if (outsideSample === 'inside') group.current.visible = true;
+    else if (side) group.current.visible = camera.position.x < -ROOM.architecture.leftX;
+    else group.current.visible = ceiling ? camera.position.y < roofCut
       : camera.position.z > rearCut && (!(camera instanceof PerspectiveCamera) || looksTowardRear(camera));
   }, .5);
-  return <group ref={group} userData={{ batchRoot: true }} name={ceiling ? 'Ceiling cutaway' : 'Rear window cutaway'}>{children}</group>;
+  return <group ref={group} userData={{ batchRoot: true }} name={side ? 'Side window cutaway' : ceiling ? 'Ceiling cutaway' : 'Rear window cutaway'}>{children}</group>;
 }
 
 export function Architecture({ night, blindLift, power, color }: {
@@ -27,7 +33,10 @@ export function Architecture({ night, blindLift, power, color }: {
   const white = '#eeeae4';
   return <group name="Corner office">
     <MicrocementFloor />
-    <WindowBay night={night} blindLift={blindLift} />
+    {outsideSample === 'tower' ? <>
+      <TowerSection night={night} />
+      <Cutaway side><WindowBay night={night} blindLift={blindLift} /></Cutaway>
+    </> : <WindowBay night={night} blindLift={blindLift} />}
     <Cutaway><WindowBay rear night={night} blindLift={blindLift} /></Cutaway>
     <Block radius={0} size={[5.6, 3.2, .08]} position={[0, 1.6, 3.36]} color="#383330" />
     {[-2,-1,0,1,2].map(x => <Block radius={0} key={x} size={[1.101, 3.1, .016]} position={[1.106 * x, 1.604, 3.312]}
