@@ -151,3 +151,12 @@ button.tv-screen-title[aria-expanded='true'] { background: var(--studio-night-su
 /* Let the canvas receive gestures through the passive parts of the slide. */
 .tv-screen-portal, .tv-screen-portal > div, .tv-screen-reader { pointer-events: none !important; }
 .tv-screen-reader[data-active='true'] :is(button, a, .tv-lecture-tree, .tv-screen-details, .tv-screen-thumbnails) { pointer-events: auto; }
+
+html[data-tier="low"] .tv-screen-reader:not([data-small="true"]) .tv-screen-title {
+  white-space: normal;
+  text-overflow: clip;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  line-height: 1.25;
+}

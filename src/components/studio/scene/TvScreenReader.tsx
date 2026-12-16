@@ -7,6 +7,7 @@ import { publicHighResolutionSlide } from '../publicSlideSource';
 import { OfficeIcon } from '../OfficeIcon';
 import type { Presentation, TalkSlide } from '../types';
 import { photoPageIndex, tvPhotoPages } from '../tvPhotoGallery';
+import { useRenderTier } from './Device';
 import { tvReadingSize, WALL_TV } from './config';
 import { TvLectureTree } from './TvLectureTree';
 import { TvPhotoGallery } from './TvPhotoGallery';
@@ -64,7 +65,11 @@ export function TvScreenReader({ active, compact, hovered, talk, slide, presenta
     if (!slide && talk) onTalk(talk.id);
     onSlide(gallery[index]?.sourceIndex ?? index);
   };
-  const source = activeSlide && (!small && media?.kind === 'full' ? publicHighResolutionSlide(activeSlide) ?? activeSlide.src : activeSlide.src);
+  // Avoid decoding a 4K page on a software renderer when the regular
+  // slide already covers the physical width of the entire TV.
+  const low = useRenderTier() === 'low';
+  const useHD = !small && (!low || (activeSlide?.width ?? 0) < width * window.devicePixelRatio);
+  const source = activeSlide && (useHD && media?.kind === 'full' ? publicHighResolutionSlide(activeSlide) ?? activeSlide.src : activeSlide.src);
   const photos = media?.kind === 'photos';
   const record = eventRecord(talk, media?.role);
   const close = onClose;
