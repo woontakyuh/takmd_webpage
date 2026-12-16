@@ -176,6 +176,14 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
           probe.updateProjectionMatrix();
           probe.updateMatrixWorld();
           gl.render(scene, probe);
+          // The two oblique views expose different sides of the room.
+          // The software driver also specializes clipped triangles at first use.
+          for (const side of [-1, 1]) {
+            probe.position.set(side * 2.18, side < 0 ? 1.24 : 2, -ROOM.architecture.farZ - .45);
+            probe.lookAt(ROOM.desk.position[0], 1.33, ROOM.sofa.position[2]);
+            probe.updateMatrixWorld();
+            gl.render(scene, probe);
+          }
           if (rear && rearVisible !== undefined) rear.visible = rearVisible;
           // The broad pass uploads the room. Restore normal culling before
           // priming the edge of the desk, instrument corner and TV wall.

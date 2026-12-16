@@ -4,6 +4,14 @@ import { whenMotionIdle } from './motionIdle';
 import { riverFacades, riverPark, riverStructures, riverTile } from './BanpoDioramaGeometry';
 import { tiles } from './banpo-diorama.json';
 
+// A tile can be prepared just before pointerdown while the previous
+// submission is fenced. Check it again before three collects drawables.
+const staged = new WeakMap<Group, Mesh>();
+export function setRiverUploadEnabled(root: Group, enabled: boolean) {
+  const mesh = staged.get(root);
+  if (mesh) mesh.visible = enabled;
+}
+
 type Clip = Pick<Mesh, 'onBeforeRender' | 'onAfterRender'>;
 
 export function streamRiver(root: Group, material: Material, invalidate: () => void,
@@ -31,7 +39,9 @@ export function streamRiver(root: Group, material: Material, invalidate: () => v
     if (tile >= 0 && !bytes) return;
     queued = true;
     cancel = whenMotionIdle(() => {
+      const start = performance.now();
       const geometry: BufferGeometry = bytes ? riverTile(bytes, !!clip) : builders[next]();
+      performance.measure('han-geometry-' + next, { start });
       pending.delete(tile);
       const mesh = new Mesh(geometry, material);
       mesh.name = 'Han detail ' + next;
@@ -51,6 +61,7 @@ export function streamRiver(root: Group, material: Material, invalidate: () => v
         clip?.onAfterRender(...args);
         mesh.onBeforeRender = clip?.onBeforeRender ?? (() => {});
         mesh.onAfterRender = clip?.onAfterRender ?? (() => {});
+        staged.delete(root);
         root.add(mesh);
         // Share both attributes, including the underlying WebGL buffer. Splitting
         // after the first draw preserves a single completion callback per tile.
@@ -78,6 +89,7 @@ export function streamRiver(root: Group, material: Material, invalidate: () => v
         schedule();
       };
       layers.push(mesh);
+      staged.set(root, mesh);
       (root.parent ?? root).add(mesh);
       invalidate();
     });
@@ -113,6 +125,7 @@ export function streamRiver(root: Group, material: Material, invalidate: () => v
     void worker(1);
   });
   return () => {
+    staged.delete(root);
     controller.abort();
     cancel();
     for (const layer of layers) {

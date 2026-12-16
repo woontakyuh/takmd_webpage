@@ -29,7 +29,13 @@ test('low pass preserves textures, emissive updates and the original material on
   pass.restore();
   expect(mesh.material).toBe(source);
   source.emissive = new Color('red');
+  // The flip clock replaces both canvases on a tick. Neither can keep
+  // pointing to a disposed texture when the clock comes back into view.
+  source.map = new Texture();
+  source.emissiveMap = new Texture();
   pass.apply(mesh);
+  expect(mesh.material.map).toBe(source.map);
+  expect(mesh.material.emissiveMap).toBe(source.emissiveMap);
   expect(mesh.material.emissive.equals(source.emissive)).toBe(true);
   expect(mesh.material.color.equals(tint)).toBe(true);
   expect(source.color.getHex()).toBe(0xffffff);

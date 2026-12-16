@@ -32,8 +32,9 @@ export function diffusePass() {
     target.emissiveIntensity = source.emissiveIntensity;
     target.visible = source.visible;
     target.opacity = source.opacity;
-    if (source.map !== target.map) {
+    if (source.map !== target.map || source.emissiveMap !== target.emissiveMap) {
       target.map = source.map;
+      target.emissiveMap = source.emissiveMap;
       target.needsUpdate = true;
     }
     return target;

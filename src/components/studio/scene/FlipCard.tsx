@@ -47,6 +47,13 @@ export function FlipCard({ value, size, position, reducedMotion }: Props) {
   const [width, height] = size;
   const current = useCardTexture(face.value);
   const previous = useCardTexture(face.previous);
+  const renderer = useThree(state => state.gl);
+  // An off-screen tick otherwise leaves two fresh canvases to upload
+  // when the user first turns towards the TV wall.
+  useLayoutEffect(() => {
+    renderer.initTexture(current.color);
+    renderer.initTexture(current.numerals);
+  }, [renderer, current]);
   const halves = useMemo(() => [0.5, 0].map(offset => {
     const geometry = new PlaneGeometry(width, height / 2);
     const uv = geometry.getAttribute('uv');

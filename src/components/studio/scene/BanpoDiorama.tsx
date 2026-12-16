@@ -6,7 +6,7 @@ import type { Group, WebGLRenderer } from 'three';
 import { createGlassProjector, looksTowardRear } from './WindowRenderRegion';
 import { createBridgeLights, createDiorama, createWalkTrees, setDioramaMotion } from './BanpoDioramaGeometry';
 import { createRiverCuller } from './riverSectors';
-import { streamRiver } from './streamRiver';
+import { setRiverUploadEnabled, streamRiver } from './streamRiver';
 import { useRoomReady } from './DeferredAssets';
 import { useSceneInspection } from './SceneInspection';
 import { cameraMoving } from './motionIdle';
@@ -257,6 +257,7 @@ export function BanpoDiorama({ sky, night, ambient, phone }: Props) {
   const bounds = low ? { onBeforeRender: clip.onBeforeRender, onAfterRender: clip.onAfterRender } : {};
   useFrame(({ camera, gl }) => {
     if (group.current) {
+      setRiverUploadEnabled(group.current, !cameraMoving());
       group.current.visible = !(camera instanceof PerspectiveCamera) || clip.update(camera, gl);
       if (group.current.visible) {
         cull(group.current, camera);

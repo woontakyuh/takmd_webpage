@@ -125,6 +125,8 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
       const reduced = (moving || composing) && Math.min(density, limit) < ratio ? surface : undefined;
       reduced?.begin(software && desk.moving ? Math.min(.4, density) : density);
       state.advance(state.clock.elapsedTime + step);
+      // Submit the scene before the framebuffer copy can block the compositor.
+      if (software && moving && reduced) context?.flush();
       reduced?.present();
       if (composing && detail.uploaded === detail.expected) loop.wake();
       if (context) {
