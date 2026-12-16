@@ -32,7 +32,7 @@ export function observeScene() {
     ray.camera = camera;
     const near = [], lamps = [];
     scene.traverseVisible(mesh => {
-      if (subject === 'Front' && mesh.name === 'Linen floor lamp') {
+      if (mesh.name === 'Linen floor lamp') {
         mesh.traverse(child => { if (child.isMesh) lamps.push(child); });
       }
       if (!mesh.isMesh) return;
@@ -45,6 +45,7 @@ export function observeScene() {
       near.push(mesh);
     });
     const blocked = new Set();
+    const visibleLamps = lamps.filter(m => m.visible && m.material.opacity >= .2);
     let samples = 0;
     for (let x = 0; x <= 32; x++) for (let y = 0; y <= 24; y++) {
       ray.setFromCamera({ x: x / 16 - 1, y: y / 12 - 1 }, camera);
@@ -60,8 +61,8 @@ export function observeScene() {
         while (!owner.name && owner.parent) owner = owner.parent;
         blocked.add(owner.name || hit.object.type);
       }
-      ray.far = camera.far;
-      if (ray.intersectObjects(lamps, false).length) blocked.add('Linen floor lamp');
+      // A distant lamp beside the window belongs in the room view. Only near obstructions count.
+      if (ray.intersectObjects(visibleLamps, false).length) blocked.add('Linen floor lamp');
     }
     return { subject, eye: camera.position.toArray(), target: controls.target.toArray(), fov: camera.getEffectiveFOV(),
       samples, lamps: lamps.length, blocked: [...blocked] };

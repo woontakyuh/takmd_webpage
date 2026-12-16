@@ -53,10 +53,40 @@ async function run(phone, hour) {
     page.setDefaultTimeout(6000);
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(1100);
-    await checkView('Front');
-    await inspect('Room lights wall switch');
+    const front = await checkView('Front');
+    const look = async (eye, target) => {
+      await page.evaluate(([eye, target]) => {
+        const { camera, controls, invalidate } = window.office();
+        camera.position.fromArray(eye);
+        controls.target.fromArray(target);
+        camera.zoom = 1;
+        camera.updateProjectionMatrix();
+        controls.update();
+        invalidate(.5);
+      }, [eye, target]);
+      await page.waitForTimeout(600);
+    };
+    await look([-1.2, 1.40, 2.80], [-2.72, 1.2, 2.19]);
+    await snap('switches');
+    for (const [mesh, control] of [['Room lights wall switch', 'room'], ['Roller blinds wall switch', 'shades']]) {
+      const { rect: [l, t, r, b] } = await inspect(mesh);
+      await click([(l+r)/2, (t+b)/2]);
+      const panel = page.locator('#office-room-settings[data-device=' + control + ']');
+      await panel.waitFor();
+      if (control === 'room') {
+        const power = panel.getByRole('switch', { name: 'Room lights' });
+        const original = await power.getAttribute('aria-checked');
+        await power.click();
+        assert.notEqual(await power.getAttribute('aria-checked'), original);
+        await power.click();
+      }
+      await panel.getByRole('button', { name: 'Close controls' }).click();
+      await panel.waitFor({ state: 'hidden' });
+    }
+    // From the seated side, desk-local +X points toward world -X.
+    await look([-.33, 1.49, -2.82], [-.33, .88, -1.694]);
     await inspect('ScreenBar Halo 2 wireless dial');
-    await inspect('Roller blinds wall switch');
+    await look(front.eye, front.target);
     const tvSight = await page.evaluate(() => window.deskSight());
     rows.push(tvSight);
     if (tvSight.blocked.length || tvSight.centerError > .001 || tvSight.clearance < .012) errors.push(JSON.stringify(tvSight));
@@ -64,7 +94,7 @@ async function run(phone, hour) {
     await page.waitForTimeout(750);
     const overview = await checkView('Overview');
     for (const [name, eye, target, fov] of [
-      ['Entry', [-2.17, 1.60, 2.79], phone ? [.37, 1.34, -1] : [1.12, 1.38, -.65], phone ? 72 : 60],
+      ['Entry', [-2.17, 1.60, 2.73], phone ? [.37, 1.34, -1.06] : [1.12, 1.38, -.71], phone ? 72 : 60],
       ['Axis', [0, 1.53, 2.68], [0, 1.37, -1.7], phone ? 80 : 41],
       ['Restore', overview.eye, overview.target, overview.fov],
     ]) {
@@ -80,6 +110,9 @@ async function run(phone, hour) {
       await page.waitForTimeout(600);
       if (name !== 'Restore') await checkView(name);
     }
+    await button('Front').click();
+    await page.waitForTimeout(650);
+    await look([0,1.62,.9], phone ? [-.69,2.11,-3.36] : [2.76,1.85,-.62]);
     const programs = () => page.evaluate(() => window.office().gl.info.programs.length);
     const coords = await page.evaluate(phone => {
       const { camera } = window.office();
@@ -175,32 +208,41 @@ async function run(phone, hour) {
     }
     await page.keyboard.press('Escape');
     await page.locator('.office-bookshelf-exit').waitFor({ state: 'detached' });
+    await page.waitForTimeout(700);
+    await look([0, 1.24, 1.45], [0, .47, 3.06]);
     await button('Inspect LP rack').press('Enter');
     await button('Select album').waitFor();
+    await page.waitForFunction(() => {
+      const rack = window.office().scene.getObjectByName('LP sleeves');
+      return rack && Math.abs(rack.instanceMatrix.array[13]) > .05;
+    }, null, { timeout: 8000 });
     await page.waitForTimeout(700);
     for (let i = 0; i < 10; i++) await inspect('LP sleeves', i);
     await snap('lp');
     await button('Close LP rack').click();
     await page.waitForTimeout(500);
+    await look([1.24, 1.32, 1.38], [2.32, .54, 2.68]);
     await button('Approach Fender amplifier').press('Enter');
     await button('Close music corner').waitFor();
     await page.waitForTimeout(500);
     await inspect('Fender 65 Deluxe Reverb amplifier');
-    await inspect('proposal memory frame');
     await snap('music-corner');
     await button('Close music corner').click();
     await page.waitForTimeout(500);
     {
+      await look([.756,1.10,1.70], [.756,.68,3.03]);
+      await inspect('proposal memory frame');
       assert.equal(media.length, 0);
       const previousPrograms = await programs();
       await button('Play proposal recording').press('Enter');
       await page.waitForFunction(() => document.querySelector('video[data-office-memory=proposal]')?.currentTime > .15, null, { timeout: 20000 });
       const seek = page.getByLabel('Recording position');
+      await page.waitForFunction(() => document.querySelector('video[data-office-memory=proposal]')?.duration > 5);
       await seek.press('PageUp');
       await page.waitForFunction(() => {
         const v = document.querySelector('video[data-office-memory=proposal]');
         return v && !v.seeking && v.currentTime > 3 && v.readyState >= 2;
-      });
+      }, null, { timeout: 20000 });
       await page.waitForTimeout(550);
       await button('Pause recording').click();
       await page.waitForTimeout(300);
@@ -214,9 +256,25 @@ async function run(phone, hour) {
       await button('Pause recording').waitFor();
       await button('Close Marry me.').click();
       await page.locator('video[data-office-memory=proposal]').waitFor({ state: 'detached' });
+      await page.waitForTimeout(600);
+      await look([-.48, 1.73, -.69], [-2.5, 1.84, -.69]);
+      if (phone) await click([page.viewportSize().width / 2, page.viewportSize().height / 2]);
+      else await button('Inspect physician coat').press('Enter');
+      const link = page.locator('.garment-link');
+      await link.waitFor();
+      assert.equal(await link.getAttribute('target'), '_blank');
+      assert.match(await link.getAttribute('href'), /^https:\/\/chamhosp\.co\.kr\//);
+      await page.waitForFunction(() => window.office().scene.getObjectByName('Hanging physician coat')?.isGroup, null, { timeout: 15000 });
+      await page.waitForTimeout(900);
+      assert.equal(await page.locator('canvas').first().evaluate(c => c.getBoundingClientRect().left), 0);
+      await inspect('Hanging physician coat');
+      await inspect('Chamjoeun Hospital pocket embroidery');
+      await snap('coat');
+      await page.keyboard.press('Escape');
+      await link.waitFor({ state: 'detached' });
     }
   } catch (e) {
-    errors.push(e.message);
+    errors.push(e.stack ?? e.message);
     await snap('failure');
   } finally {
     await writeFile(prefix + '.json', JSON.stringify({ rows, errors, media }, null, 2));
