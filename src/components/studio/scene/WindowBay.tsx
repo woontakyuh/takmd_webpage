@@ -10,6 +10,8 @@ export function WindowBay({ rear = false, blindLift, night }: {
   const { leftX, farZ, window: { bottom, top, width } } = ROOM.architecture;
   const span = rear ? -2 * leftX : width;
   const modules = rear ? 4 : 5;
+  // Place the blind joint on an upright, including on the five-bay side.
+  const joint = (Math.floor(modules / 2) / modules - .5) * span;
   const { inspection, setInspection } = useSceneInspection();
   const view = useSceneAction({
     disabled: !!inspection,
@@ -29,12 +31,14 @@ export function WindowBay({ rear = false, blindLift, night }: {
     <Block radius={0} size={[span, .135, .18]} position={[0, top, .085]} color={frame} />
     {([0, 1] as const).map(i => {
       const drop = .012 + (top - bottom - .06) * (1 - blindLift[i]);
-      return <group key={i} position={[(i ? 1 : -1) * span / 4, top - .058, .108]}>
+      const edge = (i ? .5 : -.5) * span;
+      const panel = Math.abs(edge - joint);
+      return <group key={i} position={[(edge + joint) / 2, top - .058, .108]}>
         <mesh position={[0, -drop / 2, 0]}>
-          <planeGeometry args={[span / 2 - .015, drop]} />
+          <planeGeometry args={[panel, drop]} />
           <meshStandardMaterial color="#d7cfc1" roughness={.94} />
         </mesh>
-        <Block radius={0} size={[span / 2 - .016, .018, .022]} position={[0, -drop, 0]} color="#afa697" />
+        <Block radius={0} size={[panel, .018, .022]} position={[0, -drop, 0]} color="#afa697" />
       </group>;
     })}
   </group>;

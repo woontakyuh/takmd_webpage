@@ -124,8 +124,11 @@ const fragmentShader = `
       }
       float rail = 1. - smoothstep(.012,.03 + aa.y,abs(fract(grid.y)-.28));
       if (residential) color = mix(color, vec3(.69,.74,.73)*(1.-.8*night), rail * .48 * (1. - aa.y * 2.));
-    } else if (surface.a == 8.) {
-      float slope = clamp(geo.y / 770.,0.,1.);
+    } else if (surface.a == 8. || surface.a == 10.) {
+      // Adjacent DEM peaks may be kilometres apart. Shade across the elevation
+      // angle and use one haze distance per ridge, retaining actual depth.
+      float slope = smoothstep(-.025, .065, pane.y / reach);
+      reach = surface.a == 8. ? 5800. : 13400.;
       color = mix(surface.rgb * (.72 + .26 * slope), vec3(.035,.082,.125),night);
     } else if (surface.a == 9.) {
       float leaf = .6*hash(floor(geo.xz/14.))+.4*hash(floor(geo.xz/5.));

@@ -261,7 +261,7 @@ function mountains(land: Batch) {
         height * fraction - (1 - fraction) * 20];
     };
     for (let i = 0; i < band.length; i++) {
-      land.face([peak(i, 0), peak(i + 1, 0), peak(i + 1, 1), peak(i, 1)], layer ? 0x6c8799 : 0x597d74, 8);
+      land.face([peak(i, 0), peak(i + 1, 0), peak(i + 1, 1), peak(i, 1)], layer ? 0x6c8799 : 0x597d74, layer ? 10 : 8);
     }
   });
 }
