@@ -102,10 +102,10 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
       if (!surface && ratio > Math.min(limit, 1.25) && width && height) {
         motion.current = surface = motionSurface(gl, width, height, limit);
       }
-      // Keep 1x exhibit transitions in the same buffer as the reading view.
-      // Free orbit still uses the smaller motion surface on software GPUs.
-      const inspecting = software && ratio === 1 && studio?.hasAttribute('data-selected');
-      const reduced = moving && !inspecting && Math.min(density, limit) < ratio ? surface : undefined;
+      // Avoid the extra copy for small 1x reading views. On larger software
+      // canvases the cost of full-resolution shading slows the camera itself.
+      const direct = software && ratio === 1 && width * height <= 400_000 && studio?.hasAttribute('data-selected');
+      const reduced = moving && !direct && Math.min(density, limit) < ratio ? surface : undefined;
       reduced?.begin(density);
       state.advance(state.clock.elapsedTime + step);
       reduced?.present();
