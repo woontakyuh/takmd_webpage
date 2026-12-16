@@ -22,7 +22,7 @@ function specimen(name: keyof typeof packed, height: number) {
   const index = Uint8Array.from(atob(faces), c => c.charCodeAt(0));
   const xyz = [], colors = [], tint = new Color();
   const size = name === 'spine' ? [height * .658, height, height * .611]
-    : name === 'pig' ? [.33, .1975, .36] : [.282, .9, .524];
+    : [.33, .1975, .36];
   for (let i = 0; i < bytes.length; i += 5) {
     xyz.push((bytes[i] / 255 - .5) * size[0], bytes[i + 1] / 255 * size[1], (bytes[i + 2] / 255 - .5) * size[2]);
     const rgb = bytes[i + 3] + 256 * bytes[i + 4];
@@ -43,7 +43,6 @@ function specimen(name: keyof typeof packed, height: number) {
   }
   mesh.setIndex(facesDecoded);
   mesh.computeVertexNormals();
-  if (name === 'coat') mesh.translate(.0126, -.877, -.001);
   if (name === 'pig') mesh.rotateY(Math.PI / 2);
   return mesh;
 }
@@ -72,9 +71,43 @@ export function miniatureGeometry(item: Miniature, spineHeight: number) {
   }
   const silver = 0xcad0cf, black = 0x252526;
   if (item === 'coat' || item === 'gi') {
-    const jacket = specimen('coat', spineHeight);
+    // Shared rings keep the normals continuous across the folds. The cuffs
+    // and hem stay open, with a darker lip just inside the fabric.
+    const gi = item === 'gi';
+    const cloth = new Color(gi ? 0xeee9dc : 0xf7f6f0);
+    function drape(rows: number[][], side = 0) {
+      const p = [], rgb = [], index = [];
+      const n = 28;
+      for (const [i,[y,rx,rz,z=0,x=0]] of rows.entries()) {
+        for (let j=0; j<n; j++) {
+          const a = 2*Math.PI*j/n;
+          const fold = Math.sin(a*6+y*2)*.055 + Math.sin(a*3-y)*.04;
+          const shade = (i===rows.length-1 ? .51 : .94) + fold;
+          p.push((x+rx*Math.cos(a)*(1+fold))*(gi?1.08:1), y*(gi ? .93:1),
+            (side*z+rz*Math.sin(a))*(gi?1.19:1));
+          rgb.push(cloth.r*shade,cloth.g*shade,cloth.b*shade);
+          if (i) {
+            const k=i*n+j, l=i*n+(j+1)%n;
+            index.push(k-n,l-n,k,l-n,l,k);
+          }
+        }
+      }
+      const g = new BufferGeometry();
+      g.setAttribute('position',new Float32BufferAttribute(p,3));
+      g.setAttribute('color',new Float32BufferAttribute(rgb,3));
+      g.setIndex(index);
+      g.computeVertexNormals();
+      add(g);
+    }
+    drape([[-.074,.046,.067],[-.108,.064,.085],[-.142,.075,.18],[-.19,.089,.191],
+      [-.32,.096,.18],[-.55,gi ? .082:.088,.165],[-.71,.11,.18],[-.877,.144,.188],[-.861,.137,.181]]);
+    for (const side of [-1,1]) {
+      drape([[-.138,.024,.02,.153],[-.157,.065,.052,.171],[-.224,.077,.067,.184],
+        [-.42,.066,.061,.201,.012],[-.52,.066,.058,.202,.039],[-.69,.053,.05,.21,.082],
+        [-.682,.043,.04,.21,.082]],side);
+      rod([.048,-.085,.056*side],[.091,-.255,.016*side],.016,0xe6e3db,.009);
+    }
     if (item === 'gi') {
-      jacket.scale(1.08, .93, 1.19);
       const blue = 0x2d4976;
       box([.086, -.55, 0], [.12, .058, .32], blue);
       for (const side of [-1, 1]) {
@@ -82,7 +115,7 @@ export function miniatureGeometry(item: Miniature, spineHeight: number) {
         rod([.069, -.23, side * .116], [.129, -.54, -side * .04], .021, 0xe4dfd5);
       }
     }
-    add(jacket);
+    if (!gi) rod([.094,-.25,0],[.1,-.69,0],.004,0xd1cdc5);
     rod([0, -.104, 0], [0, -.011, 0], .004, black);
     for (let i = 0; i < 9; i++) {
       const hook = (t: number): Point => [0, -.01 + .032 * Math.sin(t * Math.PI / 8), -.026 + .026 * Math.cos(t * Math.PI / 8)];

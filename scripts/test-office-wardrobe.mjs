@@ -56,7 +56,7 @@ try {
       assert.equal(page.context().pages().length, 1);
       const copy = await page.locator('.room-archive-caption').innerText();
       if (coat) {
-        for (const word of ['참조은병원', '척추센터', '임상교수', '병원 홈페이지']) assert.ok(copy.includes(word));
+        for (const word of ['Chamjoeun General Hospital', 'Spine Center', 'Clinical Professor', 'Hospital website']) assert.ok(copy.includes(word));
         assert.match(await link.getAttribute('href'), /^https:\/\/chamhosp\.co\.kr\//);
         assert.equal(await link.getAttribute('target'), '_blank');
       } else assert.equal(await link.getAttribute('href'), '/jiu-jitsu');

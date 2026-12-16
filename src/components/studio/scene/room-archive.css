@@ -22,3 +22,19 @@
 .room-archive-caption:has(.garment-link) { box-sizing: border-box; padding: 16px 18px; max-height: 42dvh; background: #faf7f0f7; border-radius: 9px; color: #38342f; text-shadow: none; box-shadow: 0 5px 25px #251d171f; }
 .studio[data-night='true'] .room-archive-caption:has(.garment-link) { color: #faf7f0; background: #282824f7; text-shadow: none; }
 @media (max-width: 759px) { .room-archive-caption:has(.garment-link) { padding: 10px 14px; } .room-archive-caption:has(.garment-link) h2 { font-size: 18px; } }
+
+.room-archive-caption:has([role="status"]) {
+  top: auto;
+  bottom: 9%;
+  left: 50%;
+  transform: translateX(-50%) !important;
+  width: auto !important;
+  background: var(--studio-ink, #26312e);
+  color: #fff;
+  text-shadow: none;
+  border-radius: 8px;
+  padding: 8px 16px;
+  text-align: center;
+}
+.room-archive-caption:has([role="status"]) h2 { font: 500 14px/1.4 Manrope, sans-serif; }
+.room-archive-caption:has([role="status"]) .room-archive-label { display: none; }

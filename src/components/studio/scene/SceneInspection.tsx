@@ -14,6 +14,8 @@ export type SceneInspection = {
 export type AwardSubject = 'KOSESS Best Shorts Award' | 'Award photo interaction';
 
 type InspectionContext = {
+  readonly giReady: boolean;
+  readonly setGiReady: (value: boolean) => void;
   readonly windowZoom: number;
   readonly setWindowZoom: (zoom: number) => void;
   readonly awardSubject: AwardSubject | null;
@@ -25,12 +27,13 @@ type InspectionContext = {
 const Context = createContext<InspectionContext | null>(null);
 
 export function SceneInspectionProvider({ children }: { readonly children: ReactNode }) {
+  const [giReady, setGiReady] = useState(false);
   const [inspection, setInspection] = useState<SceneInspection | null>(null);
   const [awardSubject, setAwardSubject] = useState<AwardSubject | null>(null);
   const [windowZoom, setWindowZoom] = useState(1);
   useEffect(() => { if (inspection?.id !== 'window') setWindowZoom(1); }, [inspection]);
-  const value = useMemo(() => ({ inspection, setInspection, awardSubject, setAwardSubject, windowZoom, setWindowZoom }),
-    [inspection, awardSubject, windowZoom]);
+  const value = useMemo(() => ({ giReady, setGiReady, inspection, setInspection, awardSubject, setAwardSubject, windowZoom, setWindowZoom }),
+    [giReady, inspection, awardSubject, windowZoom]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

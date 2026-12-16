@@ -86,7 +86,7 @@ function isVisibleSurface(object: Object3D): boolean {
 
 export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, viewCommand, roomReady, bookshelfVisit, reading, entry, onEntryComplete, readingObject = null }: CameraRigProps) {
   const { editing, layout } = useArrangement();
-  const { inspection, setInspection, awardSubject, setAwardSubject, windowZoom } = useSceneInspection();
+  const { inspection, setInspection, awardSubject, setAwardSubject, windowZoom, giReady } = useSceneInspection();
   const screenFocused = selected === 'education' || selected === 'ai';
   const windowView = inspection?.id === 'window';
   const cameraLocked = windowView || !roomReady || editing || (reading && (selected === 'ai' || selected === 'research')) || Boolean(readingObject);
@@ -126,6 +126,9 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     return { position: [position.x, position.y, position.z], target: [centre.x, centre.y, centre.z], zoom: 1 };
   }, [readingObject, scene, size.width, size.height, selected, compact]);
   const focusPose = useCallback((): CameraPose => {
+    if (selected === 'bjj' && !giReady) {
+      return { position: [.55, 1.43, -.94], target: [-2.5, 1.36, -.94], zoom: 1 };
+    }
     if (selected === 'award-photo' && ACADEMIC_OFFICE) {
       const name = awardSubject ?? 'Award photo interaction';
       const object = scene.getObjectByName(name);
@@ -142,7 +145,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     : selected === 'research' ? reading ? folioReadingPose(size.width, size.height) : { position: [ROOM.folio.stowed.position[0], 1.65, ROOM.folio.stowed.position[2] - .5], target: [ROOM.folio.stowed.position[0], ROOM.folio.stowed.position[1] + .02, ROOM.folio.stowed.position[2]], zoom: 1 }
     : selected === 'surfing' ? surfboardReadingPose(size.width, size.height)
     : (compact ? MOBILE_FOCUS : FOCUS)[selected ?? 'research'], selected ?? 'research', layout);
-  }, [selected, compact, layout, size.width, size.height, reading, sheetPose, tvTeachingPath, scene, awardSubject]);
+  }, [selected, compact, layout, size.width, size.height, reading, sheetPose, tvTeachingPath, scene, awardSubject, giReady]);
   const activeView = useRef<0 | 1 | 2 | 3 | 4>(viewCommand.view);
   const lastViewSequence = useRef(viewCommand.sequence);
   useLayoutEffect(() => {
@@ -510,7 +513,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
         || orbit.target.distanceTo(scratch.target.set(...currentPose.target)) > CAMERA_TOLERANCE)) {
       transition.current = toTransition('guide', currentPose);
     }
-  }, [bookshelfVisit, compact, selected, size.height, size.width, entry]);
+  }, [bookshelfVisit, compact, selected, size.height, size.width, entry, giReady]);
 
   useEffect(() => {
     if (!(camera instanceof PerspectiveCamera)) return;

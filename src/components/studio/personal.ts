@@ -11,10 +11,10 @@ export const PERSONAL_LINKS = {
 } as const;
 
 export const workplace = {
-  label: appointment.hospital,
-  title: '참조은병원',
-  description: `2026년 11월부터 참조은병원 척추센터에서 임상교수로 근무하고 있습니다. ${appointment.role}, ${appointment.center} · ${appointment.year}. Affiliated with ${appointment.affiliate}.`,
-  action: '병원 홈페이지',
+  label: 'Workplace',
+  title: appointment.hospital,
+  description: `${appointment.role}, ${appointment.center} · ${appointment.year}. Affiliated with ${appointment.affiliate}.`,
+  action: 'Hospital website',
   href: PERSONAL_LINKS.hospital,
 } as const;
 

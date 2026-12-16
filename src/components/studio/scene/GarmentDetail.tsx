@@ -112,6 +112,13 @@ function HangingGarment({ url, file = url, emblem }: HangingGarmentProps) {
     const coatMeshes: Mesh[] = [];
     model.traverse((child) => {
       if (!(child instanceof Mesh)) return;
+      // The loader cache is shared across mounts. Fade only private materials.
+      const copy = (source: Material) => {
+        const material = source.clone();
+        ownedMaterials.push(material);
+        return material;
+      };
+      child.material = Array.isArray(child.material) ? child.material.map(copy) : copy(child.material);
       child.castShadow = true;
       child.receiveShadow = true;
       if (url === COAT_URL) {

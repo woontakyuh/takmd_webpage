@@ -1,11 +1,11 @@
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Group } from 'three';
 import type { StudioSceneProps } from '../types';
 import { personalInterests, workplace } from '../personal';
 import { useArrangement } from '../arrangement';
-import { DoctorCoat, JiuJitsuGi } from './Garment';
+import { Garment } from './Garment';
 import { RACK_RAIL_HALF_HEIGHT } from './GarmentRack';
 import { Interactive } from './Interactive';
 import { garmentCenter, garmentFront, giX, railDepth, railHeight } from './officePlan';
@@ -32,13 +32,17 @@ function GarmentDisplay({ coat, x, reading = false, reducedMotion }: {
   const group = useRef<Group>(null);
   const { width, height } = useThree(state => state.size);
   const { editing } = useArrangement();
-  const { inspection, setInspection } = useSceneInspection();
+  const { inspection, setInspection, setGiReady } = useSceneInspection();
   const id = coat ? 'physician-coat' : 'control-gi';
+  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const pending = inspection?.id === id + '-pending';
   const active = inspection?.id === id;
+  const ready = status === 'ready';
+  useEffect(() => { if (!coat) setGiReady(ready); }, [coat, ready, setGiReady]);
   const span = coat ? .52 : .62;
   useFrame(({ invalidate }, delta) => {
     if (!hanger.current) return;
-    const end = active || reading ? 1 : 0;
+    const end = ready && (active || reading) ? 1 : 0;
     if (progress.current === end) return;
     progress.current = reducedMotion ? end : Math.max(0, Math.min(1,
       progress.current + Math.sign(end - progress.current) * Math.min(delta, .05) / .52));
@@ -50,24 +54,34 @@ function GarmentDisplay({ coat, x, reading = false, reducedMotion }: {
   });
   const approach = useCallback(() => {
     if (!group.current) return;
+    if (!ready) {
+      setInspection({ id: id + '-pending', position: [width < 760 ? -.22 : .55, 1.43, -.94],
+        target: [-2.5, 1.36, -.94] });
+      return;
+    }
     setInspection({ id, ...archivePose(group.current, { width, height }, span, .87, true) });
-  }, [id, width, height, setInspection, span]);
+  }, [id, width, height, setInspection, span, ready]);
   const close = useCallback(() => setInspection(null), [setInspection]);
-  const { handlers } = useCabinetAction({ disabled: editing || active, onActivate: approach, visualAccent: true });
-  useEffect(() => { if (active) approach(); }, [active, approach]);
+  const { handlers } = useCabinetAction({ disabled: editing || active || pending, onActivate: approach, visualAccent: true });
+  useEffect(() => { if (active || (pending && ready)) approach(); }, [active, pending, ready, approach]);
   const gi = personalInterests.bjj;
   const copy = coat ? workplace : { label: gi.eyebrow, title: gi.object, description: gi.description, action: gi.action, href: gi.route };
   return <group ref={group} name={id} position={[x, garmentCenter, garmentFront]} rotation={[0, Math.PI, 0]} {...handlers}>
     <group ref={hanger} name={id + '-hanger'} position={[0, 0, garmentFront - railDepth]}>
       <group position={[0, railHeight - garmentCenter + RACK_RAIL_HALF_HEIGHT * (1 - .835), 0]} scale={.835}>
-        {coat ? <DoctorCoat focused={active} /> : <JiuJitsuGi focused={active || reading} />}
+        <Garment coat={coat} requested={pending || active || reading} onStatus={setStatus} />
       </group>
     </group>
-    {!editing && !active && <Html center style={{ pointerEvents: 'none' }}>
+    {!editing && !active && !pending && <Html center style={{ pointerEvents: 'none' }}>
       <button type="button" className="whisky-lecture-trigger" aria-label={coat ? 'Inspect physician coat' : 'Inspect Control gi'}
         onClick={event => { event.stopPropagation(); if (!event.detail) approach(); }} />
     </Html>}
-    {active && <RoomArchiveCaption object={group} width={span} height={.87} side
+    {pending && !ready && <RoomArchiveCaption object={group} width={span} height={.87} side
+      label="Wardrobe" title={status === 'failed' ? 'Detail unavailable' : 'Loading detail…'}
+      description={status === 'failed' ? 'Please reload to try again.' : ''} onClose={close}>
+      <span role="status" className="studio-sr-only">{status === 'failed' ? 'Detail unavailable' : 'Loading detail…'}</span>
+    </RoomArchiveCaption>}
+    {active && ready && <RoomArchiveCaption object={group} width={span} height={.87} side
       label={copy.label} title={copy.title} description={copy.description} onClose={close}>
       <a className="garment-link" href={copy.href} target="_blank" rel="noopener noreferrer">{copy.action} <span aria-hidden="true">↗</span></a>
     </RoomArchiveCaption>}

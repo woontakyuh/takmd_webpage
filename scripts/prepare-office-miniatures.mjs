@@ -67,6 +67,5 @@ async function miniature(name, triangles) {
 const models = {
   spine: await miniature('spine', 6100),
   pig: await miniature('pig', 2100),
-  coat: await miniature('coat', 3650),
 };
 writeFileSync(new URL('../src/components/studio/scene/office-miniatures.json', import.meta.url), JSON.stringify(models) + '\n');

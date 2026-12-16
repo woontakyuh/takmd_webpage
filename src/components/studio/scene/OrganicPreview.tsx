@@ -1,8 +1,7 @@
 import { Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useTexture } from '@react-three/drei';
-import { DoubleSide, SRGBColorSpace, Vector3 } from 'three';
+import { DoubleSide, Vector3 } from 'three';
 import type { Group } from 'three';
 import { SceneBoundary } from '../OfficePoster';
 import { useIdleDetail } from './motionIdle';
@@ -26,19 +25,6 @@ function DetailDraw({ children, preview }: { readonly children: ReactNode; reado
   const invalidate = useThree(state => state.invalidate);
   useLayoutEffect(() => invalidate(), [visible, invalidate]);
   return <>{!visible && preview}<group visible={visible}>{children}</group></>;
-}
-
-function PocketLogo() {
-  const patch = useTexture('/models/garments/chamjoeun-pocket-embroidery.webp');
-  useLayoutEffect(() => {
-    patch.colorSpace = SRGBColorSpace;
-    patch.needsUpdate = true;
-  }, [patch]);
-  return <mesh name="Chamjoeun Hospital pocket embroidery" position={[.077, -.395, -.097]}
-    rotation={[0, Math.PI / 2, 0]} receiveShadow>
-    <planeGeometry args={[.0965, .11]} />
-    <meshStandardMaterial map={patch} transparent alphaTest={.05} roughness={1} depthWrite={false} />
-  </mesh>;
 }
 
 type PreviewProps = { readonly item: Miniature; readonly focused?: boolean; readonly children: ReactNode };
@@ -72,7 +58,6 @@ export function OrganicPreview({ item, focused = false, children }: PreviewProps
     else invalidate();
   });
   const preview = <mesh name={names[item]} geometry={geometry} visible castShadow receiveShadow>
-    {item === 'coat' && <PocketLogo />}
     <meshStandardMaterial vertexColors side={DoubleSide} roughness={item === 'scope' ? .32 : .74}
       metalness={item === 'scope' ? .52 : 0} />
   </mesh>;
