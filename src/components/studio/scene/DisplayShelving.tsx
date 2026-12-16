@@ -1,3 +1,4 @@
+import { useRenderTier } from './Device';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Color, DataTexture, LinearFilter, Object3D } from 'three';
@@ -52,6 +53,7 @@ function backlight() {
 }
 
 export function DisplayShelving({ lamp, wood }: { readonly lamp: number; readonly wood: Texture }) {
+  const low = useRenderTier() === 'low';
   const wash = useMemo(backlight, []);
   useEffect(() => () => wash.dispose(), [wash]);
   const chrome = <meshStandardMaterial metalness={1} roughness={.18} envMapIntensity={sample ? .94 : .65} />;
@@ -75,10 +77,10 @@ export function DisplayShelving({ lamp, wood }: { readonly lamp: number; readonl
       <meshStandardMaterial roughness={.72} emissiveMap={wash} emissive={!sample ? '#ffd29b' : '#ffb46b'} emissiveIntensity={!sample ? .038 + lamp * .37 : lamp * .33} />
     </Batch>
     <Batch name="Chrome uprights, edging and hardware" items={parts.rods}>
-      <cylinderGeometry args={[1, 1, 1, 20]} />{chrome}
+      <cylinderGeometry args={[1, 1, 1, low ? 12 : 20]} />{chrome}
     </Batch>
     <Batch name="Chrome shelf ball joints" items={parts.joints}>
-      <sphereGeometry args={[1, 18, 12]} />{chrome}
+      <sphereGeometry args={low ? [1, 10, 7] : [1, 18, 12]} />{chrome}
     </Batch>
     <Batch name="3000 K shelf strips" items={parts.strips} shadow={false}>
       <boxGeometry />

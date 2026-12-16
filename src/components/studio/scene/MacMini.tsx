@@ -1,3 +1,4 @@
+import { useRenderTier } from './Device';
 import { DoubleSide, ExtrudeGeometry, InstancedMesh, MeshStandardMaterial, Object3D } from 'three';
 import { MacMiniStickers } from './MacMiniStickers';
 import { useEffect, useMemo } from 'react';
@@ -74,9 +75,10 @@ function MacMiniBase() {
 }
 
 function MacMiniVentSlots() {
+  const low = useRenderTier() === 'low';
   const slots = useMemo(() => {
     const geometry = new ExtrudeGeometry(roundedRectangle(0.0019, 0.0058, 0.00045), {
-      depth: 0.0007, bevelEnabled: false, curveSegments: 12,
+      depth: 0.0007, bevelEnabled: false, curveSegments: low ? 2 : 12,
     });
     const material = new MeshStandardMaterial({ color: PALETTE.graphite, roughness: 0.72, metalness: 0.08, side: DoubleSide });
     const mesh = new InstancedMesh(geometry, material, 50);
@@ -96,7 +98,7 @@ function MacMiniVentSlots() {
     mesh.computeBoundingBox();
     mesh.computeBoundingSphere();
     return mesh;
-  }, []);
+  }, [low]);
   useEffect(() => () => { slots.geometry.dispose(); slots.material.dispose(); slots.dispose(); }, [slots]);
   return <primitive object={slots} />;
 }

@@ -82,7 +82,7 @@ export function PhysicalBook({ display, book, spineDetail, showDetails, page, op
         <Solid name="front-cover-board" size={[w, h, board]}
           position={[w / 2, 0, leftDepth + board / 2]} color={book.binding} />
         {(showDetails || (display && (exposed || spineDetail))) && <Suspense fallback={null}>
-          <BookSurfaceMesh surface={book.cover} width={w} height={h} name={`book-cover-${book.id}`}
+          <BookSurfaceMesh detail={active} surface={book.cover} width={w} height={h} name={`book-cover-${book.id}`}
             position={[w / 2, 0, leftDepth + board + .00003]} />
         </Suspense>}
       </group>

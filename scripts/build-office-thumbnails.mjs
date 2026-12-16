@@ -9,6 +9,8 @@ const sizes = {
   '/models/garments/chamjoeun-pocket-embroidery.webp': 128,
   '/images/profile-chamjoeun-front.webp': 192,
   '/models/books/spines.webp': 208,
+  '/models/books/emory-cover.webp': 256,
+  '/models/books/csrs-cover.webp': 256,
   '/models/gold-award/satin-grain.webp': 96,
   '/textures/interior/oak/normal.jpg': 192,
   '/textures/interior/oak/diffuse.webp': 512,
