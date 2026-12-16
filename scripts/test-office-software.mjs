@@ -35,6 +35,9 @@ async function inspect(page, id) {
       requestAnimationFrame(tick);
     }));
     if (studio.dataset.selected !== id) throw Error('Failed to open ' + id);
+    if (id === 'surfing' && !document.querySelector('.surfboard-story[open]')?.checkVisibility({ visibilityProperty: true })) {
+      throw Error('Surfing story is not visible');
+    }
     const sorted = frames.toSorted((a, b) => a - b);
     navigate('/');
     return { id, p90: sorted[Math.ceil(.9 * sorted.length) - 1], max: sorted.at(-1), frames };
@@ -51,7 +54,15 @@ async function measure({ width, height, scale, throttle }, origin) {
     await page.route('**/api/visits', route => route.fulfill({ status: 204 }));
     const session = await page.context().newCDPSession(page);
     await session.send('Emulation.setCPUThrottlingRate', { rate: throttle });
-    await page.clock.setFixedTime(new Date('2026-12-16T12:00:00+09:00'));
+    // Freeze only civil time. The Playwright clock replaces Performance and
+    // can hide the renderer's native marks from the probe.
+    await page.addInitScript(stamp => {
+      const NativeDate = Date;
+      globalThis.Date = class extends NativeDate {
+        constructor(...args) { super(...(args.length ? args : [stamp])); }
+        static now() { return stamp; }
+      };
+    }, Date.parse('2026-12-16T12:00:00+09:00'));
     await page.addInitScript(() => {
       window.ticks = [];
       function tick(t) {

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { OfficeIcon } from './OfficeIcon';
 import { SURFBOARD_STORY } from './personal';
+import { ACADEMIC_OFFICE } from './scene/roomEdition';
 import { surfboardReadingLayout } from './scene/surfboardReading';
 import './scene/collection-inspection.css';
 import './surfboard-story.css';
@@ -39,7 +40,7 @@ export function SurfboardStory({ onClose }: { readonly onClose: () => void }) {
       window.removeEventListener('keydown', escape);
     };
   }, [onClose]);
-  return <dialog ref={dialog} className="collection-inspection-copy surfboard-story" aria-labelledby="surfboard-story-title"
+  return <dialog ref={dialog} data-photo-story={ACADEMIC_OFFICE || undefined} className="collection-inspection-copy surfboard-story" aria-labelledby="surfboard-story-title"
     aria-modal="false" lang="en" onCancel={event => { event.preventDefault(); onClose(); }}>
     <button type="button" className="surfboard-story-close" onClick={onClose} aria-label="Close surfing story"><OfficeIcon name="close" /></button>
     <p className="collection-inspection-label">{SURFBOARD_STORY.title}</p>
