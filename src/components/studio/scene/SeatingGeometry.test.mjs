@@ -1,10 +1,11 @@
 import { expect, test } from 'bun:test';
-import { Box3, Vector3 } from 'three';
+import { Box3, PerspectiveCamera, Vector3 } from 'three';
 import { sofaGeometry } from './LoungeSofa';
 import { readFileSync } from 'node:fs';
 import { GLTFLoader, MeshoptDecoder } from 'three-stdlib';
 import { officeChairGeometry } from './OfficeChair';
-import { tableGeometry } from './NoguchiTable';
+import { tableGeometry, tableOpacity } from './NoguchiTable';
+import { MOBILE_TOUR, ROOM, TOUR } from './config';
 
 const models = [
   ['Soft Pad chair', officeChairGeometry, [.641, 1.08, .662]],
@@ -97,3 +98,18 @@ for (const [name, expected] of [['lounge', [.85, .84, .89]], ['ottoman', [.66, .
     size.forEach((extent, i) => expect(Math.abs(extent - expected[i])).toBeLessThan(.001));
   });
 }
+
+test('Front clears the tabletop and a deliberate look at the table restores it', () => {
+  const top = new Vector3(...ROOM.table.position);
+  top.y += .37;
+  for (const [pose, fov, aspect] of [[TOUR[1], 60, 1.6], [MOBILE_TOUR[1], 72, 393 / 852]]) {
+    const camera = new PerspectiveCamera(fov, aspect, .015, 60);
+    camera.position.set(...pose.position);
+    camera.lookAt(...pose.target);
+    camera.updateMatrixWorld();
+    expect(tableOpacity(camera, top.clone())).toBe(0);
+    camera.lookAt(top);
+    camera.updateMatrixWorld();
+    expect(tableOpacity(camera, top.clone())).toBe(1);
+  }
+});

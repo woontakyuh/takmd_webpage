@@ -1,5 +1,8 @@
-import { ExtrudeGeometry, FrontSide, MeshPhysicalMaterial, Shape } from 'three';
-import { useEffect, useMemo } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { ExtrudeGeometry, FrontSide, MathUtils, MeshPhysicalMaterial, Shape, Vector3 } from 'three';
+import type { Camera, Group, MeshStandardMaterial } from 'three';
+import { useEffect, useMemo, useRef } from 'react';
+import { useArrangement } from '../arrangement';
 import { join } from './SeatingGeometry';
 
 type NoguchiTableProps = {
@@ -7,23 +10,33 @@ type NoguchiTableProps = {
   readonly rotation?: [number, number, number];
 };
 
+const faceOpacity = .42, edgeOpacity = .92;
+
+// Fade a nearby tabletop that enters from the bottom of the frame. Looking
+// down at the table or stepping back for a wider view restores it.
+export function tableOpacity(camera: Camera, top: Vector3) {
+  const distance = top.distanceTo(camera.position);
+  const y = top.project(camera).y;
+  return Math.max(MathUtils.smoothstep(y, -.6, -.32), MathUtils.smoothstep(distance, 2.8, 3.3));
+}
+
 export function createNoguchiGlassMaterials() {
   const face = new MeshPhysicalMaterial({
     name: 'Clear glass faces', color: '#c0ccd0', roughness: 0.1, metalness: 0,
-    transparent: true, opacity: 0.42, side: FrontSide, depthWrite: false,
+    transparent: true, opacity: faceOpacity, side: FrontSide, depthWrite: false,
     ior: 1.52, envMapIntensity: 1.8, specularIntensity: 1,
   });
   face.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
       float glassFacing = abs(dot(normal, normalize(vViewPosition)));
-      diffuseColor.a = mix(opacity, 0.83, pow(1.0 - glassFacing, 3.0));
+      diffuseColor.a = opacity * mix(1.0, 0.83 / 0.42, pow(1.0 - glassFacing, 3.0));
       #include <opaque_fragment>
     `);
   };
   face.customProgramCacheKey = () => 'noguchi-glass-facing-v1';
   const edge = new MeshPhysicalMaterial({
     name: 'Green glass cut edge', color: '#304039', roughness: 0.18, metalness: 0,
-    transparent: true, opacity: 0.92, side: FrontSide, depthWrite: false,
+    transparent: true, opacity: edgeOpacity, side: FrontSide, depthWrite: false,
     ior: 1.52, envMapIntensity: 0.7,
   });
   return { face, edge };
@@ -58,15 +71,28 @@ export function tableGeometry() {
 export function NoguchiTable({ position, rotation }: NoguchiTableProps) {
   const glass = useMemo(createNoguchiGlassMaterials, []);
   const model = useMemo(tableGeometry, []);
+  const table = useRef<Group>(null);
+  const legs = useRef<MeshStandardMaterial>(null);
+  const point = useMemo(() => new Vector3(), []);
+  const { editing } = useArrangement();
+  useFrame(({ camera }) => {
+    if (!table.current || !legs.current) return;
+    const top = table.current.localToWorld(point.set(0, .37, 0));
+    const opacity = editing ? 1 : tableOpacity(camera, top);
+    table.current.visible = opacity > 0;
+    legs.current.opacity = opacity;
+    glass.face.opacity = faceOpacity * opacity;
+    glass.edge.opacity = edgeOpacity * opacity;
+  }, .5);
   useEffect(() => () => {
     glass.face.dispose();
     glass.edge.dispose();
     model.legs.dispose();
     model.glass.dispose();
   }, [glass, model]);
-  return <group name="Noguchi coffee table" position={position} rotation={rotation}>
+  return <group ref={table} name="Noguchi coffee table" position={position} rotation={rotation}>
     <mesh name="Interlocking sculpted ash legs" geometry={model.legs} castShadow receiveShadow>
-      <meshStandardMaterial color="#a58f75" roughness={.53} />
+      <meshStandardMaterial ref={legs} transparent color="#a58f75" roughness={.53} />
     </mesh>
     <mesh name="Rounded triangular glass top" geometry={model.glass} material={[glass.face, glass.edge]} />
   </group>;

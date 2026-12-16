@@ -30,7 +30,11 @@ export function observeScene() {
     camera.updateMatrixWorld();
     const ray = new raycaster.constructor();
     ray.camera = camera;
-    const near = [], lamps = [];
+    const near = [], lamps = [], table = [];
+    // The foreground edge extends beyond the 1.6 m near check at the door.
+    if (subject === 'Front' || subject === 'Entry') {
+      scene.getObjectByName('Noguchi coffee table')?.traverseVisible(m => { if (m.isMesh) table.push(m); });
+    }
     scene.traverseVisible(mesh => {
       if (mesh.name === 'Linen floor lamp') {
         mesh.traverse(child => { if (child.isMesh) lamps.push(child); });
@@ -63,6 +67,8 @@ export function observeScene() {
       }
       // A distant lamp beside the window belongs in the room view. Only near obstructions count.
       if (ray.intersectObjects(visibleLamps, false).length) blocked.add('Linen floor lamp');
+      ray.far = Infinity;
+      if (ray.intersectObjects(table, false).length) blocked.add('Noguchi coffee table');
     }
     return { subject, eye: camera.position.toArray(), target: controls.target.toArray(), fov: camera.getEffectiveFOV(),
       samples, lamps: lamps.length, blocked: [...blocked] };
