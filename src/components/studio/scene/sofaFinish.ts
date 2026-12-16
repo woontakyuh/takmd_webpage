@@ -2,7 +2,7 @@ import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } f
 import type { BufferGeometry } from 'three';
 import type { MeshStandardMaterial } from 'three';
 
-export const saddle = { color: '#966c53', seam: '#77523e', roughness: .52 };
+export const saddle = { color: '#aa795b', seam: '#77523e', roughness: .52 };
 export const chocolate = { color: '#503a31', roughness: .44, emissive: '#875b41' };
 
 export const leatherRim: MeshStandardMaterial['onBeforeCompile'] = shader => {
