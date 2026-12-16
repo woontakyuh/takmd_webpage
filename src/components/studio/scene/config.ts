@@ -114,7 +114,7 @@ export const TEACHING_WALL_POSE: CameraPose = {
 
 export const TOUR: typeof PERSONAL_TOUR = ACADEMIC_OFFICE ? [
   { position: [1.62, 6.85, -5.32], target: [0, .62, .1], zoom: 1 },
-  { position: [-2.17, 1.60, 2.79], target: [1.12, 1.38, -.65], zoom: 1 },
+  { position: [-2.17, 1.60, 2.73], target: [1.12, 1.38, -.71], zoom: 1 },
   TEACHING_WALL_POSE,
   libraryView([0,1.52,-1.4], [0,1.43,3.05]), { position: [0,1.53,2.68], target: [0,1.37,-1.7], zoom: 1 },
 ] : PERSONAL_TOUR;
@@ -167,7 +167,7 @@ export const PERSONAL_MOBILE_TOUR: readonly [CameraPose, CameraPose, CameraPose,
 
 export const MOBILE_TOUR: typeof PERSONAL_MOBILE_TOUR = ACADEMIC_OFFICE ? [
   { position: [.38, 8.63, -5.9], target: [0, .73, .1], zoom: 1 },
-  { position: [-2.17, 1.60, 2.79], target: [.37, 1.34, -1], zoom: 1 },
+  { position: [-2.17, 1.60, 2.73], target: [.37, 1.34, -1.06], zoom: 1 },
   TOUR[2], TOUR[3], TOUR[4],
 ] : PERSONAL_MOBILE_TOUR;
 
