@@ -78,9 +78,9 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
     const loop = demandFrames((delta, intervalMs) => {
       const idleFrame = ambientPending && intervalMs === 0;
       ambientPending = false;
-      // Desk travel is predictable. Allow up to three small submissions
+      // Desk travel is predictable. Allow up to two small submissions
       // in flight instead of waiting for a GPU round trip at every step.
-      while (context && pending.current.length >= (desk.moving ? 3 : 1)) {
+      while (context && pending.current.length >= (desk.moving ? 2 : 1)) {
         const fence = pending.current[0];
         if (context.clientWaitSync(fence, 0, 0) === context.TIMEOUT_EXPIRED) {
           // A slow software GPU can skip a river update instead of polling at display rate.
@@ -109,7 +109,7 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
       // At rest, the canvas still uses the full profile density.
       const pixels = width * height;
       const limit = software && ratio === 1
-        ? Math.max(.375, Math.min(.65, Math.sqrt(112_000 / pixels)))
+        ? Math.max(.375, Math.min(.65, Math.sqrt(96_000 / pixels)))
         : tierDensity(tier, pixels, dpr, true);
       if (surface && (surface.width !== width || surface.height !== height || surface.cap !== limit)) {
         surface.dispose();
@@ -125,15 +125,11 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
       const reduced = (moving || composing) && Math.min(density, limit) < ratio ? surface : undefined;
       reduced?.begin(software && desk.moving ? Math.min(.4, density) : density);
       state.advance(state.clock.elapsedTime + step);
-      // Let the software GPU consume the scene before submitting the
-      // full-size presentation quad to the same command buffer.
-      if (reduced && software) context?.flush();
       reduced?.present();
       if (composing && detail.uploaded === detail.expected) loop.wake();
       if (context) {
         const fence = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
         if (fence) pending.current.push(fence);
-        if (software) context.flush();
       }
       const changed = pose.elements.some((value, i) => Math.abs(value - camera.matrixWorld.elements[i]) > .00001)
         || !projection.equals(camera.projectionMatrix);

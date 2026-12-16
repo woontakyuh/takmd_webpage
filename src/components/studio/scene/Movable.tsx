@@ -6,6 +6,7 @@ import { useMemo, useRef, type ReactNode, type PointerEvent } from 'react';
 import { Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { FURNITURE, useArrangement, type FurnitureId } from '../arrangement';
 
+const deskBatch = { deskStage: true, batchRoot: true };
 export function Movable({ id, children, handle = true }: { readonly id: FurnitureId; readonly children: ReactNode; readonly handle?: boolean }) {
   const state = useArrangement(), pose = state.pose(id), item = FURNITURE[id];
   const { camera, gl, scene } = useThree();
@@ -22,7 +23,7 @@ export function Movable({ id, children, handle = true }: { readonly id: Furnitur
     math.ray.setFromCamera(math.pointer, camera);
     return math.ray.ray.intersectPlane(math.floor, math.hit);
   };
-  return <group ref={mount} name={`Furniture layout ${id}`} position={[item.center[0] + pose.x, lift?.offset ?? 0, item.center[2] + pose.z]} rotation={[0, pose.angle, 0]}>
+  return <group ref={mount} userData={lift ? deskBatch : undefined} name={`Furniture layout ${id}`} position={[item.center[0] + pose.x, lift?.offset ?? 0, item.center[2] + pose.z]} rotation={[0, pose.angle, 0]}>
     <group position={[-item.center[0], 0, -item.center[2]]}>{children}</group>
     {state.editing && handle && <Html center position={[0, item.handle, 0]} zIndexRange={[18, 12]}>
       <button className="office-move-handle" data-active={state.active === id} aria-label={`Move ${item.label}`} title={`Drag ${item.label}`}

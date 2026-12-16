@@ -116,7 +116,7 @@ export function PhoneMerge() {
         // batch, without breaking up unrelated walls and uploading them again.
         if (node.userData.batchRoot) break;
       }
-      if (anchor === object || anchor.parent !== scene) return;
+      if (anchor === object || (anchor.parent !== scene && !anchor.userData.deskStage)) return;
       const key = materialKey(object, material, anchor);
       const bucket = buckets.get(key) ?? { anchor, material, meshes: [] };
       bucket.meshes.push(object);

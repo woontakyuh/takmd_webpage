@@ -1,3 +1,4 @@
+import { deskTravelPass } from './deskTravelPass';
 import { folioReadingPose } from './folioFocus';
 import { deskLift } from './motionDeskLayout';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -29,6 +30,9 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
   useLayoutEffect(() => () => diffuse.dispose(), [diffuse]);
   const gl = useThree(state => state.gl);
   const scene = useThree(state => state.scene);
+  const travel = useMemo(() => software && low ? deskTravelPass(gl) : null, [software, low, gl]);
+  useLayoutEffect(() => () => travel?.dispose(), [travel]);
+  useLayoutEffect(() => { travel?.invalidate(); });
   useLayoutEffect(() => { scene.environmentIntensity = environmentIntensity; }, [scene, environmentIntensity]);
   const snapshots = useRef(new WeakMap<Mesh, ShadowSnapshot>());
   const previousCount = useRef(0);
@@ -211,6 +215,15 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
             probe.updateMatrixWorld();
             gl.render(scene,probe);
           }
+          if (travel) {
+            gl.setViewport(0, 0, Math.ceil(size.width * .4), Math.ceil(size.height * .4));
+            probe.position.set(ROOM.desk.position[0], ROOM.desk.height - .12, ROOM.chair.position[2]);
+            probe.lookAt(ROOM.desk.position[0], ROOM.desk.height, ROOM.desk.position[2]);
+            probe.updateMatrixWorld();
+            travel.render(scene, probe, true);
+            travel.render(scene, probe, true);
+            travel.invalidate();
+          }
         } finally {
           if (table && wasVisible !== undefined) table.visible = wasVisible;
           if (rear && rearVisible !== undefined) rear.visible = rearVisible;
@@ -218,7 +231,7 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
           gl.setViewport(viewport);
         }
       }
-      gl.render(scene, camera);
+      if (!travel?.render(scene, camera, deskLift(scene).moving)) gl.render(scene, camera);
     }
     finally {
       scene.matrixWorldAutoUpdate = autoUpdate;
