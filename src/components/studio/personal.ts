@@ -1,3 +1,5 @@
+import { appointment } from '../../data/appointment';
+
 export const PERSONAL_LINKS = {
   email: 'mailto:woontak.yuh@gmail.com',
   hospital: 'https://chamhosp.co.kr/?p=10_view&doctorId=125&dType=department',
@@ -8,11 +10,11 @@ export const PERSONAL_LINKS = {
   awardShort: 'https://www.youtube.com/shorts/UyUNSzS4AXs',
 } as const;
 
-export const physicianCoat = {
-  label: 'Chamjoeun Hospital · 참조은병원',
-  title: 'Physician’s coat · 진료 가운',
-  description: '참조은병원에서 진료할 때 입는 짧은 흰 가운입니다. The hospital emblem is embroidered on the chest pocket.',
-  action: '홈페이지로 이동',
+export const workplace = {
+  label: appointment.hospital,
+  title: '참조은병원',
+  description: `2026년 11월부터 참조은병원 척추센터에서 임상교수로 근무하고 있습니다. ${appointment.role}, ${appointment.center} · ${appointment.year}. Affiliated with ${appointment.affiliate}.`,
+  action: '병원 홈페이지',
   href: PERSONAL_LINKS.hospital,
 } as const;
 

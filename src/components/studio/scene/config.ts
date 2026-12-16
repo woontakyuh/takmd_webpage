@@ -144,7 +144,7 @@ function shiftDeskPose(pose: CameraPose): CameraPose {
 export const FOCUS: typeof PERSONAL_FOCUS = ACADEMIC_OFFICE ? {
   ...PERSONAL_FOCUS,
   education: { position: [0, 1.823, 1.02 + TV_WALL_SHIFT], target: [0, 1.823, 3.22 + TV_WALL_SHIFT], zoom: 1 },
-  bjj: libraryView([-1.194, 1.875, 1.48], [-1.194, 1.875, 3.08]),
+  bjj: libraryView([-1.194, 1.875, .85], [-1.194, 1.875, 2.45]),
   spine: libraryView([0, 1.48, 1.4], [0, 1.32, 3.04]),
   research: shiftDeskPose(PERSONAL_FOCUS.research),
   ai: { position: [0,1.10,deskZ-.48], target: [0,top+.235,deskZ+.3], zoom: 1 },
