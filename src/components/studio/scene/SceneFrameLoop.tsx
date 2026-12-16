@@ -1,3 +1,4 @@
+import { deskLift } from './motionDeskLayout';
 import { useThree } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import type { BlindLift } from '../types';
@@ -105,7 +106,7 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
       // At rest, the canvas still uses the full profile density.
       const pixels = width * height;
       const limit = software && ratio === 1
-        ? Math.max(.5, Math.min(.75, Math.sqrt(157_000 / pixels)))
+        ? Math.max(.375, Math.min(.65, Math.sqrt(112_000 / pixels)))
         : tierDensity(tier, pixels, dpr, true);
       if (surface && (surface.width !== width || surface.height !== height || surface.cap !== limit)) {
         surface.dispose();
@@ -114,10 +115,15 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
       if (!surface && ratio > Math.min(limit, 1.25) && width && height) {
         motion.current = surface = motionSurface(gl, width, height, limit);
       }
-      const reduced = moving && Math.min(density, limit) < ratio ? surface : undefined;
+      // The CPU rasterizer also needs a bounded fragment workload during desk
+      // travel and while successive map layers are being composited.
+      const detail = software && scene.getObjectByName('Banpo diorama')?.userData.detail;
+      const composing = software && (deskLift(scene).moving || (detail && detail.uploaded < detail.expected));
+      const reduced = (moving || composing) && Math.min(density, limit) < ratio ? surface : undefined;
       reduced?.begin(density);
       state.advance(state.clock.elapsedTime + step);
       reduced?.present();
+      if (composing && detail && detail.uploaded === detail.expected) loop.wake();
       if (context) pending.current = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
       const changed = pose.elements.some((value, i) => Math.abs(value - camera.matrixWorld.elements[i]) > .00001)
         || !projection.equals(camera.projectionMatrix);

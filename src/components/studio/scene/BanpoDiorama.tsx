@@ -238,7 +238,14 @@ export function BanpoDiorama({ sky, night, ambient, phone }: Props) {
   const cull = useMemo(createRiverCuller, []);
   const ready = useRoomReady();
   useLayoutEffect(() => {
-    if (ready && group.current) return streamRiver(group.current, material, invalidate, cull, low ? clip : undefined);
+    if (!ready || !group.current) return;
+    const root = group.current;
+    const start = () => streamRiver(root, material, invalidate, cull, low ? clip : undefined);
+    if (!low) return start();
+    // Let the initial room textures and poster transition clear the GPU queue.
+    let stop: (() => void) | undefined;
+    const timer = window.setTimeout(() => { stop = start(); }, 380);
+    return () => { clearTimeout(timer); stop?.(); };
   }, [ready, material, invalidate, cull, low, clip]);
   const bounds = low ? { onBeforeRender: clip.onBeforeRender, onAfterRender: clip.onAfterRender } : {};
   useFrame(({ camera, gl }) => {

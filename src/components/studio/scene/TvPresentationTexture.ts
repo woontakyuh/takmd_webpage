@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useRenderTier } from './Device';
 import { whenMotionIdle } from './motionIdle';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CanvasTexture, SRGBColorSpace } from 'three';
@@ -136,15 +137,17 @@ export function useTvPresentationTexture({ ready, compact, cover, talk, presenta
   const anisotropy = useThree(state => Math.min(4, state.gl.capabilities.getMaxAnisotropy()));
   // A phone opens the archive over the slide, so the unopened screen must not show a column the reader will drop.
   // The same compact breakpoint drives the loading poster, so the poster agrees with the live screen.
+  const resolution = useRenderTier() === 'low' ? .5 : 1;
   const treeWidth = compact ? 0 : TREE_WIDTH;
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas');
-    canvas.width = 1600; canvas.height = 900;
+    canvas.width = 1600 * resolution; canvas.height = 900 * resolution;
+    canvas.getContext('2d')?.scale(resolution, resolution);
     const result = new CanvasTexture(canvas);
     result.colorSpace = SRGBColorSpace;
     result.anisotropy = anisotropy;
     return result;
-  }, [anisotropy]);
+  }, [anisotropy,resolution]);
   const painted = useRef<CanvasTexture | null>(null);
   const staged = useRef(false);
   useFrame(() => {
@@ -218,7 +221,7 @@ export function useTvPresentationTexture({ ready, compact, cover, talk, presenta
         photoBounds.right = Math.max(photoBounds.right, fitted.x + fitted.width); photoBounds.bottom = Math.max(photoBounds.bottom, fitted.y + fitted.height);
         remainingPhotos -= 1;
         if (!remainingPhotos) setWallTvContentEdges(sampleTvImageEdges(canvas, page.photos.map(item => item.slide.src).join('|'), {
-          x: photoBounds.left, y: photoBounds.top, width: photoBounds.right - photoBounds.left, height: photoBounds.bottom - photoBounds.top,
+          x: resolution*photoBounds.left, y: resolution*photoBounds.top, width: resolution*(photoBounds.right - photoBounds.left), height: resolution*(photoBounds.bottom - photoBounds.top),
         }));
       });
     } else if (cover) load(media?.slides[current]?.thumbnail ?? cover, image => {
@@ -293,7 +296,7 @@ export function useTvPresentationTexture({ ready, compact, cover, talk, presenta
       jobs.forEach(cancel => cancel());
       images.forEach(image => { image.onload = null; });
     };
-  }, [texture, cover, preview, talk, presentations, treeScrollOffset, treeWidth, compact, invalidate]);
+  }, [texture, resolution, cover, preview, talk, presentations, treeScrollOffset, treeWidth, compact, invalidate]);
   useLayoutEffect(() => {
     if (painted.current !== texture) {
       const dispose = paint();
