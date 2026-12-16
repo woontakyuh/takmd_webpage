@@ -30,14 +30,14 @@ describe('AR-3a stereo speakers', () => {
     expect([B.width, B.height, B.depth]).toEqual([.356, .635, .292]);
     expect(speakers.length).toBe(2);
     expect(B.stand + B.height - .095).toBeCloseTo(1.05, 4);
-    expect(speakers.map(s => s.position.toArray())).toEqual([[-1.43, .0185, 3.04], [1.43, .0185, 3.04]]);
+    expect(speakers.map(s => s.position.toArray())).toEqual([[-1.485, .0185, 3.04], [1.485, .0185, 3.04]]);
     expect(speakers[0].rotation.y).toBe(-speakers[1].rotation.y);
     for (const speaker of speakers) {
       const forward = speaker.getWorldDirection(new Vector3());
       expect(forward.z).toBeLessThan(-.85);
       const crossing = speaker.position.clone().addScaledVector(forward, -speaker.position.x / forward.x);
       expect(crossing.z).toBeCloseTo(ROOM.sofa.position[2], 6);
-      expect(Math.hypot(speaker.position.x, speaker.position.z - crossing.z) / 2.86).toBeCloseTo(1, 6);
+      expect(Math.hypot(speaker.position.x, speaker.position.z - crossing.z) / 2.97).toBeCloseTo(1, 6);
     }
   });
 
@@ -68,7 +68,7 @@ describe('AR-3a stereo speakers', () => {
       expect(bounds.max.z).toBeLessThan(3.32);
       expect(bounds.min.z).toBeGreaterThan(2.82);
       expect(Math.min(Math.abs(bounds.min.x), Math.abs(bounds.max.x))).toBeGreaterThan(.80);
-      expect(Math.max(Math.abs(bounds.min.x), Math.abs(bounds.max.x))).toBeLessThan(1.66);
+      expect(Math.max(Math.abs(bounds.min.x), Math.abs(bounds.max.x))).toBeLessThan(-ROOM.architecture.leftX - .90 - .14);
       expect(bounds.distanceToPoint(new Vector3(mx-.27, .8, mz+.27))).toBeGreaterThanOrEqual(.25);
       for (const [min, max] of obstacles) {
         expect(bounds.intersectsBox(new Box3(new Vector3(...min), new Vector3(...max)))).toBe(false);

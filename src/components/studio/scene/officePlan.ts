@@ -1,12 +1,13 @@
 import type { CameraPose, Point } from './config';
 
-export const speakerHalfSpan = 1.43;
-// The listening triangle translates as one unit. The glass table stays put.
-export const tableCenter = 1.743;
+// Keep the cabinets behind the front of the console so they cannot mask
+// the receiver from the door. A wider baseline moves the listening point back.
+export const speakerHalfSpan = 1.485;
+export const speakerZ = 3.04;
+export const sofaCenter = speakerZ - Math.sqrt(3) * speakerHalfSpan;
 export const seatFront = .098 + .683 / 2;
 export const coffeeGap = .425;
-export const sofaCenter = tableCenter - .45 - coffeeGap - seatFront;
-export const speakerZ = sofaCenter + Math.sqrt(3) * speakerHalfSpan;
+export const tableCenter = sofaCenter + seatFront + coffeeGap + .45;
 export const lampX = 1.79;
 export const lampZ = -2.71;
 export const library = { position: [.58, 0, 0], rotation: [0, -Math.PI / 2, 0] } as const;
