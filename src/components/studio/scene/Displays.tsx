@@ -78,6 +78,10 @@ export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready,
     if (ready || pendingFrame.current || gl.getContext().isContextLost()) return;
     pendingFrame.current = afterOfficeFrame(gl.getContext(), onRoomReady);
   }, 2);
+  const readingTV = focusedScreen === 'education';
+  // On low-end devices build the archive during the approach. Only the
+  // settled screen takes focus, accepts input or replaces the 3D display.
+  const preparingTV = low && ready && selected === 'education';
   const teachingTopic = tvTeachingTopic(tvTeachingPath ?? null);
   const teachingCover = useDocumentTexture({ image: null, title: teachingTopic?.title ?? 'UBE & Teaching', eyebrow: 'Clinical practice · Teaching', detail: 'Explore the clinical and teaching portfolio', dark: true });
   const screenTexture = teachingTopic ? teachingCover : board;
@@ -118,7 +122,7 @@ export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready,
               polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
           </mesh>
           {focusedScreen === 'education' && teachingTopic && <TvTeachingReader path={teachingTopic.path} onTalk={onTalk} onClose={onClose} />}
-          {focusedScreen === 'education' && !teachingTopic && <TvScreenReader active compact={compact} hovered={tvHovered} talk={talk} slide={collection.talkSlide} presentations={presentations}
+          {(readingTV || preparingTV) && !teachingTopic && <TvScreenReader active={readingTV} compact={compact} hovered={tvHovered} talk={talk} slide={collection.talkSlide} presentations={presentations}
             onTalk={onTalk} onSlide={onTalkSlide} onClose={onClose} treeScrollOffset={tvTreeScrollOffset} onTreeScrollOffset={setTvTreeScrollOffset} />}
           <mesh position={[WALL_TV.width / 2 - 0.034, -WALL_TV.height / 2 + 0.008, 0.017]}><sphereGeometry args={[0.0015, 8, 6]} /><meshBasicMaterial color={PALETTE.tealLight} /></mesh>
         </group>

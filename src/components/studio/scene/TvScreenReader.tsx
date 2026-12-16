@@ -64,7 +64,7 @@ export function TvScreenReader({ active, compact, hovered, talk, slide, presenta
     if (!slide && talk) onTalk(talk.id);
     onSlide(gallery[index]?.sourceIndex ?? index);
   };
-  const source = activeSlide && (active && !small && media?.kind === 'full' ? publicHighResolutionSlide(activeSlide) ?? activeSlide.src : activeSlide.src);
+  const source = activeSlide && (!small && media?.kind === 'full' ? publicHighResolutionSlide(activeSlide) ?? activeSlide.src : activeSlide.src);
   const photos = media?.kind === 'photos';
   const record = eventRecord(talk, media?.role);
   const close = onClose;
@@ -99,10 +99,10 @@ export function TvScreenReader({ active, compact, hovered, talk, slide, presenta
     reader.current?.querySelector('.tv-screen-thumbnails [aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [active, current, railOpen, talk?.id]);
 
-  // The reader mounts only once the camera faces the screen head-on, so a screen-aligned overlay is exact.
+  // Keep the prepared reader out of view until the camera faces the TV head-on.
   // Drei's CSS 3D transform mode is avoided: WebKit rasterises its metre-scaled layer at that tiny scale, leaving Safari a blank screen.
-  return <Html wrapperClass="tv-screen-portal" center pointerEvents={active ? 'auto' : 'none'} style={{ pointerEvents: active ? 'auto' : 'none' }}
-    distanceFactor={WALL_TV.screenWidth * size.height / width} position={[0, .003, WALL_TV.depth / 2 + .0012]} zIndexRange={[20, 16]} occlude>
+  return <Html wrapperClass="tv-screen-portal" center pointerEvents={active ? 'auto' : 'none'} style={{ visibility: active ? 'visible' : 'hidden', pointerEvents: active ? 'auto' : 'none' }}
+    distanceFactor={WALL_TV.screenWidth * size.height / width} position={[0, .003, WALL_TV.depth / 2 + .0012]} zIndexRange={[20, 16]} occlude={active}>
     <section ref={reader} className="tv-screen-reader" aria-label="Wall TV reader" data-small={small} data-rail={railOpen} data-active={active} data-hovered={hovered} inert={!active} data-info={infoOpen} data-short-wide={size.width > size.height && size.height < 560}
       data-talk={talk?.id} data-tree={treeOpen} style={{ width, height: width * WALL_TV.screenHeight / WALL_TV.screenWidth }}
       onPointerDown={event => event.stopPropagation()} onWheel={event => event.stopPropagation()}>

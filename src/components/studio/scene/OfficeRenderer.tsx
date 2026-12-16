@@ -1,9 +1,9 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { Frustum, Matrix4, Mesh, MeshPhysicalMaterial, SpotLight, Vector3, Vector4 } from 'three';
+import { Frustum, Matrix4, Mesh, MeshPhysicalMaterial, PerspectiveCamera, SpotLight, Vector3, Vector4 } from 'three';
 import type { BufferGeometry } from 'three';
 import type { StudioSceneProps } from '../types';
-import { FOCUS, ROOM, TOUR } from './config';
+import { FOCUS, focusFov, MOBILE_TOUR, ROOM, TOUR } from './config';
 import { DistantGlass } from './DistantGlass';
 import { prepareAreaLightMaterial } from './AreaLightCulling';
 import { usePhone, useRenderTier } from './Device';
@@ -138,11 +138,13 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
         compiled.current = true;
         void gl.compileAsync(scene, camera);
       }
-      if (warm && software) {
+      if (warm && software && camera instanceof PerspectiveCamera) {
         // SwiftShader builds pixel routines only when a triangle reaches the rasterizer.
         // Cover the opposite wall and side furniture before handing over the controls.
         const probe = camera.clone();
         const viewport = gl.getViewport(new Vector4());
+        const river = scene.getObjectByName('Banpo diorama');
+        const visible = river?.visible;
         try {
           gl.setViewport(0, 0, 320, 180);
           const [x, , z] = ROOM.chair.position;
@@ -150,14 +152,37 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
           probe.lookAt(ROOM.gallery.position[0], probe.position.y, ROOM.gallery.position[2]);
           probe.updateMatrixWorld();
           gl.render(scene, probe);
-          // A straight-on view misses the chair and instrument meshes as they
-          // cross the edge of the frustum on the turn from the door to the TV.
-          const entry = TOUR[1], tv = FOCUS.education;
-          probe.position.fromArray(entry.position).lerp(new Vector3(...tv.position), .5);
-          probe.lookAt(new Vector3(...entry.target).lerp(new Vector3(...tv.target), .5));
-          probe.updateMatrixWorld();
-          gl.render(scene, probe);
+          // The broad pass uploads the room. Restore normal culling before
+          // priming the edge of the desk, instrument corner and TV wall.
+          for (const mesh of warm) mesh.frustumCulled = true;
+          warm.length = 0;
+          const entry = (phone ? MOBILE_TOUR : TOUR)[1], tv = FOCUS.education;
+          const endFov = focusFov('education', phone, size.width, size.height);
+          const target = new Vector3();
+          const eye = new Vector3(...tv.position), screen = new Vector3(...tv.target);
+          gl.setViewport(0, 0, 640, 400);
+          // Warm the interior-only pass before the same corner with glass
+          // scissoring active. A single pass leaves one of those paths cold.
+          const turn = (t: number) => {
+            probe.position.fromArray(entry.position).lerp(eye, t);
+            probe.lookAt(target.fromArray(entry.target).lerp(screen, t));
+            probe.fov = camera.fov + (endFov - camera.fov) * t;
+            probe.updateProjectionMatrix();
+            probe.updateMatrixWorld();
+            gl.render(scene, probe);
+          };
+          const deskEdge = .59, instrumentCorner = .74, tvWall = .85;
+          if (river) river.visible = false;
+          turn(deskEdge);
+          turn(instrumentCorner);
+          turn(tvWall);
+          if (river && visible) {
+            river.visible = true;
+            turn(deskEdge);
+            turn(instrumentCorner);
+          }
         } finally {
+          if (river && visible !== undefined) river.visible = visible;
           gl.setViewport(viewport);
         }
       }
