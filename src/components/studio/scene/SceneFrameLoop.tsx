@@ -28,6 +28,16 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
     motion.current?.dispose();
     motion.current = undefined;
   }, [get]);
+  // A settled/inspection change restarts the demand loop, not the GPU.
+  // Keep the last submission fenced across that handoff.
+  const pending = useRef<WebGLSync | null>(null);
+  useLayoutEffect(() => {
+    const context = get().gl.getContext();
+    return () => {
+      if (pending.current && 'deleteSync' in context) context.deleteSync(pending.current);
+      pending.current = null;
+    };
+  }, [get, tier, active]);
   const wasActive = useRef(active);
   const lift = useRef(riverLift);
   useLayoutEffect(() => { lift.current = riverLift; }, [riverLift]);
@@ -60,15 +70,14 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
       (CSS.supports('selector(:popover-open)') ? ', :popover-open' : '');
     const webgl = gl.getContext();
     const context = tier === 'low' && 'fenceSync' in webgl ? webgl : null;
-    const pending: WebGLSync[] = [];
     let surface = motion.current;
     let skippedMs = 0;
     let renderedInMotion = false;
     const loop = demandFrames((delta, intervalMs) => {
       const idleFrame = ambientPending && intervalMs === 0;
       ambientPending = false;
-      while (context && pending.length) {
-        const fence = pending[0];
+      if (context && pending.current) {
+        const fence = pending.current;
         if (context.clientWaitSync(fence, 0, 0) === context.TIMEOUT_EXPIRED) {
           // A slow software GPU can skip a river update instead of polling at display rate.
           if (idleFrame && canAnimate()) return ambient.schedule(true);
@@ -77,7 +86,7 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
           return;
         }
         context.deleteSync(fence);
-        pending.shift();
+        pending.current = null;
       }
       const elapsed = intervalMs + skippedMs;
       const step = Math.min(.05, delta + skippedMs / 1000);
@@ -92,9 +101,12 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
       renderedInMotion = moving;
       const ratio = bufferDensity(width, height, tierDensity(tier, width * height, dpr, false));
       if (ratio !== gl.getPixelRatio()) gl.setPixelRatio(ratio);
+      // Bound the fragment workload while moving on a software rasterizer.
+      // At rest, the canvas still uses the full profile density.
+      const pixels = width * height;
       const limit = software && ratio === 1
-        ? Math.min(1, Math.max(.5, Math.sqrt(176_000 / (width * height))))
-        : tierDensity(tier, width * height, dpr, true);
+        ? Math.max(.5, Math.min(.75, Math.sqrt(157_000 / pixels)))
+        : tierDensity(tier, pixels, dpr, true);
       if (surface && (surface.width !== width || surface.height !== height || surface.cap !== limit)) {
         surface.dispose();
         motion.current = surface = undefined;
@@ -102,17 +114,11 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
       if (!surface && ratio > Math.min(limit, 1.25) && width && height) {
         motion.current = surface = motionSurface(gl, width, height, limit);
       }
-      // Avoid the extra copy for small 1x reading views. On larger software
-      // canvases the cost of full-resolution shading slows the camera itself.
-      const direct = software && ratio === 1 && width * height <= 400_000 && studio?.hasAttribute('data-selected');
-      const reduced = moving && !direct && Math.min(density, limit) < ratio ? surface : undefined;
+      const reduced = moving && Math.min(density, limit) < ratio ? surface : undefined;
       reduced?.begin(density);
       state.advance(state.clock.elapsedTime + step);
       reduced?.present();
-      if (context) {
-        const fence = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
-        if (fence) pending.push(fence);
-      }
+      if (context) pending.current = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
       const changed = pose.elements.some((value, i) => Math.abs(value - camera.matrixWorld.elements[i]) > .00001)
         || !projection.equals(camera.projectionMatrix);
       pose.copy(camera.matrixWorld);
@@ -155,7 +161,6 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
       setCameraMotion(false);
       ambient.stop();
       loop.stop();
-      for (const fence of pending) context?.deleteSync(fence);
       for (const event of events) window.removeEventListener(event, input, true);
       for (const event of updates) window.removeEventListener(event, refresh, true);
     };

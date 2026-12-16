@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { whenMotionIdle } from './motionIdle';
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import type { Presentation, StudioSceneProps } from '../types';
 import { featuredPresentation, talkMedia } from '../collection';
@@ -142,6 +142,12 @@ export function useTvPresentationTexture({ compact, cover, talk, presentations, 
     return result;
   }, [anisotropy]);
   const painted = useRef<CanvasTexture | null>(null);
+  const staged = useRef(false);
+  useFrame(() => {
+    if (!staged.current) return;
+    staged.current = false;
+    gl.initTexture(texture);
+  });
   const paint = useCallback(() => {
     const canvas: unknown = texture.image;
     if (!(canvas instanceof HTMLCanvasElement)) return;
@@ -158,7 +164,7 @@ export function useTvPresentationTexture({ compact, cover, talk, presentations, 
     const publish = () => {
       texture.needsUpdate = true;
       // The DOM reader hides this mesh. Upload while idle so closing it needs no transfer.
-      if (painted.current === texture) gl.initTexture(texture);
+      if (painted.current === texture) staged.current = true;
       invalidate();
     };
     let cancelled = false;
@@ -248,7 +254,7 @@ export function useTvPresentationTexture({ compact, cover, talk, presentations, 
       jobs.forEach(cancel => cancel());
       images.forEach(image => { image.onload = null; });
     };
-  }, [texture, cover, talk, presentations, treeScrollOffset, treeWidth, compact, invalidate, gl]);
+  }, [texture, cover, talk, presentations, treeScrollOffset, treeWidth, compact, invalidate]);
   useLayoutEffect(() => {
     if (painted.current !== texture) {
       const dispose = paint();

@@ -96,7 +96,9 @@ export function PhoneMerge() {
     if (cameraMoving() || (frames.current % SWEEP_FRAMES !== 0 && !(low && frames.current === 1))) return;
 
     groups.current = groups.current.filter(group => {
-      if (group.merged.parent === group.anchor && group.anchor.parent === scene) return true;
+      let root: Object3D = group.anchor;
+      while (root.parent) root = root.parent;
+      if (group.merged.parent === group.anchor && root === scene) return true;
       release(group);
       return false;
     });
@@ -110,6 +112,9 @@ export function PhoneMerge() {
       for (let node: Object3D | null = object; node && node !== scene; node = node.parent) {
         if (unstable.current.has(node) || (node === object && 'visible' in ((node as R3fObject).__r3f?.props ?? {}))) return;
         anchor = node;
+        // Keep cutaways local. Crossing a window plane should only hide its
+        // batch, without breaking up unrelated walls and uploading them again.
+        if (node.userData.batchRoot) break;
       }
       if (anchor === object || anchor.parent !== scene) return;
       const key = materialKey(object, material, anchor);

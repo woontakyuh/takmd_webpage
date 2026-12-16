@@ -79,6 +79,7 @@ const floating = new Vector3(...FLOATING_LP_CENTER).sub(new Vector3(...RACK_CENT
 
 export function LpRack({ album, focused, selected, reducedMotion, atlas }: RackProps) {
   const ready = useRoomReady();
+  const staged = useRef(false);
   const { width, height } = useThree(state => state.size);
   const layout = useMemo(() => coverFlow(width, height), [width, height]);
   const gl = useThree(state => state.gl);
@@ -100,7 +101,7 @@ export function LpRack({ album, focused, selected, reducedMotion, atlas }: RackP
       ctx?.drawImage(image, 0, 224, 224, 112, 0, 224, 224, 112);
       map.name = 'LP covers';
       map.needsUpdate = true;
-      gl.initTexture(map);
+      staged.current = true;
       atlas.uploaded = true;
       invalidate();
     };
@@ -114,7 +115,14 @@ export function LpRack({ album, focused, selected, reducedMotion, atlas }: RackP
     if (focused) load();
     else cancel = whenMotionIdle(load);
     return () => { cancel?.(); image.removeEventListener('load', warm); };
-  }, [ready, atlas, focused, map, gl, invalidate]);
+  }, [ready, atlas, focused, map, invalidate]);
+  // SceneFrameLoop waits for the last GPU submission. Do not issue a texture
+  // upload from an independent idle callback while a room draw is in flight.
+  useFrame(() => {
+    if (!staged.current) return;
+    staged.current = false;
+    gl.initTexture(map);
+  });
 
   const jackets = useRef<InstancedMesh>(null);
   const paper = useRef<MeshBasicMaterial>(null);

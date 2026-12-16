@@ -79,7 +79,7 @@ function Lamp({x,power,color}:{x:number;power:number;color:string}){
     });
   }, .5);
   return <group position={[x,.019,lampZ]} name="Linen floor lamp">
-    <group ref={body}>
+    <group ref={body} userData={{ batchRoot: true }}>
     <mesh position={[0,.018,0]}><cylinderGeometry args={[.158,.175,.036,48]}/><meshStandardMaterial metalness={.76} color="#726961"/></mesh>
     {[-1,1].map(s=><Block color="#3b3835" key={s} position={[s*.073,.58,0]} size={[.014,1.11,.014]}/>)}
     <Block color="#3b3835" position={[0,1.14,0]} size={[.16,.018,.016]}/><Block color="#3b3835" position={[0,1.41,0]} size={[.014,.56,.014]}/>

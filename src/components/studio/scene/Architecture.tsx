@@ -15,7 +15,7 @@ function Cutaway({ ceiling, children }: { ceiling?: boolean; children: ReactNode
     if (group.current) group.current.visible = ceiling ? camera.position.y < 3.02
       : camera.position.z > -3.18 && (!(camera instanceof PerspectiveCamera) || looksTowardRear(camera));
   }, .5);
-  return <group ref={group}>{children}</group>;
+  return <group ref={group} userData={{ batchRoot: true }} name={ceiling ? 'Ceiling cutaway' : 'Rear window cutaway'}>{children}</group>;
 }
 
 export function Architecture({ night, blindLift, power, color }: {

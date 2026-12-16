@@ -4,6 +4,7 @@ import { Frustum, Matrix4, Mesh, MeshPhysicalMaterial, PerspectiveCamera, SpotLi
 import type { BufferGeometry } from 'three';
 import type { StudioSceneProps } from '../types';
 import { FOCUS, focusFov, MOBILE_TOUR, ROOM, TOUR } from './config';
+import { useRoomReady } from './DeferredAssets';
 import { DistantGlass } from './DistantGlass';
 import { prepareAreaLightMaterial } from './AreaLightCulling';
 import { usePhone, useRenderTier } from './Device';
@@ -19,6 +20,7 @@ type ShadowSnapshot = {
 
 export function OfficeRenderer({ lighting, environmentIntensity, software }: Pick<StudioSceneProps, 'lighting'> & { readonly environmentIntensity: number; readonly software: boolean }) {
   const tier = useRenderTier();
+  const ready = useRoomReady();
   const low = tier === 'low';
   const phone = usePhone();
   const diffuse = useMemo(diffusePass, []);
@@ -53,7 +55,15 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
 
   // Run after controls and all object animation callbacks, then render once.
   useFrame(({ scene, camera, size, invalidate }) => {
+    // Displays hands over the first frame only after its GPU fence signals.
+    // Do not queue another copy under the loading poster in the meantime.
+    if (software && !ready && compiled.current) return;
     const warm = low && !compiled.current ? new Array<Mesh>() : null;
+    // The entrance hides the table. Include it only in the off-screen
+    // warm pass, otherwise its glass first hits the rasterizer during a drag.
+    const table = warm && software ? scene.getObjectByName('Noguchi coffee table') : null;
+    const wasVisible = table?.visible;
+    if (table) table.visible = true;
     const motion = cameraMoving();
     let count = 0;
     scene.updateMatrixWorld();
@@ -118,7 +128,10 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
       }
       saved.frame = currentFrame;
     });
-    if (count !== previousCount.current) gl.shadowMap.needsUpdate = true;
+    // A software cutaway changes draw visibility, not the location of the
+    // light or furniture. Preserve the baked room shadow across that change.
+    // Actual lighting updates and geometry invalidations still dirty the map.
+    if (!software && count !== previousCount.current) gl.shadowMap.needsUpdate = true;
     pendingShadow.current ||= gl.shadowMap.needsUpdate;
     gl.shadowMap.needsUpdate = pendingShadow.current && (!previousCount.current || !moving);
     if (gl.shadowMap.needsUpdate) pendingShadow.current = false;
@@ -145,15 +158,19 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
         const viewport = gl.getViewport(new Vector4());
         const river = scene.getObjectByName('Banpo diorama');
         const visible = river?.visible;
+        const rear = scene.getObjectByName('Rear window cutaway');
+        const rearVisible = rear?.visible;
         try {
           // Cover the monitor face and bookshelf seen from the window-side orbit.
           gl.setViewport(0, 0, 480, 300);
-          probe.position.set(ROOM.chair.position[0], 1.78, -ROOM.architecture.farZ + .18);
-          probe.lookAt(ROOM.gallery.position[0], 1.17, ROOM.gallery.position[2]);
-          probe.fov = 65;
+          if (rear) rear.visible = false;
+          probe.position.set(.82, 1.86, -ROOM.architecture.farZ - 2.05);
+          probe.lookAt(ROOM.desk.position[0], 1.31, ROOM.sofa.position[2]);
+          probe.fov = 62;
           probe.updateProjectionMatrix();
           probe.updateMatrixWorld();
           gl.render(scene, probe);
+          if (rear && rearVisible !== undefined) rear.visible = rearVisible;
           // The broad pass uploads the room. Restore normal culling before
           // priming the edge of the desk, instrument corner and TV wall.
           for (const mesh of warm) mesh.frustumCulled = true;
@@ -184,6 +201,8 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
             turn(instrumentCorner);
           }
         } finally {
+          if (table && wasVisible !== undefined) table.visible = wasVisible;
+          if (rear && rearVisible !== undefined) rear.visible = rearVisible;
           if (river && visible !== undefined) river.visible = visible;
           gl.setViewport(viewport);
         }
