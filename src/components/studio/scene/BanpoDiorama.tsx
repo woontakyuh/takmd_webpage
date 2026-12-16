@@ -238,8 +238,8 @@ export function BanpoDiorama({ sky, night, ambient, phone }: Props) {
   const cull = useMemo(createRiverCuller, []);
   const ready = useRoomReady();
   useLayoutEffect(() => {
-    if (ready && group.current) return streamRiver(group.current, material, invalidate, low ? clip : undefined);
-  }, [ready, material, invalidate, low, clip]);
+    if (ready && group.current) return streamRiver(group.current, material, invalidate, cull, low ? clip : undefined);
+  }, [ready, material, invalidate, cull, low, clip]);
   const bounds = low ? { onBeforeRender: clip.onBeforeRender, onAfterRender: clip.onAfterRender } : {};
   useFrame(({ camera, gl }) => {
     if (group.current) {

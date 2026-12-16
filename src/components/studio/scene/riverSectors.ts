@@ -1,4 +1,4 @@
-import { Box3, Frustum, Matrix4, Mesh, Vector3 } from 'three';
+import { Box3, BufferGeometry, Frustum, Matrix4, Mesh, Vector3 } from 'three';
 import type { Camera, Group } from 'three';
 import { riverOrigin, riverHeading } from './riverProjection';
 
@@ -43,24 +43,33 @@ export function createRiverCuller() {
     0, 0, 0, 1,
   );
   const clip = new Matrix4(), frustum = new Frustum();
-  return (group: Group, camera: Camera) => {
+  function update(camera: Camera) {
     clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(world);
     // The river shader remaps depth beyond the room's far plane. Preserve
     // the four side planes and conservatively keep everything in front.
     for (let i = 2; i < 16; i += 4) clip.elements[i] = 0;
     frustum.setFromProjectionMatrix(clip);
-    for (const layer of group.children) {
-      if (!(layer instanceof Mesh)) continue;
-      const ranges: Range[] | undefined = layer.geometry.userData.ranges;
-      if (!ranges) continue;
-      let first = Infinity, end = 0;
-      for (const range of ranges) {
-        if (!frustum.intersectsBox(range.bounds)) continue;
-        first = Math.min(first, range.first);
-        end = range.end;
-      }
-      layer.visible = end > first;
-      if (layer.visible) layer.geometry.setDrawRange(first, end - first);
+  }
+  function select(geometry: BufferGeometry) {
+    const ranges: Range[] = geometry.userData.ranges;
+    let first = Infinity, end = 0;
+    for (const range of ranges) {
+      if (!frustum.intersectsBox(range.bounds)) continue;
+      first = Math.min(first, range.first);
+      end = range.end;
+    }
+    if (end > first) geometry.setDrawRange(first, end - first);
+    else geometry.setDrawRange(0, 0);
+    return end > first;
+  }
+  return (subject: Group | BufferGeometry, camera: Camera) => {
+    update(camera);
+    if (subject instanceof BufferGeometry) {
+      select(subject);
+      return;
+    }
+    for (const layer of subject.children) {
+      if (layer instanceof Mesh && layer.geometry.userData.ranges) layer.visible = select(layer.geometry);
     }
   };
 }

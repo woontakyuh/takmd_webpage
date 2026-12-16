@@ -1,12 +1,13 @@
 import { Mesh } from 'three';
-import type { Group, Material, BufferGeometry } from 'three';
+import type { Camera, Group, Material, BufferGeometry } from 'three';
 import { whenMotionIdle } from './motionIdle';
 import { riverFacades, riverPark, riverStructures, riverTile } from './BanpoDioramaGeometry';
 import { tiles } from './banpo-diorama.json';
 
 type Clip = Pick<Mesh, 'onBeforeRender' | 'onAfterRender'>;
 
-export function streamRiver(root: Group, material: Material, invalidate: () => void, clip?: Clip) {
+export function streamRiver(root: Group, material: Material, invalidate: () => void,
+  cull: (geometry: BufferGeometry, camera: Camera) => void, clip?: Clip) {
   const controller = new AbortController();
   const layers: Mesh[] = [];
   const pending = new Map<number, Uint8Array>();
@@ -36,12 +37,14 @@ export function streamRiver(root: Group, material: Material, invalidate: () => v
       // The portrait Front can face away from both windows. Stage the buffer
       // outside the culled group until Three has uploaded it, even in that pose.
       mesh.onBeforeRender = (...args) => {
-        geometry.setDrawRange(0, root.visible ? Infinity : 0);
+        // The first upload is outside the group, so it also needs sector
+        // selection before drawing. A hidden window still uploads the buffer.
+        if (root.visible) cull(geometry, args[2]);
+        else geometry.setDrawRange(0, 0);
         clip?.onBeforeRender(...args);
       };
       mesh.onAfterRender = (...args) => {
         clip?.onAfterRender(...args);
-        geometry.setDrawRange(0, Infinity);
         mesh.onBeforeRender = clip?.onBeforeRender ?? (() => {});
         mesh.onAfterRender = clip?.onAfterRender ?? (() => {});
         root.add(mesh);
