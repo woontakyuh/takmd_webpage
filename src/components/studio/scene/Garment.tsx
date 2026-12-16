@@ -1,14 +1,10 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { DoubleSide, Mesh, Texture } from 'three';
-import type { BufferGeometry, Group, Material, MeshStandardMaterial } from 'three';
+import { Mesh, Texture } from 'three';
+import type { Group, Material } from 'three';
 import { SceneBoundary } from '../OfficePoster';
 import { whenMotionIdle } from './motionIdle';
-import { miniatureGeometry } from './officeMiniatures';
-import { useRoomReady } from './DeferredAssets';
-
-const Coat = lazy(async () => ({ default: (await import('./GarmentDetail')).DoctorCoat }));
-const Gi = lazy(async () => ({ default: (await import('./GarmentDetail')).JiuJitsuGi }));
+import { DoctorCoat as Coat, JiuJitsuGi as Gi } from './GarmentDetail';
 
 type Status = 'loading' | 'ready' | 'failed';
 type Props = { coat: boolean; requested: boolean; onStatus: (value: Status) => void };
@@ -39,25 +35,12 @@ function Prepared({ coat, onStatus }: Props) {
 }
 
 export function Garment({ coat, requested, onStatus }: Props) {
-  const room = useRoomReady();
-  const [armed, arm] = useState(false);
   const [status, setStatus] = useState<Status>('loading');
-  const geometry = useMemo(() => miniatureGeometry(coat ? 'coat' : 'gi', 0), [coat]);
-  const preview = useRef<Mesh<BufferGeometry, MeshStandardMaterial>>(null);
+  const preview = useRef<Group>(null);
   const detail = useRef<Group>(null);
   const opacity = useRef(0);
   const shown = useRef(false);
   const invalidate = useThree(state => state.invalidate);
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  useEffect(() => {
-    if (!room || armed) return;
-    if (requested) return arm(true);
-    let cancel: (() => void) | undefined;
-    const timer = window.setTimeout(() => {
-      cancel = whenMotionIdle(() => arm(true));
-    }, coat ? 10500 : 13500);
-    return () => { clearTimeout(timer); cancel?.(); };
-  }, [room, requested, armed, coat]);
   useEffect(() => {
     if (status === 'failed') onStatus('failed');
     invalidate();
@@ -66,7 +49,13 @@ export function Garment({ coat, requested, onStatus }: Props) {
   useFrame(({ invalidate }, delta) => {
     if (status !== 'ready' || !requested || shown.current || !detail.current || !preview.current) return;
     const t = opacity.current = Math.min(1, opacity.current + Math.min(delta,.05) / .16);
-    preview.current.material.opacity = 1-t;
+    preview.current.traverse(m => {
+      if (!(m instanceof Mesh)) return;
+      for (const material of [m.material].flat() as Material[]) {
+        material.opacity = 1 - t;
+        material.transparent = true;
+      }
+    });
     detail.current.visible = true;
     detail.current.traverse(m => {
       if (!(m instanceof Mesh)) return;
@@ -83,11 +72,11 @@ export function Garment({ coat, requested, onStatus }: Props) {
     invalidate();
   });
   return <>
-    <mesh ref={preview} name={coat ? 'Coat silhouette' : 'Gi silhouette'} geometry={geometry} receiveShadow>
-      <meshStandardMaterial vertexColors side={DoubleSide} transparent roughness={.88} />
-    </mesh>
+    <group ref={preview} name={coat ? 'Room coat assembly' : 'Room gi assembly'}>
+      {coat ? <Coat room /> : <Gi room />}
+    </group>
     <group visible={false} ref={detail}>
-      {armed && <SceneBoundary onError={() => setStatus('failed')}>
+      {(requested || status === 'ready') && <SceneBoundary onError={() => setStatus('failed')}>
         <Suspense fallback={null}><Prepared coat={coat} requested={requested} onStatus={setStatus} /></Suspense>
       </SceneBoundary>}
     </group>

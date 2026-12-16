@@ -2,6 +2,7 @@ import { useGLTF } from '@react-three/drei';
 import { useOfficeTextures } from './officeTextures';
 import './organicDecoder';
 import { useEffect, useMemo } from 'react';
+import { useRoomReady } from './DeferredAssets';
 import { usePhone } from './Device';
 import { Box3, BufferGeometry, Mesh, MeshStandardMaterial, PlaneGeometry, Raycaster, SRGBColorSpace, Vector3 } from 'three';
 import type { Material, Texture } from 'three';
@@ -13,6 +14,8 @@ const COAT_URL_PHONE = '/models/garments/physician-coat-phone.glb' as const;
 // The gi at about a third of its triangles (gltf-transform simplify, ratio 0.3), for phones.
 const GI_URL_PHONE = '/models/garments/control-gi-phone-packed.glb?v=20260925' as const;
 const GI_URL = '/models/garments/control-gi.glb?v=20260918-meshopt' as const;
+export const ROOM_COAT = '/models/garments/physician-coat-room.glb';
+export const ROOM_GI = '/models/garments/control-gi-room.glb';
 const ASSEMBLY_HEIGHT = 0.9;
 // Measured inner hook crowns in the original GLBs; their shoulder planes are YZ.
 const HOOK_CONTACT = {
@@ -104,6 +107,8 @@ function widenCoatHook(source: BufferGeometry) {
 }
 
 function HangingGarment({ url, file = url, emblem }: HangingGarmentProps) {
+  const room = file === ROOM_COAT || file === ROOM_GI;
+  const ready = useRoomReady();
   const { scene } = useGLTF(file);
   const fitted = useMemo(() => {
     const model = scene.clone(true);
@@ -146,23 +151,30 @@ function HangingGarment({ url, file = url, emblem }: HangingGarmentProps) {
       -hookZ,
     );
 
+    // Submit the critical garments on the first frame even if a narrow
+    // viewport starts a few degrees outside the wardrobe.
+    if (room) model.traverse(child => { if (child instanceof Mesh) child.frustumCulled = false; });
     return { model, scale, ownedGeometries, ownedMaterials };
-  }, [scene, url, emblem]);
+  }, [scene, url, emblem, room]);
+  useEffect(() => {
+    if (room && ready) fitted.model.traverse(child => { if (child instanceof Mesh) child.frustumCulled = true; });
+  }, [room, ready, fitted]);
   useEffect(() => () => {
     fitted.ownedGeometries.forEach(geometry => geometry.dispose());
     fitted.ownedMaterials.forEach(material => material.dispose());
   }, [fitted]);
 
   return (
-    <group name={url === COAT_URL ? 'Hanging physician coat' : 'Hanging Control gi'} scale={fitted.scale}>
+    <group name={room ? (url === COAT_URL ? 'Room physician coat' : 'Room Control gi')
+      : (url === COAT_URL ? 'Hanging physician coat' : 'Hanging Control gi')} scale={fitted.scale}>
       <primitive object={fitted.model} dispose={null} />
     </group>
   );
 }
 
-export function DoctorCoat() {
+export function DoctorCoat({ room = false }: { room?: boolean }) {
   const phone = usePhone();
-  const [source] = useOfficeTextures(['/models/garments/chamjoeun-pocket-embroidery.webp'], true);
+  const [source] = useOfficeTextures(['/models/garments/chamjoeun-pocket-embroidery.webp'], !room);
   const emblem = useMemo(() => {
     const texture = source.clone();
     texture.colorSpace = SRGBColorSpace;
@@ -171,9 +183,10 @@ export function DoctorCoat() {
     return texture;
   }, [source]);
   useEffect(() => () => emblem.dispose(), [emblem]);
-  return <HangingGarment url={COAT_URL} file={phone ? COAT_URL_PHONE : COAT_URL} emblem={emblem} />;
+  return <HangingGarment url={COAT_URL} file={room ? ROOM_COAT : phone ? COAT_URL_PHONE : COAT_URL} emblem={emblem} />;
 }
 
-export function JiuJitsuGi() {
-  return <HangingGarment url={GI_URL} file={usePhone() ? GI_URL_PHONE : GI_URL} />;
+export function JiuJitsuGi({ room = false }: { room?: boolean }) {
+  const phone = usePhone();
+  return <HangingGarment url={GI_URL} file={room ? ROOM_GI : phone ? GI_URL_PHONE : GI_URL} />;
 }

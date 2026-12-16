@@ -6,7 +6,6 @@ const dimensions = {
   spine: [.355, .54, .33],
   pig: [.36, .198, .33],
   scope: [.162, .05, .353],
-  coat: [.282, .90, .524],
   mouse: [.088, .051, .128],
 };
 
@@ -21,7 +20,7 @@ for (const [item, dimensionsM] of Object.entries(dimensions)) {
     expect(geometry.attributes.color.count).toBe(position.count);
     expect(geometry.attributes.normal.array.every(Number.isFinite)).toBe(true);
     if (index) expect(index.every(v => v < position.count)).toBe(true);
-    if (item !== 'coat') expect(geometry.boundingBox.min.y).toBeGreaterThanOrEqual(-1e-7);
+    expect(geometry.boundingBox.min.y).toBeGreaterThanOrEqual(-1e-7);
     geometry.dispose();
   });
 

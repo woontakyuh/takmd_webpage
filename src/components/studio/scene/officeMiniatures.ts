@@ -6,7 +6,7 @@ import type { Camera } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import packed from './office-miniatures.json';
 
-const distances = { spine: 1.65, coat: 1.8, gi: 1.8, pig: 1.3, scope: 1.3, mouse: .85 };
+const distances = { spine: 1.65, pig: 1.3, scope: 1.3, mouse: .85 };
 export type Miniature = keyof typeof distances;
 type Point = readonly [number, number, number];
 
@@ -70,58 +70,7 @@ export function miniatureGeometry(item: Miniature, spineHeight: number) {
     add(body.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), color);
   }
   const silver = 0xcad0cf, black = 0x252526;
-  if (item === 'coat' || item === 'gi') {
-    // Shared rings keep the normals continuous across the folds. The cuffs
-    // and hem stay open, with a darker lip just inside the fabric.
-    const gi = item === 'gi';
-    const cloth = new Color(gi ? 0xeee9dc : 0xf7f6f0);
-    function drape(rows: number[][], side = 0) {
-      const p = [], rgb = [], index = [];
-      const n = 28;
-      for (const [i,[y,rx,rz,z=0,x=0]] of rows.entries()) {
-        for (let j=0; j<n; j++) {
-          const a = 2*Math.PI*j/n;
-          const fold = Math.sin(a*6+y*2)*.055 + Math.sin(a*3-y)*.04;
-          const shade = (i===rows.length-1 ? .51 : .94) + fold;
-          p.push((x+rx*Math.cos(a)*(1+fold))*(gi?1.08:1), y*(gi ? .93:1),
-            (side*z+rz*Math.sin(a))*(gi?1.19:1));
-          rgb.push(cloth.r*shade,cloth.g*shade,cloth.b*shade);
-          if (i) {
-            const k=i*n+j, l=i*n+(j+1)%n;
-            index.push(k-n,l-n,k,l-n,l,k);
-          }
-        }
-      }
-      const g = new BufferGeometry();
-      g.setAttribute('position',new Float32BufferAttribute(p,3));
-      g.setAttribute('color',new Float32BufferAttribute(rgb,3));
-      g.setIndex(index);
-      g.computeVertexNormals();
-      add(g);
-    }
-    drape([[-.074,.046,.067],[-.108,.064,.085],[-.142,.075,.18],[-.19,.089,.191],
-      [-.32,.096,.18],[-.55,gi ? .082:.088,.165],[-.71,.11,.18],[-.877,.144,.188],[-.861,.137,.181]]);
-    for (const side of [-1,1]) {
-      drape([[-.138,.024,.02,.153],[-.157,.065,.052,.171],[-.224,.077,.067,.184],
-        [-.42,.066,.061,.201,.012],[-.52,.066,.058,.202,.039],[-.69,.053,.05,.21,.082],
-        [-.682,.043,.04,.21,.082]],side);
-      rod([.048,-.085,.056*side],[.091,-.255,.016*side],.016,0xe6e3db,.009);
-    }
-    if (item === 'gi') {
-      const blue = 0x2d4976;
-      box([.086, -.55, 0], [.12, .058, .32], blue);
-      for (const side of [-1, 1]) {
-        rod([.13, -.54, 0], [.136, -.72, side * .075], .018, blue);
-        rod([.069, -.23, side * .116], [.129, -.54, -side * .04], .021, 0xe4dfd5);
-      }
-    }
-    if (!gi) rod([.094,-.25,0],[.1,-.69,0],.004,0xd1cdc5);
-    rod([0, -.104, 0], [0, -.011, 0], .004, black);
-    for (let i = 0; i < 9; i++) {
-      const hook = (t: number): Point => [0, -.01 + .032 * Math.sin(t * Math.PI / 8), -.026 + .026 * Math.cos(t * Math.PI / 8)];
-      rod(hook(i), hook(i + 1), .0035, black);
-    }
-  } else if (item === 'pig') {
+  if (item === 'pig') {
     add(specimen(item, spineHeight));
     for (const z of [-.041, .041]) oval([.149, .114, z], [.006, .006, .006], 0x493430);
     oval([.174, .079, 0], [.009, .018, .027], 0xeb9b94);

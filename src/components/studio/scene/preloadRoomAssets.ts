@@ -1,3 +1,4 @@
+import { ROOM_COAT, ROOM_GI } from './GarmentDetail';
 import { useGLTF, useTexture } from '@react-three/drei';
 import { useLoader } from '@react-three/fiber';
 import { ImageLoader } from 'three';
@@ -22,6 +23,8 @@ import { ACADEMIC_OFFICE } from './roomEdition';
 // These objects all appear before the room is ready. Start them together instead of waiting for each
 // suspended sibling to resolve; call after the phone texture URL modifier has been installed.
 export function preloadRoomAssets(phone: boolean, _night: boolean): void {
+  useGLTF.preload(ROOM_COAT);
+  useGLTF.preload(ROOM_GI);
   preloadEames();
   preloadGuitar();
   preloadLounge();

@@ -18,6 +18,11 @@ try {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.addInitScript(observeScene);
+    const files = [];
+    page.on('request', request => {
+      const path = new URL(request.url()).pathname;
+      if (path.startsWith('/models/garments/') && path.endsWith('.glb')) files.push(path);
+    });
     await page.route('**/api/visits', r => r.fulfill({ status: 204 }));
     await page.clock.setFixedTime(new Date('2026-12-16T12:00:00+09:00'));
     await page.goto(server.origin);
@@ -25,6 +30,9 @@ try {
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(1000);
     const shot = name => page.screenshot({ path: dir + '/' + device + '-' + name + '.jpg', quality: 94, scale: 'css' });
+    assert.deepEqual(files.sort(), ['/models/garments/control-gi-room.glb', '/models/garments/physician-coat-room.glb']);
+    assert.ok(await page.evaluate(() => ['Room physician coat','Room Control gi']
+      .every(name => window.office().scene.getObjectByName(name)?.visible)));
     for (const id of ['physician-coat', 'control-gi']) {
       const coat = id === 'physician-coat';
       const name = coat ? 'Hanging physician coat' : 'Hanging Control gi';
@@ -64,7 +72,7 @@ try {
       await page.waitForTimeout(1500);
       assert.equal(await page.evaluate(() => {
         const { scene } = window.office();
-        return ['Gi silhouette', 'Coat silhouette'].every(name => scene.getObjectByName(name)?.visible === false)
+        return ['Room gi assembly', 'Room coat assembly'].every(name => scene.getObjectByName(name)?.visible === false)
           && ['Hanging physician coat', 'Hanging Control gi'].every(name => scene.getObjectByName(name)?.isGroup);
       }), true, 'Both garments must be detailed in the wardrobe close-up');
       await shot(id);

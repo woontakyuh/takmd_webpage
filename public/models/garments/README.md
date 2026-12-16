@@ -15,3 +15,16 @@ On 2026-09-07, the final `N` in the generated sleeve lettering was corrected dir
 - Aligned USA correction SHA-256: `bee2beb10cbcf0363f146a3a8d474722a8fcba01079621b07fc4f7234e975242`
 
 The A was subsequently raised 4 mm along the sleeve to align it with the original U/S, preserving its size and outline. Authoring evidence is retained in `docs/redesign/gi-lettering-direct-2026-09-07/` and `docs/redesign/gi-alignment-2026-09-07/`. The exported GLB is self-contained and adds 285,324 bytes to the source asset.
+
+## Room distance
+
+Run `node scripts/build-room-garments.mjs` from the checkout root. The two
+`-room.glb` files are generated locally from the original coat and gi above.
+The simplifier uses both UVs and normals and locks the hanger crown. A single
+material combines a 768 px WebP color map and a 1024 px normal map. Meshopt
+encodes quantized geometry in the original local coordinate system, so the
+same hook adjustment and pocket embroidery projection work at both distances.
+
+The scene preloads and mounts both garments under its first-frame Suspense
+boundary. The phone or full inspection pair loads on demand. The original
+embroidery stays on the coat and the belt stays in the gi asset.
