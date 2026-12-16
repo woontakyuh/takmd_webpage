@@ -213,7 +213,8 @@ async function run(phone, hour) {
       const { scene, camera } = window.office();
       return scene.getObjectByName('LP rack').getWorldPosition(camera.position.clone()).toArray();
     });
-    await look([lp[0]+1.32, lp[1]+.57, lp[2]], lp);
+    assert.ok(Math.abs(lp[0]) < .001 && Math.abs(lp[2] - 3.061) < .001 && Math.abs(lp[1] - .3445) < .001);
+    await look([lp[0], lp[1]+.57, lp[2]-1.32], lp);
     await button('Inspect LP rack').press('Enter');
     await button('Select album').waitFor();
     await page.waitForFunction(() => {

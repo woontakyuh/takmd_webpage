@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { modularParts, lpShelf } from './modularParts';
-import { niche } from './shelfLayout';
+import { modularParts } from './modularParts';
+import { niche, artBay } from './shelfLayout';
 import { railHeight, floorHeight, onLibrary, switchZ } from './officePlan';
 
 test('the modular library keeps the niche uninterrupted and leaves the switch, approach and rail in place', () => {
@@ -15,9 +15,9 @@ test('the modular library keeps the niche uninterrupted and leaves the switch, a
   for (const post of parts.rods.filter(p => !p.axis && p.position[0] === niche.center)) {
     assert.ok(post.position[1]+post.size[1]/2 < niche.base || post.position[1]-post.size[1]/2 > 1.4);
   }
-  const bottom = lpShelf[1]-.314/2;
-  assert.ok(Math.abs(bottom-.261)<1e-6);
-  assert.ok(parts.timber.some(p => Math.abs(p.position[1]+p.size[1]/2-bottom)<1e-6));
+  const bindings = parts.timber.filter(p => p.size[0] === .049 && Math.abs(p.position[0] - artBay) < .6);
+  assert.equal(bindings.length, 8);
+  assert.ok(bindings.every(p => Math.abs(p.position[1] - p.size[1] / 2 - .261) < 1e-6));
   const posts = parts.rods.filter(p=>!p.axis && p.size[1]>.5);
   assert.equal(posts.length,6);
   assert.ok(posts.every(p=>p.size[0]===.014));
