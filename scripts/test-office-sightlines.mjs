@@ -257,7 +257,11 @@ async function run(phone, hour) {
       await button('Close Marry me.').click();
       await page.locator('video[data-office-memory=proposal]').waitFor({ state: 'detached' });
       await page.waitForTimeout(600);
-      await look([-.48, 1.73, -.69], [-2.5, 1.84, -.69]);
+      const coat = await page.evaluate(() => {
+        const { scene, camera } = window.office();
+        return scene.getObjectByName('physician-coat-hanger').getWorldPosition(camera.position.clone()).toArray();
+      });
+      await look([-.48, 1.60, coat[2]], coat);
       if (phone) await click([page.viewportSize().width / 2, page.viewportSize().height / 2]);
       else await button('Inspect physician coat').press('Enter');
       const link = page.locator('.garment-link');
