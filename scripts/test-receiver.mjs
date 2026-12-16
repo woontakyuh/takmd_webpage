@@ -125,6 +125,8 @@ async function check(mode, origin) {
     const initial = await programs();
     await button('Inspect vintage stereo').press('Enter');
     await dial('bass').waitFor();
+    const originAfterFocus = await page.locator('.studio-scene canvas').first().boundingBox();
+    assert.ok(originAfterFocus && Math.abs(originAfterFocus.x) < 1 && Math.abs(originAfterFocus.y) < 1, 'Receiver focus scrolled the office canvas');
     await page.waitForTimeout(2200);
     await capture('focus');
     console.log(mode, 'programs before/focus', initial, await programs(), 'calls', await page.evaluate(() => window.office().gl.info.render.calls));

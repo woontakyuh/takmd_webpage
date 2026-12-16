@@ -106,7 +106,8 @@ export function StudioScene(props: StudioSceneProps & {
         if (ACADEMIC_OFFICE || mobile) servePhoneImages(mobile);
         useTexture.preload(props.familyPhotoSrc);
       }}
-      style={{ touchAction: props.selected === 'ai' ? 'pan-y pinch-zoom' : 'none' }}>
+      // Offscreen keyboard triggers must not scroll the WebGL canvas out of its viewport.
+      style={{ overflow: 'clip', touchAction: props.selected === 'ai' ? 'pan-y pinch-zoom' : 'none' }}>
       <DeviceProvider key={props.generation} phone={mobile}>
       <RenderTierContext.Provider value={tier}>
       <RoomReadyProvider ready={props.roomReady}>
