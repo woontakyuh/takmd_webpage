@@ -3,7 +3,7 @@ import { useLoader, useThree } from '@react-three/fiber';
 import { CanvasTexture, ImageLoader, SRGBColorSpace } from 'three';
 import { academicInterests, activities, profileImage } from '../../../data/cv';
 import { PALETTE } from './config';
-import { usePhone } from './Device';
+import { usePhone, useRenderTier } from './Device';
 import { whenMotionIdle } from './motionIdle';
 
 type Surface = {
@@ -28,12 +28,14 @@ function wrapped(context: CanvasRenderingContext2D, text: string, x: number, y: 
 
 export function useDocumentTexture({ image, title, eyebrow, detail, dark = false }: Surface) {
   const invalidate = useThree(state => state.invalidate);
-  const anisotropy = useThree(state => Math.max(1, Math.min(16, state.gl.capabilities.getMaxAnisotropy())));
+  const low = useRenderTier() === 'low';
+  const anisotropy = useThree(state => Math.max(1, Math.min(low ? 4 : 16, state.gl.capabilities.getMaxAnisotropy())));
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas');
     const width = dark ? 1600 : 850;
     const height = dark ? 900 : 1200;
-    const scale = dark ? 1 : 1.5;
+    // The low-tier paper surface never covers the 1,275 × 1,800 source canvas.
+    const scale = low ? (dark ? .5 : .85) : dark ? 1 : 1.5;
     canvas.width = width * scale;
     canvas.height = height * scale;
     const context = canvas.getContext('2d');
@@ -56,7 +58,7 @@ export function useDocumentTexture({ image, title, eyebrow, detail, dark = false
     result.colorSpace = SRGBColorSpace;
     result.anisotropy = dark ? Math.min(4, anisotropy) : anisotropy;
     return result;
-  }, [title, eyebrow, detail, dark, anisotropy]);
+  }, [title, eyebrow, detail, dark, anisotropy, low]);
   useEffect(() => {
     if (!image) return;
     const source = new Image();
