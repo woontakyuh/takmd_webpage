@@ -73,13 +73,13 @@ export function observeScene() {
     return { subject, eye: camera.position.toArray(), target: controls.target.toArray(), fov: camera.getEffectiveFOV(),
       samples, lamps: lamps.length, blocked: [...blocked] };
   };
-  window.deskSight = () => {
+  window.deskSight = (viewpoint = [0, 1.20, -2.59]) => {
     const { scene, camera, raycaster } = window.office();
     scene.updateMatrixWorld(true);
     const screen = scene.getObjectByName('Wall TV screen');
     screen.geometry.computeBoundingBox();
     const { min, max } = screen.geometry.boundingBox;
-    const eye = camera.position.clone().set(0, 1.20, -2.59);
+    const eye = camera.position.clone().fromArray(viewpoint);
     const ray = new raycaster.constructor();
     ray.camera = camera;
     const blockers = [];

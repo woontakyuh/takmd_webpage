@@ -10,6 +10,8 @@ import { observeScene } from './office-test-scene.mjs';
 function inspectFurniture() {
   const { scene, camera } = window.office();
   scene.updateMatrixWorld(true);
+  const lcd = scene.getObjectByName('Desk monitor screen');
+  const normal = camera.position.clone().set(0,0,1).transformDirection(lcd.matrixWorld);
   const merged = new Set(scene.userData.staticMerge?.members.flat());
   const geometry = [], boxes = [], v = camera.position.clone(), m = camera.matrix.clone();
   function visit(node, path) {
@@ -21,21 +23,26 @@ function inspectFurniture() {
     if (!/window glass/i.test(node.name) && !mat.some(a=>a.visible && a.colorWrite && a.opacity >= .12)) return;
     const name = path.join('/');
     if (name.includes('Corner office') && !/window glass|Window glass|Library end entrance/.test(name)) return;
-    const owner = path.find(s=>/^(Olive tree|Custom chrome|Linen floor|Exhibit |Monitor display|ScreenBar Halo 2 wireless|DESKER DSDDM|Logitech MX|Calendar flip|Room lights wall|Roller blinds wall|AR-3a (left|right)|Eames (ottoman|lounge)|Furniture layout (chair|sofa|table)|shelf-book-|Inspect LP|Personal painting|SZQ Gallery|KOSESS Best|Award photo interaction|control-gi|physician-coat|Library end entrance|Window glass|Desk window glass|CGBIO standing|Fender music|Vintage stereo|Freestanding walnut|Workshop )/.test(s) || s.endsWith(' inspection target'))
+    const owner = path.find(s=>/^(Monitor arm assembly|Desk mat|Wireless keyboard)$/.test(s)) ?? path.find(s=>/^(Olive tree|Custom chrome|Linen floor|Exhibit |Monitor display|ScreenBar Halo 2 wireless|DESKER DSDDM|Logitech MX|Calendar flip|Room lights wall|Roller blinds wall|AR-3a (left|right)|Eames (ottoman|lounge)|Furniture layout (chair|sofa|table)|shelf-book-|Inspect LP|Personal painting|SZQ Gallery|KOSESS Best|Award photo interaction|control-gi|physician-coat|Library end entrance|Window glass|Desk window glass|CGBIO standing|Fender music|Vintage stereo|Freestanding walnut|Workshop )/.test(s) || s.endsWith(' inspection target'))
       ?? (name.includes('Furniture layout desk')?'keyboard':path.at(-1));
     const g = node.geometry, p = g.attributes.position;
     if (!p) return;
     for(let index=0;index<(node.isInstancedMesh?node.count:1);index++){
       if(node.isInstancedMesh){node.getMatrixAt(index,m);m.premultiply(node.matrixWorld)}
       else m.copy(node.matrixWorld);
+      let near=Infinity, far=-Infinity;
       const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
       for(let i=0;i<p.count;i++){
         v.fromBufferAttribute(p,i).applyMatrix4(m);
+        if(owner === "Exhibit ai" || owner === "Monitor arm assembly") {
+          const depth = v.dot(normal);
+          near = Math.min(near, depth); far = Math.max(far, depth);
+        }
         lo[0]=Math.min(lo[0],v.x);lo[1]=Math.min(lo[1],v.y);lo[2]=Math.min(lo[2],v.z);
         hi[0]=Math.max(hi[0],v.x);hi[1]=Math.max(hi[1],v.y);hi[2]=Math.max(hi[2],v.z);
       }
       geometry.push({g, matrix:m.clone()});
-      boxes.push({id:boxes.length,owner:owner==='Linen floor lamp'?owner+(lo[0]<0?' L':' R'):owner,part:path.at(-1)+(node.isInstancedMesh?' '+index:''),lo,hi});
+      boxes.push({id:boxes.length, ...Number.isFinite(near) ? {normalRange:[near,far]} : {},owner:owner==='Linen floor lamp'?owner+(lo[0]<0?' L':' R'):owner,part:path.at(-1)+(node.isInstancedMesh?' '+index:''),lo,hi});
     }
   }
   visit(scene,[]);
@@ -91,6 +98,13 @@ function contacts(report) {
     y.boundsTree??=new MeshBVH(y);
     if(!x.boundsTree.intersectsGeometry(y,identity)) continue;
     const pair=[a.owner,b.owner].sort().join('|');
+    // The tilted plate, connectors and housing touch on their mounting
+    // plane. A world AABB and triangle contact alone cannot distinguish
+    // that contact from penetration. Check depth along the panel normal.
+    if (a.normalRange && b.normalRange) {
+      const depth = Math.min(a.normalRange[1], b.normalRange[1]) - Math.max(a.normalRange[0], b.normalRange[0]);
+      if (depth < 1e-6) { row.flushDepth = depth; continue; }
+    }
     // These are physical joints between independently selectable subparts.
     if (/^CGBIO standing bifold certificate[|]workshop-certificate-cgbio-/.test(pair)
       || /^(Wardrobe rail[|]control-gi|Wardrobe rail[|]physician-coat)$/.test(pair)
@@ -107,9 +121,10 @@ await mkdir(dir,{recursive:true});
 const preview=await startPublicPreview('dist',4398);
 const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']});
 try{
-  for(const library of ['A','S0']){
+  for(const library of ['A','S0','stand']){
     const page=await browser.newPage({viewport:{width:1280,height:800}});
     await page.addInitScript(observeScene);
+    if(library==='stand')await page.addInitScript(()=>sessionStorage.setItem('office.desk.stand','1'));
     await page.route('**/api/visits',r=>r.fulfill({status:204}));
     await page.goto(preview.origin+(library==='S0'?'/?library=S0':'/'));
     await page.waitForFunction(()=>window.office()?.controls && performance.getEntriesByName('han-detail-complete').length);

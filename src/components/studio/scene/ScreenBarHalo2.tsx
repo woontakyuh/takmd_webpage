@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { AdditiveBlending, CanvasTexture, Color, Object3D } from 'three';
 import type { Texture } from 'three';
 import { Cable } from './Cable';
-import { ROOM, LIGHTING, PALETTE } from './config';
+import { deskPad, ROOM, LIGHTING, PALETTE } from './config';
 import { Block } from './Primitives';
 import { useRenderTier } from './Device';
 import { SHADOW_SIZE } from './roomShadows';
@@ -24,7 +24,7 @@ export function ScreenBarHalo2({ power, temperature }: HaloProps) {
     <ScreenBarBody power={power} temperature={temperature} />
     <MonitorClamp power={power} temperature={temperature} />
     <Cable points={[
-      [0.044, 0.219, -0.05], [0.078, 0.188, -0.06], [0.094, 0.084, -0.056], [0.078, -0.118, -0.052],
+      [0.044, 0.219, -0.05], [0.078, 0.188, -0.06], [0.113, 0.092, -0.061], [0.113, 0.068, -0.052], [0.113, 0.068, -0.0425],
     ]} radius={0.0017} />
   </group>;
 }
@@ -36,10 +36,10 @@ export function HaloDeskPool({ power, temperature }: HaloProps) {
   const material = (amount: number) => <meshBasicMaterial map={beam} transparent depthWrite={false}
     blending={AdditiveBlending} color={color} opacity={amount * power} toneMapped={false} />;
   return <group name="Halo desk illumination">
-    <mesh position={[0, y + .0008, .042]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => undefined}>
+    <mesh position={[0, y + deskPad.thickness + .0008, .035]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => undefined}>
       <planeGeometry args={[1.01, .612]} />{material(.5)}
     </mesh>
-    <group position={[0, y + .017, .1]} rotation={[0, -.055, 0]}>
+    <group position={[0, y + deskPad.thickness + .017, deskPad.keyboardZ]} rotation={[0, -.055, 0]}>
       <mesh position={[0, .03, 0]} rotation={[-Math.PI / 2 + .055, 0, 0]} raycast={() => undefined}>
         <planeGeometry args={[.346, .145]} />{material(.36)}
       </mesh>
@@ -96,7 +96,7 @@ function FrontEmitter({ x, power, temperature, beam }: {
   const aim = useMemo(() => new Object3D(), []);
   const color = useMemo(() => haloColor(temperature), [temperature]);
   return <>
-    <primitive object={aim} position={[x, -0.38, 0.42]} />
+    <primitive object={aim} position={[x, -0.38, 0.61]} />
     <spotLight name={x < 0 ? 'ScreenBar Halo 2 asymmetric front task light' : `ScreenBar Halo 2 front segment ${x}`}
       position={[x, 0.208, 0.045]} target={aim} map={beam}
       color={color} intensity={2.6 * power} distance={1.46} decay={2} angle={0.85} penumbra={0.7}

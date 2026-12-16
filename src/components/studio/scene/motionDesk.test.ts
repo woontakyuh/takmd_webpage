@@ -55,13 +55,41 @@ test('arm holds the tilted screen clear of the desk and keeps the VESA faces flu
   const { tilt, mount, surface } = MONITOR_SCREEN;
   const center = mount[1] + surface[1]*Math.cos(tilt) - surface[2]*Math.sin(tilt);
   const half = MONITOR.screenHeight * Math.cos(tilt)/2;
-  assert.ok(center - half >= .10 && center-half <= .15);
-  assert.ok(ROOM.desk.height+center+half <= 1.21);
-  const eye = new Vector3(0, DESKER.floor + 1.20, ROOM.desk.position[2]-.59);
-  const distance = eye.distanceTo(new Vector3(...monitorReadingPose().target));
-  assert.ok(distance >= .60 && distance <= .75);
+  // The projected panel is 386 mm tall. At a 720 mm desk, requiring a
+  // 100 mm gap would put its upper edge above the 1.20 m seated eye.
+  assert.ok(center - half >= .093);
+  const upper = ROOM.desk.height + center + half;
+  assert.ok(upper <= 1.20 && upper >= 1.199);
+  assert.ok(upper + deskTravel <= 1.58);
+  assert.ok(tilt <= -Math.PI/36 && tilt >= -Math.PI/18);
+  near(ROOM.chair.position[2], -2.59);
+  const display = new Vector3(...monitorReadingPose().target);
+  const rear = ROOM.desk.position[2] - DESKER.centerZ + DESKER.depth / 2;
+  const front = rear - DESKER.depth;
+  const bottom = display.z + Math.sin(tilt) * MONITOR.screenHeight / 2;
+  const bezel = ROOM.monitor.position[2] + Math.sin(tilt)*MONITOR.height/2 - Math.cos(tilt)*.0135;
+  const closest = Math.min(bottom, bezel);
+  assert.ok(rear - closest <= .12, 'front of the tilted panel must stay within 12 cm of the rear edge');
+  assert.ok(closest - front >= .55, 'leave at least 55 cm in front of the display');
+  const housing = ROOM.monitor.position[2] + .0425*Math.cos(tilt) - .13*Math.sin(tilt);
+  assert.ok(rear - housing >= 0 && rear - housing <= .05);
+  // Use the fixed working eye, 22 cm forward of the chair axis, even if the desk moves.
+  for (const [lift, height] of [[0, 1.20], [deskTravel, 1.58]]) {
+    const eye = new Vector3(0, DESKER.floor + height, ROOM.chair.position[2] + .22);
+    const distance = eye.distanceTo(display.clone().setY(display.y + lift));
+    assert.ok(distance >= .70 && distance <= .80, 'eye-to-screen distance in metres: ' + distance);
+  }
+  const arm = MONITOR_ARM;
+  near(arm.deskEdgeContact[0], arm.basePivot[0]);
+  near(arm.deskEdgeContact[2], arm.basePivot[2]);
+  near(rear - (ROOM.monitor.position[2] - arm.deskEdgeContact[2]), .011668);
+  assert.ok(arm.elbowPivot[2] < arm.basePivot[2] && arm.elbowPivot[2] < arm.vesaPivot[2]);
   const plate = new Vector3(...MONITOR_ARM.vesaPlate).sub(new Vector3(...mount))
     .applyAxisAngle(new Vector3(1,0,0), -tilt);
+  const hinge = new Vector3(...arm.vesaPivot).sub(new Vector3(...mount))
+    .applyAxisAngle(new Vector3(1,0,0), -tilt);
+  near(hinge.y,0);
+  near(hinge.z + .029, plate.z - .007 - .018);
   near(plate.y,0);
   near(plate.z + .007, -.0425);
   near(ROOM.monitor.position[1]+MONITOR_ARM.deskEdgeContact[1],DESKER.floor+ROOM.desk.height);

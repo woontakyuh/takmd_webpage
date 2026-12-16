@@ -72,7 +72,16 @@ export const PERSONAL_ROOM = {
   surfboard: { position: [-2.382, 0, -3.01], rotation: Math.PI / 2 + 0.18 },
 } as const;
 
-const deskZ = RIVER_SHELL ? -1.78 : -2.45;
+// The rotated desk's top is offset 50 mm from its frame origin.
+const chairZ = RIVER_SHELL ? -2.59 : -3.26;
+const deskZ = chairZ + .61;
+const rearEdge = deskZ - PERSONAL_ROOM.desk.centerZ + PERSONAL_ROOM.desk.depth / 2;
+const monitorZ = rearEdge - .066;
+// With a 10° tilt the upper active edge is 199.5 mm above the VESA axis.
+export const monitorMountHeight = .28;
+const miniX = .465;
+const miniZ = rearEdge - .087;
+export const deskPad = { x: .09, z: .14, width: .74, depth: .33, thickness: .003, keyboardZ: .145 } as const;
 const wallOffset = 3.4 + TV_WALL_SHIFT;
 
 const seatedHeight = .72;
@@ -83,11 +92,11 @@ export const ROOM = ACADEMIC_OFFICE ? {
   platform: RIVER_SHELL ? PERSONAL_ROOM.platform : { ...PERSONAL_ROOM.platform, size: [6.0, 0.08, 4.2] as const, position: [0, -0.045, -2.1] as const },
   architecture: RIVER_SHELL ? PERSONAL_ROOM.architecture : { ...PERSONAL_ROOM.architecture, farZ: PERSONAL_ROOM.architecture.farZ + TV_WALL_SHIFT, leftX: -2.96 },
   desk: { ...PERSONAL_ROOM.desk, height: seatedHeight, position: [0, 0, deskZ] as const },
-  chair: { ...PERSONAL_ROOM.chair, position: [0, 0.0185, deskZ - .81] as const, rotation: Math.PI },
-  monitor: { ...PERSONAL_ROOM.monitor, position: [0, top, deskZ + .12] as const },
-  macMini: { position: [.452, top, -.34] as const },
+  chair: { ...PERSONAL_ROOM.chair, position: [0, 0.0185, chairZ] as const, rotation: Math.PI },
+  monitor: { ...PERSONAL_ROOM.monitor, position: [0, top, monitorZ] as const },
+  macMini: { position: [miniX, top, deskZ - miniZ] as const },
   folio: { ...PERSONAL_ROOM.folio, position: [.35, top + .007, deskZ - .125] as const,
-    stowed: { ...PERSONAL_ROOM.folio.stowed, position: [.51, top + .007, deskZ] as const } },
+    stowed: { ...PERSONAL_ROOM.folio.stowed, position: [.548, top + .007, deskZ + .028] as const } },
   wardrobe: RIVER_SHELL ? { ...PERSONAL_ROOM.wardrobe, position: [-2.658, .0185, -1.76] as const } : { ...PERSONAL_ROOM.wardrobe, position: [-2.858, 0.0185, -1.95] as const },
   gallery: { ...PERSONAL_ROOM.gallery, position: [0, 1.82, 3.245 + TV_WALL_SHIFT] as const },
   clock: { ...PERSONAL_ROOM.clock, position: [0, 2.70, 3.20 + TV_WALL_SHIFT] as const },
@@ -151,8 +160,8 @@ export const FOCUS: typeof PERSONAL_FOCUS = ACADEMIC_OFFICE ? {
   bjj: libraryView([giX, garmentCenter, .85], [giX, garmentCenter, garmentFront]),
   spine: libraryView([specimenX, 1.28, 1.38], [specimenX, 1.12, niche.depth]),
   research: shiftDeskPose(PERSONAL_FOCUS.research),
-  ai: { position: [0,top+.415,deskZ-.584], target: [0,top+.294,deskZ+.106], zoom: 1 },
-  projects: { position: [-.452, top+0.678314388774916, deskZ-0.42581624773617155], target: [-.452,top+.045,deskZ+.23], zoom: 1 },
+  ai: { position: [0,top+monitorMountHeight+.128,monitorZ-.704], target: [0,top+monitorMountHeight+.006,monitorZ-.014], zoom: 1 },
+  projects: { position: [-miniX, top+0.678314388774916, deskZ-0.42581624773617155], target: [-miniX,top+.026,miniZ], zoom: 1 },
   bookshelf: libraryView([awardBay, 1.45, 2.35], [awardBay, 1.445, 3.004]),
   books: libraryView([awardBay, 1.64, 1.87], [awardBay, 1.25, 2.15]),
   award: libraryView([goldX, awardLevel + .21, 2.215], [goldX, awardLevel + .095, 3.06]),
@@ -191,7 +200,7 @@ export const PERSONAL_MOBILE_FOCUS: Readonly<Record<ExhibitId, CameraPose>> = {
 };
 
 export const MOBILE_FOCUS: typeof PERSONAL_MOBILE_FOCUS = ACADEMIC_OFFICE
-  ? { ...PERSONAL_MOBILE_FOCUS, surfing: FOCUS.surfing, bjj: FOCUS.bjj, spine: FOCUS.spine, award: FOCUS.award, research: shiftDeskPose(PERSONAL_MOBILE_FOCUS.research), projects: { position: [-.452,top+1.145,deskZ-0.5999955081864056], target: [-.452,top+.045,deskZ+.23], zoom: 1 } } : PERSONAL_MOBILE_FOCUS;
+  ? { ...PERSONAL_MOBILE_FOCUS, surfing: FOCUS.surfing, bjj: FOCUS.bjj, spine: FOCUS.spine, award: FOCUS.award, research: shiftDeskPose(PERSONAL_MOBILE_FOCUS.research), projects: { position: [-miniX,top+1.145,deskZ-0.5999955081864056], target: [-miniX,top+.026,miniZ], zoom: 1 } } : PERSONAL_MOBILE_FOCUS;
 
 export const MOTION = { camera: 4.5, object: 8, hoverLift: 0.008 } as const;
 

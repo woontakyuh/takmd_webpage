@@ -7,7 +7,7 @@ import { observeScene } from './office-test-scene.mjs';
 const out=process.argv[2]??'.omo/evidence/desk';
 await mkdir(out,{recursive:true});
 const preview=await startPublicPreview('dist',4398);
-const names=['28 mm continuous laminate','DESKER height display','Exhibit family','Research folio placement','Exhibit projects','Desk monitor screen','ScreenBar Halo 2 wireless dial','dark-grey aluminium cylindrical lamp head','Fixed feet and lower sleeves','Desk chair','Telescoping middle sleeves'];
+const names=['28 mm continuous laminate','DESKER height display','Exhibit family','Research folio placement','Exhibit projects','Desk monitor screen','ScreenBar Halo 2 wireless dial','dark-grey aluminium cylindrical lamp head','Fixed feet and lower sleeves','Desk chair','Telescoping middle sleeves','VESA plate','Rear edge clamp','Wireless keyboard','Desk mat','Logitech MX Master 4'];
 async function run(profile){
   const low=profile==='software', phone=profile==='phone';
   const browser=await chromium.launch({channel:'chrome',args:low?['--use-angle=swiftshader','--enable-unsafe-swiftshader']:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']});
@@ -36,8 +36,32 @@ async function run(profile){
       return Object.fromEntries(names.map(n=>[n,scene.getObjectByName(n)?.getWorldPosition(camera.position.clone()).y]));
     },names);
     const before=await heights();
+    const fit = async state => {
+      const data = await page.evaluate(state => {
+        const { scene, camera } = window.office();
+        scene.updateMatrixWorld(true);
+        const panel = scene.getObjectByName('Desk monitor screen');
+        panel.geometry.computeBoundingBox();
+        const bounds = name => panel.geometry.boundingBox.clone().makeEmpty().expandByObject(scene.getObjectByName(name),true);
+        const top = bounds('28 mm continuous laminate'), keyboard = bounds('Wireless keyboard');
+        const lcd = bounds('Desk monitor screen'), body = bounds('Monitor display and ScreenBar');
+        const seat = scene.getObjectByName('Desk chair').getWorldPosition(camera.position.clone());
+        const eye = seat.clone().add(camera.position.clone().set(0,state==='sit'?1.20:1.58,.22));
+        const screen = panel.getWorldPosition(camera.position.clone());
+        const sight = window.deskSight(eye.toArray());
+        return {state, seat:seat.toArray(), eye:eye.toArray(), screen:screen.toArray(),
+          eyeDistance:eye.distanceTo(screen), rearInset:top.max.z-body.min.z, clearDepth:body.min.z-top.min.z,
+          keys:keyboard.min.z-top.min.z, screenGap:lcd.min.y-top.max.y, screenTop:lcd.max.y-seat.y,
+          tv:{blocked:sight.blocked.length, samples:sight.samples, clearance:sight.clearance}};
+      },state);
+      await writeFile(out+'/'+profile+'-'+state+'-fit.json',JSON.stringify(data,null,2));
+      if (Math.abs(data.seat[2]+2.59)>.001 || data.rearInset>.12 || data.clearDepth<.55 ||
+          data.eyeDistance<.70 || data.eyeDistance>.80 || data.keys<.10 || data.keys>.15 || data.screenGap<.093 || data.screenTop > (state==='sit'?1.20:1.58))
+        errors.push(state+' desk fit '+JSON.stringify(data));
+    };
     for (const state of ['sit','stand']){
       const stand=state==='stand';
+      await fit(state);
       if(!phone&&!low){
         await pose([.035,1.65,-3.09],[0,stand?1.29:.935,-1.64],54);
         await snap(state+'-front');
@@ -53,7 +77,11 @@ async function run(profile){
         await writeFile(out+'/'+state+'-guides.json',JSON.stringify(guides));
       }
       if(!stand){
-        await pose([-.65,1.06,-3.05],[-.65,.70,-2.15],phone?51:38);
+        const control=await page.evaluate(()=>{
+          const {scene,camera}=window.office();
+          return scene.getObjectByName('DESKER height display').getWorldPosition(camera.position.clone()).toArray();
+        });
+        await pose([control[0],control[1]+.36,control[2]-.8],control,phone?51:38);
         const [x,y]=await page.evaluate(()=>{
           const {scene,camera}=window.office();
           const p=scene.getObjectByName('DESKER height display').getWorldPosition(camera.position.clone()).project(camera);
@@ -81,7 +109,7 @@ async function run(profile){
         const after=await heights();
         for(const [i,n] of names.entries()){
           const dy=after[n]-before[n];
-          if(!(Math.abs(dy-(i===10?.175:i>=8?0:.35))<.001))errors.push(n+' travel '+dy);
+          if(!(Math.abs(dy-(i===10?.175:i===8||i===9?0:.35))<.001))errors.push(n+' travel '+dy);
         }
         console.log(profile,'movement',errors);
         if(low)break;
@@ -102,7 +130,25 @@ async function run(profile){
             console.log(profile,state,id,row.samples,row.blocked);
             sights.push({state,id,...row});
             if(!row.samples||row.blocked.length)errors.push(state+' '+id+' blocked by '+row.blocked);
-          }else if(!await page.locator('.monitor-screen-reader[data-active=true]').count())errors.push(state+' missing monitor reader');
+          }else{
+            const reader = await page.locator('.monitor-screen-reader[data-active=true]').boundingBox();
+            if(!reader){errors.push(state+' missing monitor reader');continue}
+            // Mobile CV uses the responsive dialog, not the in-scene CSS plane.
+            const rect = phone ? await page.locator('.loading-monitor-screen').boundingBox() : await page.evaluate(()=>{
+              const {camera,scene}=window.office(), mesh=scene.getObjectByName('Desk monitor screen');
+              mesh.geometry.computeBoundingBox();
+              const {min,max}=mesh.geometry.boundingBox;
+              const [l,b]=mesh.localToWorld(min.clone()).project(camera).toArray();
+              const [r,t]=mesh.localToWorld(max.clone()).project(camera).toArray();
+              return {x:(l+1)*innerWidth/2, y:(1-t)*innerHeight/2, width:(r-l)*innerWidth/2, height:(t-b)*innerHeight/2};
+            });
+            if (!rect || reader.x<0 || reader.y<0 || reader.x + reader.width > page.viewportSize().width ||
+                reader.y + reader.height > page.viewportSize().height) errors.push(state+' reader outside viewport');
+            if(!rect) continue;
+            const offset=Math.max(...Object.keys(rect).map(key=>Math.abs(rect[key]-reader[key])));
+            sights.push({state,id,rect,reader,offset});
+            if(offset>2)errors.push(state+' reader offset '+offset+'px');
+          }
         }
       }
     }

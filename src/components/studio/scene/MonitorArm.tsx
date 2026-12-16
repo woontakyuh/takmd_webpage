@@ -12,9 +12,15 @@ import { DESKER } from './motionDeskLayout';
 const MONITOR_TILT = MONITOR_SCREEN.tilt;
 // Rear housing ends 42.5 mm behind the LCD origin. The plate is 14 mm thick.
 const plateDepth = .0425 + .007;
-const pivot = MONITOR_SCREEN.mount[1] + plateDepth * Math.sin(MONITOR_TILT);
-const plateZ = -plateDepth * Math.cos(MONITOR_TILT);
-const clamp = -.318, elbow = -.164;
+function behindPanel(x: number, y: number, depth: number): Point {
+  const c = Math.cos(MONITOR_TILT), s = Math.sin(MONITOR_TILT);
+  return [x, MONITOR_SCREEN.mount[1] + y*c + depth*s, y*s - depth*c];
+}
+const pivot = behindPanel(0, 0, plateDepth)[1];
+// Fold both links behind the work surface. The rear-facing neck seats
+// the horizontal tilt hinge directly behind the 14 mm VESA plate.
+const hingeDepth = plateDepth + .007 + .018 + .029;
+const clamp = -.388, elbow = -.197;
 const back = DESKER.centerZ - DESKER.depth / 2 + ROOM.monitor.position[2] - ROOM.desk.position[2] + .011668;
 const miniX = ROOM.macMini.position[0] + ROOM.monitor.position[0] - ROOM.desk.position[0];
 const MINI_REAR_Y = ROOM.macMini.position[1] + 0.026 - ROOM.monitor.position[1];
@@ -23,43 +29,40 @@ const MINI_REAR_Z = ROOM.macMini.position[2] + ROOM.monitor.position[2] - ROOM.d
 export const MONITOR_ARM = {
   deskEdgeContact: [clamp, 0, back],
   basePivot: [clamp, .146, back],
-  elbowPivot: [elbow, .213, back + .102],
-  vesaPivot: [0, pivot, plateZ - .036],
-  vesaPlate: [0, pivot, plateZ],
+  elbowPivot: [elbow, .213, back - .119],
+  vesaPivot: behindPanel(0, 0, hingeDepth),
+  vesaPlate: behindPanel(0, 0, plateDepth),
   miniDisplayPort: [miniX - 0.0015, MINI_REAR_Y, MINI_REAR_Z],
   miniPowerPort: [miniX + 0.044, MINI_REAR_Y, MINI_REAR_Z],
-  monitorDisplayPort: [-0.092, pivot + .0003, -0.043],
-  monitorPowerPort: [0.092, pivot - .0017, -0.043],
+  monitorDisplayPort: behindPanel(-.092, -.016, .044),
+  monitorPowerPort: behindPanel(.092, -.016, .044),
   underDeskOutlet: [-.262, -.122, back + .104],
   miniPowerOutlet: [-.202, -.122, back + .104],
 } as const satisfies Readonly<Record<string, Point>>;
 
-const ARM_JOINTS: readonly Point[] = [
-  MONITOR_ARM.basePivot,
-  MONITOR_ARM.elbowPivot,
-  MONITOR_ARM.vesaPivot,
-];
-
 const ARM_CABLE_ROUTE: readonly Point[] = [
   [clamp, .146, back - .033],
   ...[0.2, 0.5, 0.8].map(progress => rearCablePoint(MONITOR_ARM.basePivot, MONITOR_ARM.elbowPivot, progress)),
-  [elbow, .213, back + .069],
+  [elbow, .213, MONITOR_ARM.elbowPivot[2] - .034],
   ...[0.2, 0.5, 0.8].map(progress => rearCablePoint(MONITOR_ARM.elbowPivot, MONITOR_ARM.vesaPivot, progress)),
 ];
 
 export function MonitorArm() {
   const [clampX, clampY, clampZ] = MONITOR_ARM.deskEdgeContact;
   return (
-    <group>
-      <DeskEdgeClamp position={MONITOR_ARM.deskEdgeContact} />
-      <Pivot position={MONITOR_ARM.basePivot} />
-      <ArmLink from={MONITOR_ARM.basePivot} to={MONITOR_ARM.elbowPivot} />
-      <ArmLink from={MONITOR_ARM.elbowPivot} to={MONITOR_ARM.vesaPivot} />
-      {ARM_JOINTS.slice(1).map(point => <Pivot key={point.join('-')} position={point} />)}
-      <VesaPlate />
-      <Block size={[0.016, 0.009, 0.003]} position={[...MONITOR_ARM.monitorPowerPort]}
+    <group name="Monitor arm assembly">
+      <group name="Folded monitor arm">
+        <DeskEdgeClamp position={MONITOR_ARM.deskEdgeContact} />
+        <Pivot position={MONITOR_ARM.basePivot} />
+        <ArmLink from={MONITOR_ARM.basePivot} to={MONITOR_ARM.elbowPivot} />
+        <ArmLink from={MONITOR_ARM.elbowPivot} to={MONITOR_ARM.vesaPivot} />
+        <Pivot position={MONITOR_ARM.elbowPivot} />
+        <Pivot position={MONITOR_ARM.vesaPivot} tilt />
+        <VesaPlate />
+      </group>
+      <Block size={[0.016, 0.009, 0.003]} rotation={[MONITOR_TILT, 0, 0]} position={[...MONITOR_ARM.monitorPowerPort]}
         color={PALETTE.ink} radius={0.001} roughness={0.72} />
-      <Block size={[0.014, 0.007, 0.003]} position={[...MONITOR_ARM.monitorDisplayPort]}
+      <Block size={[0.014, 0.007, 0.003]} rotation={[MONITOR_TILT, 0, 0]} position={[...MONITOR_ARM.monitorDisplayPort]}
         color={PALETTE.ink} radius={0.001} roughness={0.72} />
       <Cable points={[
         MONITOR_ARM.miniDisplayPort,
@@ -70,20 +73,20 @@ export function MonitorArm() {
         [clamp + .09, .014, back - .032],
         [clamp - .004, .023, back - .034],
         ...ARM_CABLE_ROUTE.map(([x, y, z]): Point => [x - 0.0055, y, z]),
-        [-0.018, pivot - .012, -0.106],
-        [-0.034, pivot + .007, -0.113],
-        [-0.065, pivot + .007, -0.09],
-        [-0.092, pivot + .0003, -0.074],
-        MONITOR_ARM.monitorDisplayPort,
+        [-.032, pivot - .009, -.151],
+        [-.048, pivot - .005, -.121],
+        behindPanel(-.092, -.016, .082),
+        behindPanel(-.092, -.016, .0455),
       ]} radius={0.0024} segments={96} />
       <Cable points={[
-        MONITOR_ARM.monitorPowerPort,
-        [0.092, pivot - .0017, -0.075],
-        [0.04, pivot - .002, -0.103],
-        [0.006, pivot - .008, -0.103],
+        behindPanel(.092, -.016, .0455),
+        behindPanel(.092, -.016, .082),
+        [.051, pivot - .002, -.121],
+        [.007, pivot - .009, -.146],
         ...ARM_CABLE_ROUTE.toReversed().map(([x, y, z]): Point => [x + 0.0055, y, z]),
         [clamp + .004, 0.018, back - .051],
         [clamp + .004, -.053, back - .051],
+        [clamp + .045, -.061, back - .025],
         [-.27, -.063, back + .017],
         [-.262, -.083, back + .087],
         MONITOR_ARM.underDeskOutlet,
@@ -109,10 +112,10 @@ function DeskEdgeClamp({ position }: { readonly position: Point }) {
   const [x, edgeY, z] = position;
   const thickness = DESKER.thickness;
   return (
-    <group>
-      <Block size={[0.116, 0.012, 0.076]} position={[x, edgeY + 0.006, z + 0.018]}
+    <group name="Rear edge clamp">
+      <Block size={[0.116, 0.012, 0.082]} position={[x, edgeY + 0.006, z + 0.015]}
         color={PALETTE.ink} radius={0.004} roughness={0.4} metalness={0.78} />
-      <Block size={[0.072, 0.009, 0.052]} position={[x, edgeY - thickness - .0045, z + 0.018]}
+      <Block size={[0.072, 0.009, 0.070]} position={[x, edgeY - thickness - .0045, z + 0.009]}
         color={PALETTE.ink} radius={0.003} roughness={0.42} metalness={0.76} />
       <Block size={[0.038, thickness + .012, 0.018]} position={[x, edgeY + .006 - thickness / 2, z - 0.025]}
         color={PALETTE.steel} radius={0.003} roughness={0.44} metalness={0.72} />
@@ -150,9 +153,9 @@ function ArmLink({ from, to }: { readonly from: Point; readonly to: Point }) {
   );
 }
 
-function Pivot({ position }: { readonly position: Point }) {
+function Pivot({ position, tilt = false }: { readonly position: Point; readonly tilt?: boolean }) {
   return (
-    <group position={[...position]}>
+    <group position={[...position]} rotation={[0, tilt ? Math.PI / 2 : 0, 0]}>
       <mesh rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[0.029, 0.029, 0.048, 24]} />
         <meshStandardMaterial color={PALETTE.ink} roughness={0.34} metalness={0.82} />
@@ -168,7 +171,7 @@ function Pivot({ position }: { readonly position: Point }) {
 function VesaPlate() {
   const [x, y, z] = MONITOR_ARM.vesaPlate;
   return (
-    <group position={[x, y, z]} rotation={[MONITOR_TILT, 0, 0]}>
+    <group name="VESA plate" position={[x, y, z]} rotation={[MONITOR_TILT, 0, 0]}>
       <Block size={[0.122, 0.122, 0.014]} color={PALETTE.ink} radius={0.007} roughness={0.37} metalness={0.78} />
       {[-0.041, 0.041].flatMap(xOffset => [-0.041, 0.041].map(yOffset => <mesh key={`${xOffset}-${yOffset}`} position={[xOffset, yOffset, -0.008]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[0.0055, 0.0055, 0.003, 16]} />

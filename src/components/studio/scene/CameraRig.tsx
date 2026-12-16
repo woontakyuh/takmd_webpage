@@ -757,7 +757,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     if (editing) return;
     if (lastLift.current !== lift.offset) {
       const dy = lift.offset - lastLift.current;
-      for (const name of ['28 mm continuous laminate','Monitor display and ScreenBar']) {
+      for (const name of ['28 mm continuous laminate','Monitor display and ScreenBar','Folded monitor arm']) {
         const box = volumes.current?.get(name);
         if (box) { box.min.y += dy; box.max.y += dy; }
       }

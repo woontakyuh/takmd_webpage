@@ -36,7 +36,7 @@ const KEY_GROUPS = [false, true].flatMap(accent => [false, true].map(top => ({
 export function WirelessKeyboard({ position }: WirelessKeyboardProps) {
   const legends = useKeyboardLegends();
   return (
-    <group position={[...position]} rotation={[0, -0.055, 0]}>
+    <group name="Wireless keyboard" position={[...position]} rotation={[0, -0.055, 0]}>
       {[-0.14, 0.14].flatMap(x => [-0.048, 0.048].map(z => <Block key={`${x}-${z}`}
         size={[0.026, z < 0 ? 0.008 : 0.003, 0.012]} position={[x, z < 0 ? 0.004 : 0.0015, z]}
         color={PALETTE.rubber} radius={0.0013} roughness={0.9} />))}
