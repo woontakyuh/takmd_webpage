@@ -73,12 +73,48 @@ try {
       return [(l + r) / 2, (t + b) / 2];
     };
     const click = ([x, y]) => (phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
-    for (const [subject, route, y] of [
+    const exhibits = [
       ['Workshop /workshops/dummy', '/workshops/dummy', 0.94],
-      ['Workshop /ube', '/ube', 0.89],
-      ['Exhibit spine', '/workshops/cadaver', 1.1],
       ['Workshop /workshops/animal-pig', '/workshops/animal-pig', 0.925],
-    ]) {
+      ['Exhibit spine', '/workshops/cadaver', 1.1],
+      ['Workshop /ube', '/ube', 0.89],
+    ];
+    const layout = await page.evaluate(names => {
+      const { scene, camera } = window.office();
+      scene.updateMatrixWorld(true);
+      const models = names.map(name => scene.getObjectByName(name).getWorldPosition(camera.position.clone()).z);
+      const panes = scene.getObjectsByProperty('name', 'Sliding display glass').map(mesh => {
+        mesh.geometry.computeBoundingBox();
+        const box = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
+        return [box.min.z, box.max.z];
+      }).sort((a,b) => a[0] - b[0]);
+      const lights = scene.getObjectByName('3000 K shelf strips');
+      lights.geometry.computeBoundingBox();
+      const matrix = lights.matrixWorld.clone();
+      let underside = -Infinity;
+      for (let i = 0; i < lights.count; i++) {
+        lights.getMatrixAt(i, matrix);
+        matrix.premultiply(lights.matrixWorld);
+        underside = Math.max(underside, lights.geometry.boundingBox.clone().applyMatrix4(matrix).min.y);
+      }
+      const gaps = {};
+      scene.traverse(node => {
+        if (!node.name.endsWith(' inspection target')) return;
+        const box = lights.geometry.boundingBox.clone().makeEmpty().expandByObject(node, true);
+        if (box.min.y > 1.85 && !box.isEmpty()) gaps[node.name] = underside - box.max.y;
+      });
+      return { models, panes, gaps };
+    }, exhibits.map(([name]) => name));
+    await writeFile(dir + '/' + device + '-layout.json', JSON.stringify(layout, null, 2));
+    const { models, panes, gaps } = layout;
+    assert.equal(panes.length, 2);
+    assert.ok(Math.abs(panes[0][1] - panes[1][0]) < .001);
+    const pitch = models[0] - models[1];
+    assert.ok(pitch > .5 && models.slice(1).every((z,i) => Math.abs(models[i] - z - pitch) < .001));
+    assert.ok(Math.abs((models[1] + models[2]) / 2 - panes[0][1]) < .001);
+    assert.equal(Object.keys(gaps).length, 7);
+    assert.ok(Object.values(gaps).every(gap => gap >= .06));
+    for (const [subject, route, y] of exhibits) {
       await look(subject, y, 1.24);
       const point = await ray(subject);
       await click(point);

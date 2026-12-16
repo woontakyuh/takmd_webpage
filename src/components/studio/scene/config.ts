@@ -1,6 +1,6 @@
 import { librarySample } from './officeFinishes';
 import { garmentCenter, garmentFront, giX, guitarPosition, guitarYaw, libraryView, sofaCenter, tableCenter } from './officePlan';
-import { awardBay, ceremonyX, goldX, niche, specimenX } from './shelfLayout';
+import { awardBay, awardLevel, ceremonyX, goldX, niche, specimenX } from './shelfLayout';
 import type { ExhibitId } from '../types';
 import { ACADEMIC_OFFICE, RIVER_SHELL, TV_WALL_SHIFT } from './roomEdition';
 
@@ -79,7 +79,7 @@ const seatedHeight = .72;
 const top = seatedHeight + .0185;
 export const ROOM = ACADEMIC_OFFICE ? {
   ...PERSONAL_ROOM,
-  award: { ...PERSONAL_ROOM.award, position: [goldX, 1.7, 3.115] as const },
+  award: { ...PERSONAL_ROOM.award, position: [goldX, awardLevel, 3.115] as const },
   platform: RIVER_SHELL ? PERSONAL_ROOM.platform : { ...PERSONAL_ROOM.platform, size: [6.0, 0.08, 4.2] as const, position: [0, -0.045, -2.1] as const },
   architecture: RIVER_SHELL ? PERSONAL_ROOM.architecture : { ...PERSONAL_ROOM.architecture, farZ: PERSONAL_ROOM.architecture.farZ + TV_WALL_SHIFT, leftX: -2.96 },
   desk: { ...PERSONAL_ROOM.desk, height: seatedHeight, position: [0, 0, deskZ] as const },
@@ -155,8 +155,8 @@ export const FOCUS: typeof PERSONAL_FOCUS = ACADEMIC_OFFICE ? {
   projects: { position: [-.452, top+0.678314388774916, deskZ-0.42581624773617155], target: [-.452,top+.045,deskZ+.23], zoom: 1 },
   bookshelf: libraryView([awardBay, 1.45, 2.35], [awardBay, 1.445, 3.004]),
   books: libraryView([awardBay, 1.64, 1.87], [awardBay, 1.25, 2.15]),
-  award: libraryView([goldX, 1.91, 2.215], [goldX, 1.795, 3.06]),
-  'award-photo': libraryView([ceremonyX, 1.915, 2.3], [ceremonyX, 1.785, 3.11]),
+  award: libraryView([goldX, awardLevel + .21, 2.215], [goldX, awardLevel + .095, 3.06]),
+  'award-photo': libraryView([ceremonyX, awardLevel + .215, 2.3], [ceremonyX, awardLevel + .085, 3.11]),
 } : PERSONAL_FOCUS;
 
 export const PERSONAL_MOBILE_TOUR: readonly [CameraPose, CameraPose, CameraPose, CameraPose, CameraPose] = [

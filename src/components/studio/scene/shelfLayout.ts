@@ -3,6 +3,8 @@ import { floorHeight } from './officePlan';
 import { ampPosition, guitarPosition, guitarYaw, libraryFinish, storageShelf } from './officePlan';
 import type { Point } from './config';
 
+export const awardLevel = 1.666;
+export const printLevel = 1.908;
 export const SHELF_LEVELS = [1.302, 1.7, 2, 2.4] as const;
 export const divisions = [-3.21, -2.40, -1.51, -.425, .63, 1.14, 2.12] as const;
 // Measured widths after scaling, in left-to-right order on the library wall.
@@ -17,12 +19,19 @@ function centeredRow(center: number, widths: readonly number[], gap: number) {
 }
 export const plaqueX = centeredRow(awardBay, [.172, .094, .092], .065);
 export const [goldX, ceremonyX] = centeredRow(awardBay, [.1365, .294 * .72], .065);
+const caseWidth = divisions[6] - divisions[3] - .026;
+const sideThickness = .023;
+const postRadius = .014;
+const innerEdge = caseWidth / 2 - .026 - sideThickness / 2;
 export const niche = {
   center: (divisions[3] + divisions[6]) / 2,
-  width: divisions[6] - divisions[3] - .026,
-  base: .82, top: 1.50, depth: 3.068, pitch: .6,
+  width: caseWidth, sideThickness, postRadius, innerEdge,
+  base: .82, top: 1.50, depth: 3.068,
+  // Equal pitch puts the midpoint of each pair halfway between the post and side panel.
+  pitch: (innerEdge + postRadius) / 2,
+  glassWidth: caseWidth / 2 - .026,
 } as const;
-export const [trainerX, scopeX, specimenX, pigX] = [1.5, .5, -.5, -1.5].map(i => niche.center + i * niche.pitch);
+export const [trainerX, pigX, specimenX, scopeX] = [1.5, .5, -.5, -1.5].map(i => niche.center + i * niche.pitch);
 export const artBay = (divisions[3] + niche.center) / 2;
 export const certificateBay = (niche.center + divisions[6]) / 2;
 export const [paintingX, canvasX] = artDisplay === 'shelf'
@@ -44,7 +53,6 @@ const dx = ampPosition[0] - guitarPosition[0], dz = ampPosition[2] - guitarPosit
 const c = Math.cos(guitarYaw), s = Math.sin(guitarYaw);
 export const AMP_LOCAL = [dx*c - dz*s, 0, dx*s + dz*c] as const;
 
-export const printLevel = 1.968;
 export function shelfParts() {
   const top = floorHeight + 2.2;
   const crown = top, prints = printLevel;
@@ -59,21 +67,23 @@ export function shelfParts() {
   function back(x: number, width: number, bottom: number, top: number) {
     backs.push({ position: [x, (bottom + top)/2, 3.281], size: [width, top-bottom, .014], color: '#c7beb1' });
   }
-  // Retain the door joints above and below the opening. The two display
-  // modules share one full-length model shelf and one recessed light.
+  // The white variant retains its continuous light and lower cabinet joints.
   for (const [i, x] of divisions.entries()) {
     if (!i) continue; // The window-end reveal is open to the ceiling for the olive.
     if (i === 4 || i === 5) {
       panel([x, .409, 3.083], [.026, .778, .41]);
     } else panel([x, (crown+.02)/2, 3.083], [.026, crown-.02, .41]);
   }
-  for (const y of [niche.base, niche.top, prints, top]) shelf(niche.center, niche.width, y);
+  for (const y of [niche.base, niche.top, top]) shelf(niche.center, niche.width, y);
   back(niche.center, niche.width, niche.base, niche.top);
   panel([niche.center, (niche.top + top-.022) / 2, 3.083], [.026, top-.022 - niche.top, .41]);
   for (const x of [artBay, certificateBay]) {
     const span = (niche.width - .026) / 2;
-    back(x, span, niche.top, prints);
-    back(x, span, prints, top);
+    // S0 has a shelf above its leaning paintings. Keep that bay full height.
+    const level = x === artBay ? 1.968 : prints;
+    shelf(x, span, level);
+    back(x, span, niche.top, level);
+    back(x, span, level, top);
   }
   panel([artBay, 1.53, 3.087], [.84, .060, .022]);
   for (const [i, start] of divisions.slice(0, -1).entries()) {
@@ -82,7 +92,7 @@ export function shelfParts() {
     const wardrobe = i === 2;
     if (i === 2) panel([x, .076, 3.092], [width, .108, .356]);
     if (i < 3) {
-      const levels = i === 2 ? [.15, storageShelf, top] : [niche.base, ...SHELF_LEVELS.slice(0,2), prints, top];
+      const levels = i === 2 ? [.15, storageShelf, top] : [niche.base, SHELF_LEVELS[0], awardLevel, prints, top];
       let bottom = wardrobe ? .02 : niche.base;
       for (const y of levels) {
         shelf(x, width, y);

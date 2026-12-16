@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { ROOM } from './config';
-import { AMP_LOCAL, artBay, certificateBay, niche, trainerX, scopeX, specimenX, pigX, canvasX, ceremonyX, divisions, goldX, paintingX, plaqueX, SHELF_LEVELS, shelfParts } from './shelfLayout';
+import { AMP_LOCAL, artBay, certificateBay, niche, trainerX, scopeX, specimenX, pigX, canvasX, ceremonyX, divisions, goldX, paintingX, plaqueX, printLevel, SHELF_LEVELS, shelfParts } from './shelfLayout';
 import { ampPosition, onLibrary, entry } from './officePlan';
 import { BOOK_SHELF_TOP } from '../personalBooks';
 
@@ -16,18 +16,21 @@ test('amp stands on the floor, connected to the guitar corner', () => {
   near(world.distanceTo(new Vector3(...ROOM.music.position)), Math.hypot(.6,.005));
 });
 
-test('the model shelf spans both upper bays with one uninterrupted light', () => {
+test('models form centered, evenly spaced pairs and S0 retains its continuous light', () => {
   near(BOOK_SHELF_TOP, SHELF_LEVELS[0]);
-  assert.equal(parts.strips.length, 10);
+  assert.equal(parts.strips.length, 11);
   assert.equal(parts.joints.length, 14);
   assert.ok(onLibrary([divisions[6],0,3])[2] < entry.hinge - entry.width - .2);
   near(divisions[6] - divisions[1], 4.52);
   near(niche.width, 2.519);
   near(ROOM.spine.position[0], specimenX);
-  const models = [trainerX, scopeX, specimenX, pigX];
-  near((trainerX + pigX) / 2, niche.center);
+  const models = [trainerX, pigX, specimenX, scopeX];
+  const midpoint = (niche.innerEdge + niche.postRadius) / 2;
+  near((trainerX + pigX) / 2, niche.center + midpoint);
+  near((specimenX + scopeX) / 2, niche.center - midpoint);
+  near((trainerX + scopeX) / 2, niche.center);
   for (let i = 1; i < models.length; i++) near(models[i-1] - models[i], niche.pitch);
-  for (const x of models) assert.ok(Math.abs(x - niche.center) + .22 < niche.width / 2 - .06);
+  for (const x of models) assert.ok(Math.abs(x - niche.center) + .22 < niche.innerEdge - .06);
   for (const p of parts.panels) {
     if (Math.abs(p.position[0]-niche.center) >= niche.width/2) continue;
     assert.ok(p.position[1]+p.size[1]/2 <= niche.base+1e-6 ||
@@ -38,7 +41,10 @@ test('the model shelf spans both upper bays with one uninterrupted light', () =>
     assert.equal(backs.length,2);
     backs.forEach(b => near(b.size[0],(niche.width-.026)/2));
   }
-  for (const y of [niche.top,1.968,2.2185]) {
+  for (const [x,y] of [[artBay,1.968],[certificateBay,printLevel]]) {
+    assert.ok(parts.strips.some(p => p.position[0] === x && p.position[1] === y-.026));
+  }
+  for (const y of [niche.top,2.2185]) {
     const strip = parts.strips.find(p => p.position[0] === niche.center && p.position[1] === y-.026);
     assert.ok(strip);
     near(strip.size[0], niche.width-.046);
@@ -64,5 +70,5 @@ test('library groups have equal edge margins and clear space between objects', (
 test('the white library ends at the open 2.20 m crown', () => {
   assert.ok(parts.rods.every(r=>r.position[1]<.8));
   near(Math.max(...parts.panels.map(p=>p.position[1]+p.size[1]/2)),2.2185);
-  assert.ok(1.968 + .211 < 2.2185 - .022);
+  assert.ok(printLevel + .211 + .06 <= 2.2185 - .022);
 });

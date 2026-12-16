@@ -63,8 +63,8 @@ export function DisplayShelving({ lamp, wood }: { readonly lamp: number; readonl
         <boxGeometry /><meshStandardMaterial map={wood} roughness={.49} />
       </Batch>
       {[-1,1].map(side => <mesh key={side} name="Sliding display glass" raycast={() => undefined}
-        position={[niche.center + side * .613, 1.148, 2.861 + side * .005]} rotation={[0,Math.PI,0]}>
-        <planeGeometry args={[1.248,.63]} />
+        position={[niche.center + side * niche.glassWidth / 2, 1.148, 2.861]} rotation={[0,Math.PI,0]}>
+        <planeGeometry args={[niche.glassWidth,.63]} />
         <meshStandardMaterial transparent opacity={.13} depthWrite={false} color="#afd2d3" metalness={.48} roughness={.13} />
       </mesh>)}
     </>}

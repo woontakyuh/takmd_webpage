@@ -1,5 +1,5 @@
 import { artDisplay } from './officeFinishes';
-import { artBay, awardBay, certificateBay, divisions, niche, printLevel, shelfParts } from './shelfLayout';
+import { artBay, awardBay, awardLevel, certificateBay, divisions, niche, printLevel, shelfParts } from './shelfLayout';
 import { floorHeight } from './officePlan';
 import type { Part } from './shelfLayout';
 import type { Point } from './config';
@@ -23,18 +23,12 @@ export function modularParts() {
     for (const side of [-1,1]) tube([x+side*(w/2-.024),y-.047,3.081],.007,.337,'z');
   }
 
-  // Two equal display bays share their rear post. A single case spans
-  // both, so no upright or front mullion cuts through the spine model.
   const posts = [divisions[6],niche.center,divisions[3],divisions[2],divisions[1]];
   for (const x of posts) {
-    if (x === niche.center) {
-      tube([x,.42,3.204],.014,.75);
-      tube([x,(top+1.51)/2,3.204],.014,top-1.51);
-    } else tube([x,(top+.049)/2,3.204],.014,top-.049);
+    tube([x,(top+.049)/2,3.204],niche.postRadius,top-.049);
     tube([x,.055,3.073],.018,.393,'z');
     for (const z of [2.905,3.239]) tube([x,.032,z],.023,.025);
     for (const y of [.252,.782,1.46,printLevel-.047,top-.047]) {
-      if (x === niche.center && y === 1.46) continue;
       tube([x,y,3.204],.024,.045);
       joints.push({position:[x,y,3.179],size:[.007,.007,.007],color:chrome});
     }
@@ -51,7 +45,7 @@ export function modularParts() {
     tube([x,1.718,3.09],.012,.245,'z');
     tube([x,1.718,2.976],.014,.055,'x');
   }
-  for (const h of [.82,1.302,1.7,printLevel,top]) shelf(awardBay,.842,h);
+  for (const h of [niche.base,1.302,awardLevel,printLevel,top]) shelf(awardBay,.842,h);
   for (const [x,w] of [[certificateBay,1.215],[awardBay,.842],[artBay,1.215]]) {
     board([x,.248,3.079],[w,.026,.397]);
     board([x,.526,3.255],[w,.536,.022],'#736256');
@@ -64,7 +58,14 @@ export function modularParts() {
     }
   }
   shelf(niche.center,niche.width-.033,niche.base,.42);
-  shelf(niche.center,niche.width-.033,niche.top,.42);
+  // Each upper panel and light ends at the shared upright. The front
+  // post sits behind the glass joint, clear of both doors and their tracks.
+  const half = (niche.width - .033) / 2;
+  for (const side of [-1,1]) shelf(niche.center + side * half / 2, half, niche.top, .42);
+  const height = niche.top - .028 - niche.base;
+  const mid = niche.base + height / 2;
+  tube([niche.center,mid,2.892],niche.postRadius,height);
+  board([niche.center,mid,3.048],[niche.sideThickness,height,.284]);
   backs.push({position:[niche.center,1.15,3.282],size:[niche.width-.06,.66,.012],color:'#aa9784'});
   if (artDisplay === 'ledge') {
     board([artBay,1.522,3.073],[1.12,.044,.195]);
@@ -73,14 +74,13 @@ export function modularParts() {
 
   for (const side of [-1,1]) {
     const x=niche.center+side*(niche.width/2-.026);
-    board([x,1.15,3.068],[.023,.656,.415]);
+    board([x,mid,niche.depth],[niche.sideThickness,height,.415]);
     panels.push({position:[niche.center,1.149+side*.319,2.857],size:[2.47,.013,.026],color:'#8e928a'});
-    panels.push({position:[niche.center+side*.014,1.149,2.86+side*.005],size:[.004,.622,.004],color:'#939f9a'});
     tube([niche.center+side*1.142,1.14,2.843],.008,.128);
     for (const h of [1.08,1.20]) tube([niche.center+side*1.142,h,2.85],.006,.019,'z');
   }
   // Back-leaning cradle with a shallow folded return. Adjacent spines stay accessible.
-  board([awardBay+.129,1.486,3.069],[.47,.34,.018],wood,.34);
+  board([awardBay+.129,1.472,3.064],[.47,.31,.018],wood,.34);
   board([awardBay+.129,1.313,2.974],[.47,.021,.167]);
   board([awardBay+.129,1.339,2.897],[.47,.04,.015]);
   return { ...parts, timber };
