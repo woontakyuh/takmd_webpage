@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { ROOM } from './config';
-import { AMP_LOCAL, canvasX, ceremonyX, divisions, goldX, paintingX, plaqueX, SHELF_LEVELS, shelfParts } from './shelfLayout';
+import { AMP_LOCAL, artBay, certificateBay, niche, canvasX, ceremonyX, divisions, goldX, paintingX, plaqueX, SHELF_LEVELS, shelfParts } from './shelfLayout';
 import { ampPosition, onLibrary, entry } from './officePlan';
 import { BOOK_SHELF_TOP } from '../personalBooks';
 
@@ -16,23 +16,29 @@ test('amp stands on the floor, connected to the guitar corner', () => {
   near(world.distanceTo(new Vector3(...ROOM.music.position)), Math.hypot(.6,.005));
 });
 
-test('six joined bays run from the window reveal to the door and light each display shelf', () => {
+test('the model shelf spans both upper bays with one uninterrupted light', () => {
   near(BOOK_SHELF_TOP, SHELF_LEVELS[0]);
-  assert.equal(parts.backs.length, 6);
-  assert.equal(parts.strips.length, 19);
+  assert.equal(parts.strips.length, 11);
   assert.equal(parts.joints.length, 36);
   assert.ok(onLibrary([divisions[6],0,3])[2] < entry.hinge - entry.width - .2);
   near(divisions[6] - divisions[0], 5.33);
-  for (const [i, back] of parts.backs.entries()) {
-    near(back.size[0]+.026, divisions[i+1]-divisions[i]);
-    for (const y of (i === 3 ? [1.50,2,2.4] : i === 2 || i === 0 ? [2,2.4] : SHELF_LEVELS)) {
-      const plate = parts.panels.find(p => p.position[0] === back.position[0] && p.position[1] === y-.011);
-      assert.ok(plate);
-      near(plate.size[0], back.size[0]);
-      const strip = parts.strips.find(p => p.position[0] === back.position[0] && p.position[1] === y-.026);
-      assert.ok(strip);
-      near(strip.position[1] + strip.size[1]/2, y-.022);
-    }
+  near(niche.width, 2.519);
+  near(ROOM.spine.position[0], niche.center);
+  for (const p of parts.panels) {
+    if (Math.abs(p.position[0]-niche.center) >= niche.width/2) continue;
+    assert.ok(p.position[1]+p.size[1]/2 <= niche.base+1e-6 ||
+      p.position[1]-p.size[1]/2 >= niche.top-.022-1e-6);
+  }
+  for (const x of [artBay, certificateBay]) {
+    const backs = parts.backs.filter(b => b.position[0] === x);
+    assert.equal(backs.length,2);
+    backs.forEach(b => near(b.size[0],(niche.width-.026)/2));
+  }
+  for (const y of [niche.top,2,2.4]) {
+    const strip = parts.strips.find(p => p.position[0] === niche.center && p.position[1] === y-.026);
+    assert.ok(strip);
+    near(strip.size[0], niche.width-.046);
+    near(strip.position[1]+strip.size[1]/2, y-.022);
   }
 });
 
@@ -46,6 +52,7 @@ test('library groups have equal edge margins and clear space between objects', (
   }
   check(1, plaqueX, [.172, .094, .092], .065);
   check(1, [goldX, ceremonyX], [.1365, .294 * .72], .065);
-  check(3, [paintingX, canvasX], [.42, .315], .08);
+  near(paintingX+.21-artBay, artBay-(canvasX-.315/2));
+  near(paintingX-.21-canvasX-.315/2,.08);
   near(ROOM.award.position[0], goldX);
 });

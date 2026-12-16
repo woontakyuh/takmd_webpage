@@ -6,6 +6,7 @@ import type { Group } from 'three';
 import type { ExhibitId } from '../types';
 import { BOOK_READING_CENTER, BOOK_SHELF_TOP, PERSONAL_BOOKS } from '../personalBooks';
 import type { PersonalBook, PersonalBookId } from '../personalBooks';
+import { awardBay } from './shelfLayout';
 import { Interactive } from './Interactive';
 import { PhysicalBook } from './PhysicalBook';
 import { canReadShelfBook } from '../personalBookInteraction';
@@ -25,7 +26,8 @@ type BookshelfBooksProps = {
 
 const BOOK_GAP = .003;
 const SHELF_SPINE_Z = 3.004;
-const SHELF_LEFT_STOP = 1.575;
+const SHELF_LEFT_STOP = awardBay + (PERSONAL_BOOKS.reduce((width, book) => width + book.thickness, 0)
+  + BOOK_GAP * (PERSONAL_BOOKS.length - 1)) / 2;
 
 export function BookshelfBooks(props: BookshelfBooksProps) {
   const extractedBook = useRef<PersonalBookId | null>(null);

@@ -1,5 +1,5 @@
 import { garmentCenter, garmentFront, giX, guitarPosition, guitarYaw, libraryView, sofaCenter } from './officePlan';
-import { ceremonyX, goldX } from './shelfLayout';
+import { awardBay, ceremonyX, goldX, niche } from './shelfLayout';
 import type { ExhibitId } from '../types';
 import { ACADEMIC_OFFICE, RIVER_SHELL, TV_WALL_SHIFT } from './roomEdition';
 
@@ -91,7 +91,7 @@ export const ROOM = ACADEMIC_OFFICE ? {
   gallery: { ...PERSONAL_ROOM.gallery, position: [0, 1.82, 3.245 + TV_WALL_SHIFT] as const },
   clock: { ...PERSONAL_ROOM.clock, position: [0, 2.70, 3.20 + TV_WALL_SHIFT] as const },
   signe: { ...PERSONAL_ROOM.signe, position: [-2.63, 0.0185, 3.18 + TV_WALL_SHIFT] as const },
-  spine: RIVER_SHELL ? PERSONAL_ROOM.spine : { ...PERSONAL_ROOM.spine, position: [-0.9, 0.82, 3.11 + TV_WALL_SHIFT] as const, height: 0.30, rotation: Math.PI },
+  spine: RIVER_SHELL ? { position: [niche.center, niche.base, niche.depth] as const, height: .54, rotation: Math.PI - .12 } : { ...PERSONAL_ROOM.spine, position: [-0.9, 0.82, 3.11 + TV_WALL_SHIFT] as const, height: 0.30, rotation: Math.PI },
 } : PERSONAL_ROOM;
 
 const familyPosition: Point = [ROOM.desk.position[0] - .67, ROOM.desk.height + .0185, ROOM.desk.position[2] + .23];
@@ -148,12 +148,12 @@ export const FOCUS: typeof PERSONAL_FOCUS = ACADEMIC_OFFICE ? {
   surfing: { position: [.72, 1.62, -1.3], target: [.4, 1.24, -3.2], zoom: 1 },
   education: { position: [0, 1.823, 1.02 + TV_WALL_SHIFT], target: [0, 1.823, 3.22 + TV_WALL_SHIFT], zoom: 1 },
   bjj: libraryView([giX, garmentCenter, .85], [giX, garmentCenter, garmentFront]),
-  spine: libraryView([0, 1.48, 1.4], [0, 1.32, 3.04]),
+  spine: libraryView([niche.center, 1.28, 1.38], [niche.center, 1.12, niche.depth]),
   research: shiftDeskPose(PERSONAL_FOCUS.research),
   ai: { position: [0,1.10,deskZ-.48], target: [0,top+.235,deskZ+.3], zoom: 1 },
   projects: { position: [-.452, top+0.678314388774916, deskZ-0.42581624773617155], target: [-.452,top+.045,deskZ+.23], zoom: 1 },
-  bookshelf: libraryView([1.42, 1.45, 2.35], [1.42, 1.445, 3.004]),
-  books: libraryView([1.55, 1.64, 1.87], [1.55, 1.25, 2.15]),
+  bookshelf: libraryView([awardBay, 1.45, 2.35], [awardBay, 1.445, 3.004]),
+  books: libraryView([awardBay, 1.64, 1.87], [awardBay, 1.25, 2.15]),
   award: libraryView([goldX, 1.91, 2.215], [goldX, 1.795, 3.06]),
   'award-photo': libraryView([ceremonyX, 1.915, 2.3], [ceremonyX, 1.785, 3.11]),
 } : PERSONAL_FOCUS;

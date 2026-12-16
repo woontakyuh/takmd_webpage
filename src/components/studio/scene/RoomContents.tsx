@@ -31,7 +31,7 @@ export function RoomContents(props: StudioSceneProps & { readonly phone: boolean
     <CalendarClock reducedMotion={props.reducedMotion} />
     {!ACADEMIC_OFFICE && <GoldAward channelUrl={PERSONAL_LINKS.awardShort} position={ROOM.award.position} rotation={ROOM.award.rotation} focused={props.selected === 'award-photo'} reducedMotion={props.reducedMotion} onSelect={props.onAwardPhoto} />}
     <group {...library}>
-      <group position={[.16, .2505, .64]} rotation={[0, Math.PI/2, 0]}><SpineExhibit {...props}/></group>
+      <SpineExhibit {...props} />
       <WorkshopObjects focused={props.focused} onApproach={() => props.onSelect('spine')} />
     </group>
   </group>;

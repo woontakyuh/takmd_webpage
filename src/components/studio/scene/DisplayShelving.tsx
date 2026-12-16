@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Color, DataTexture, LinearFilter, Object3D } from 'three';
 import type { InstancedMesh } from 'three';
-import { SHELF_LEVELS, shelfParts } from './shelfLayout';
+import { shelfParts } from './shelfLayout';
 import type { Part } from './shelfLayout';
 
 const parts = shelfParts();
@@ -34,11 +34,11 @@ function backlight() {
   const width = 32, height = 128;
   const data = new Uint8Array(width * height * 4);
   for (let row = 0; row < height; row++) {
-    const y = .82 + 1.58 * (row + .5) / height;
-    const drop = (SHELF_LEVELS.find(level => level >= y) ?? 2.4) - y;
+    // Each open compartment has its own backing in the same instance batch.
+    const drop = 1 - (row + .5) / height;
     for (let col = 0; col < width; col++) {
       const fade = Math.min(1, (col + 1) / 5, (width - col) / 5);
-      const intensity = Math.round(255 * fade * Math.exp(-drop * 7));
+      const intensity = Math.round(255 * fade * Math.exp(-drop * 3.5));
       data.set([intensity, intensity, intensity, 255], 4 * (row * width + col));
     }
   }

@@ -1,3 +1,4 @@
+import { awardBay } from './scene/shelfLayout';
 import { RHOTON_SURFACES } from './rhotonSurfaces';
 import { BOOK_SURFACES } from './personalBookSurfaces';
 import type { BookQuad, BookSurface, BookUv } from './personalBookSurfaces';
@@ -85,5 +86,5 @@ const BOOK_BY_ID = {
   csrs: PERSONAL_BOOKS[4], consciousness: PERSONAL_BOOKS[5], memoir: PERSONAL_BOOKS[6], woodpecker: PERSONAL_BOOKS[7], rhoton: PERSONAL_BOOKS[0],
 } as const satisfies Readonly<Record<PersonalBookId, PersonalBook>>;
 
-export const BOOK_READING_CENTER = [1.55, 1.25, 2.15] as const;
+export const BOOK_READING_CENTER = [awardBay, 1.25, 2.15] as const;
 export const BOOK_SHELF_TOP = 1.302;

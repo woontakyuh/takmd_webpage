@@ -7,10 +7,10 @@ import { workshops } from '../../../data/workshops';
 import { Block } from './Primitives';
 import { BiportalEndoscope } from './BiportalEndoscope';
 import { EndoscopicLumbarBox } from './EndoscopicLumbarBox';
-import { awardBay } from './shelfLayout';
+import { awardBay, niche } from './shelfLayout';
 import { PigPlush } from './PigPlush';
 import { PALETTE, ROOM } from './config';
-import { ACADEMIC_OFFICE, TV_WALL_SHIFT } from './roomEdition';
+import { ACADEMIC_OFFICE } from './roomEdition';
 import type { Point } from './config';
 import { useSceneAction } from './useSceneAction';
 
@@ -53,13 +53,13 @@ export function WorkshopObjects({ focused, onApproach }: { readonly focused: Exh
   const animal = workshops[2];
 
   if (ACADEMIC_OFFICE) return <group name="Teaching models on the library shelves">
-    <WorkshopLink focused={focused} onApproach={onApproach} route={`/workshops/${dummy.slug}`} position={[1.63, .834, 3.08 + TV_WALL_SHIFT]}>
+    <WorkshopLink focused={focused} onApproach={onApproach} route={`/workshops/${dummy.slug}`} position={[niche.center + niche.pitch, niche.base + .014, niche.depth]}>
       <group rotation={[0, Math.PI, 0]}><EndoscopicLumbarBox /></group>
     </WorkshopLink>
-    <WorkshopLink focused={focused} onApproach={onApproach} route={`/workshops/${animal.slug}`} position={[awardBay, .82, 3.08 + TV_WALL_SHIFT]}>
+    <WorkshopLink focused={focused} onApproach={onApproach} route={`/workshops/${animal.slug}`} position={[niche.center - niche.pitch, niche.base, niche.depth]}>
       <group rotation={[0, Math.PI / 2, 0]}><PigPlush /></group>
     </WorkshopLink>
-    <WorkshopLink focused={focused} onApproach={onApproach} route="/ube" position={[.88, .822, 3.06 + TV_WALL_SHIFT]}>
+    <WorkshopLink focused={focused} onApproach={onApproach} route="/ube" position={[awardBay, niche.base + .002, 3.06]}>
       <group rotation={[0, Math.PI / 2, 0]}><EndoscopeTray /></group>
     </WorkshopLink>
   </group>;
