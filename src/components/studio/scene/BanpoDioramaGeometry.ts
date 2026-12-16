@@ -699,12 +699,12 @@ function islands() {
     for (let j = 0; j < levels; j++) {
       const top = 12 + j * 7;
       batch.prism(floor(.72 + j * .04), top - 7, top, glass, 0xe2eced, glazing);
-      batch.prism(floor(.78 + j * .04), top, top + 1.3, 0xf2e8cc);
+      batch.prism(floor(.78 + j * .04), top, top + (j === levels - 1 ? .7 : 1.3), 0xf2e8cc);
     }
-    // Reuse each footprint for the glazed roof and its lit perimeter.
+    // Keep the roof glazing and perimeter light inside the 1.3 m parapet.
     const roof = 5 + levels * 7 + 1.3;
-    batch.face(floor(.70).map(p => [...p, roof + .3]), glass, lamp);
-    batch.face(floor(.61).map(p => [...p, roof + .6]), 0x476773, glazing);
+    batch.face(floor(.70).map(p => [...p, roof - .3]), glass, lamp);
+    batch.face(floor(.61).map(p => [...p, roof]), 0x476773, glazing);
   }
   return batch.geometry();
 }
