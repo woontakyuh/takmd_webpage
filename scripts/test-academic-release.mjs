@@ -27,11 +27,14 @@ try {
   assert.equal(await page.locator('.studio').getAttribute('data-selected'), 'ai');
   assert(await menu.last().isVisible());
   await page.screenshot({ path: `${evidence}/cv.png` });
-  assert.deepEqual(talkRequests, [], 'The office must not preload slides or thumbnails');
+  const firstThumb = await page.evaluate(() => performance.getEntriesByType('resource')
+    .find(r => r.name.includes('/studio/talks/'))?.name);
+  assert.ok(firstThumb && /\/thumb-0001\.webp$/.test(firstThumb), 'Idle TV uses the first thumbnail');
+  assert.deepEqual(talkRequests, [new URL(firstThumb).pathname], 'Only the featured thumbnail can load before opening');
   await menu.nth(3).click();
   await page.locator('.tv-screen-reader[data-active="true"]').waitFor(); await waitForCamera();
   await page.locator('.tv-screen-reader .tv-screen-image img').first().evaluate(image => image.decode());
-  assert(talkRequests.length > 0, 'The TV should load the featured lecture when opened');
+  assert(talkRequests.some(p => p !== new URL(firstThumb).pathname), 'The TV should load the featured lecture when opened');
   await page.screenshot({ path: `${evidence}/talks.png` });
   await page.keyboard.press('Escape'); await waitForCamera();
   assert.equal(await page.locator('.studio').getAttribute('data-guided'), '1');

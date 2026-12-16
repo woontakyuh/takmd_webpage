@@ -10,6 +10,7 @@ import { sampleTvImageEdges, TV_DARK_EDGES } from './tvBacklightColor';
 import { drawTvEventRecord, eventRecord } from './tvEventRecordModel';
 
 type Props = {
+  readonly ready: boolean;
   readonly compact: boolean;
   readonly cover: string | null;
   readonly talk: Presentation | null;
@@ -126,7 +127,10 @@ function drawLectureTree(context: CanvasRenderingContext2D, talk: Presentation |
   context.restore();
 }
 
-export function useTvPresentationTexture({ compact, cover, talk, presentations, treeScrollOffset = 0 }: Props) {
+export function useTvPresentationTexture({ ready, compact, cover, talk, presentations, treeScrollOffset = 0 }: Props) {
+  // The first frame never depends on the lecture archive. Use the existing
+  // small reader thumbnail even on desktop, never the full presentation.
+  const preview = ready && !cover ? talkMedia.find(m => m.id === talk?.id)?.slides[0]?.thumbnail : undefined;
   const invalidate = useThree(state => state.invalidate);
   const gl = useThree(state => state.gl);
   const anisotropy = useThree(state => Math.min(4, state.gl.capabilities.getMaxAnisotropy()));
@@ -227,14 +231,49 @@ export function useTvPresentationTexture({ compact, cover, talk, presentations, 
     });
     else {
       clearPage();
+      let fading = false;
       const record = eventRecord(talk, media?.role);
       if (count) record.materials = photos ? 'View photos' : 'View slides';
       drawTvEventRecord(context, record, compact, treeWidth);
       if (document.fonts.status !== 'loaded') void document.fonts.ready.then(() => schedule(() => {
+        if (fading) return;
         drawTvEventRecord(context, record, compact, treeWidth);
         publish();
       }));
       setWallTvContentEdges(TV_DARK_EDGES);
+      if (preview) schedule(() => {
+        const image = new Image();
+        images.push(image);
+        image.decoding = 'async';
+        image.fetchPriority = 'low';
+        image.onload = () => schedule(() => {
+          fading = true;
+          const width = 1600 - treeWidth, height = 900 - FOOTER_HEIGHT;
+          const rect = containPhoto(image.naturalWidth, image.naturalHeight, { x: treeWidth, y: 0, width, height });
+          const start = performance.now();
+          const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220;
+          const fade = () => {
+            const alpha = duration ? Math.min(1, (performance.now()-start)/duration) : 1;
+            if (alpha < 1) drawTvEventRecord(context, record, compact, treeWidth);
+            context.save();
+            context.globalAlpha = alpha;
+            context.fillStyle = '#17241F';
+            // Fade the letterbox and the picture independently, keeping the caption intact.
+            const dx = rect.x-treeWidth, dy = rect.y;
+            context.fillRect(treeWidth,0,width,dy);
+            context.fillRect(treeWidth,height-dy,width,dy);
+            context.fillRect(treeWidth,dy,dx,rect.height);
+            context.fillRect(treeWidth+width-dx,dy,dx,rect.height);
+            context.drawImage(image,rect.x,rect.y,rect.width,rect.height);
+            context.restore();
+            publish();
+            if (alpha < 1) schedule(fade);
+            else setWallTvContentEdges(sampleTvImageEdges(image, preview));
+          };
+          schedule(fade);
+        });
+        image.src = preview;
+      });
     }
     context.textBaseline = 'top';
     context.fillStyle = '#F6F3EA';
@@ -254,7 +293,7 @@ export function useTvPresentationTexture({ compact, cover, talk, presentations, 
       jobs.forEach(cancel => cancel());
       images.forEach(image => { image.onload = null; });
     };
-  }, [texture, cover, talk, presentations, treeScrollOffset, treeWidth, compact, invalidate]);
+  }, [texture, cover, preview, talk, presentations, treeScrollOffset, treeWidth, compact, invalidate]);
   useLayoutEffect(() => {
     if (painted.current !== texture) {
       const dispose = paint();

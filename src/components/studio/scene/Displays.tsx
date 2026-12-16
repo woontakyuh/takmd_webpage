@@ -65,7 +65,7 @@ export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready,
   });
   const monitor = useWorkstationTexture();
   const { talk, cover } = tvProgram({ collection, presentations });
-  const board = useTvPresentationTexture({ compact, cover, talk, presentations, treeScrollOffset: tvTreeScrollOffset });
+  const board = useTvPresentationTexture({ ready, compact, cover, talk, presentations, treeScrollOffset: tvTreeScrollOffset });
   const invalidate = useThree(state => state.invalidate);
   useLayoutEffect(() => { invalidate(); }, [invalidate]);
   // Priority 2 runs after OfficeRenderer's explicit gl.render at priority 1.
