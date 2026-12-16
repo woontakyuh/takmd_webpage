@@ -15,9 +15,10 @@ test('the modular library keeps the niche uninterrupted and leaves the switch, a
   for (const post of parts.rods.filter(p => !p.axis && p.position[0] === niche.center)) {
     assert.ok(post.position[1]+post.size[1]/2 < niche.base || post.position[1]-post.size[1]/2 > 1.4);
   }
-  const bindings = parts.timber.filter(p => p.size[0] === .049 && Math.abs(p.position[0] - artBay) < .6);
-  assert.equal(bindings.length, 8);
-  assert.ok(bindings.every(p => Math.abs(p.position[1] - p.size[1] / 2 - .261) < 1e-6));
+  // Leave the entire opening under the two artworks available for storage.
+  const insideBase = all.filter(({position: [x, y, z], size: [w, h, d]}) =>
+    Math.abs(x - artBay) - w / 2 < .58 && y + h / 2 > .262 && y - h / 2 < .79 && z - d / 2 < 3.24);
+  assert.deepEqual(insideBase, []);
   const posts = parts.rods.filter(p=>!p.axis && p.size[1]>.5);
   assert.equal(posts.length,6);
   assert.ok(posts.every(p=>p.size[0]===.014));

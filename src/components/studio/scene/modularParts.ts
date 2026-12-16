@@ -71,20 +71,6 @@ export function modularParts() {
     board([artBay,1.562,2.984],[1.12,.036,.017]);
   }
 
-
-  // Clothbound reference volumes and flat archival cases share the open base.
-  const bindings = ['#4f4842', '#b3a494', '#e0d5c0', '#6b747c', '#b99672'];
-  board([artBay, .527, 3.08], [.023, .532, .385]);
-  for (let i = 0; i < 8; i++) {
-    const h = [.318, .292, .334, .347][i % 4];
-    const x = artBay + .091 + i * .052;
-    board([x, .261 + h / 2, 3.043], [.049, h, .257], bindings[i % bindings.length]);
-    panels.push({position:[x, .261 + h * .76, 2.914], size:[.036, .009, .002], color:'#b8aa91'});
-  }
-  for (let i = 0; i < 3; i++) {
-    board([artBay - .302, .3 + i * .079, 3.057], [.45, .078, .30], bindings[2 - i]);
-    panels.push({position:[artBay - .302, .3 + i * .079, 2.906], size:[.084, .024, .002], color:'#e8dcc4'});
-  }
   for (const side of [-1,1]) {
     const x=niche.center+side*(niche.width/2-.026);
     board([x,1.15,3.068],[.023,.656,.415]);
