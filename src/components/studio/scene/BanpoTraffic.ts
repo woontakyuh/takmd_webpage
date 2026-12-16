@@ -91,7 +91,12 @@ function vehicleBody() {
     }
   }
   index.push(12, 13, 14, 12, 14, 15);
+  // The fast pass keeps every moving car, including both illuminated ends,
+  // but replaces the subpixel roof and window bevels with one lid.
+  const full = index.length;
+  index.push(...index.slice(0, 24), 4, 5, 6, 4, 6, 7);
   const geometry = new BufferGeometry();
+  geometry.setDrawRange(0, full);
   geometry.setAttribute('position', new Float32BufferAttribute(position, 3));
   geometry.setIndex(index);
   return geometry;
@@ -138,5 +143,9 @@ export function createBanpoTraffic(uniforms: TrafficUniforms) {
   mesh.userData.routes = metadata;
   mesh.frustumCulled = false;
   mesh.raycast = () => undefined;
-  return { mesh, dispose() { mesh.dispose(); geometry.dispose(); material.dispose(); roads.dispose(); } };
+  const detailed = geometry.drawRange.count;
+  function simplify(active: boolean) {
+    geometry.setDrawRange(active ? detailed : 0, active ? geometry.index!.count - detailed : detailed);
+  }
+  return { mesh, simplify, dispose() { mesh.dispose(); geometry.dispose(); material.dispose(); roads.dispose(); } };
 }

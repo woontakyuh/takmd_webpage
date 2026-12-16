@@ -11,7 +11,10 @@ export function streamRiver(root: Group, material: Material, invalidate: () => v
   const controller = new AbortController();
   const layers: Mesh[] = [];
   const pending = new Map<number, Uint8Array>();
-  const builders = [riverStructures, riverFacades, riverPark];
+  const parts = clip ? 6 : 1;
+  const facades = Array.from({ length: parts }, (_, index) => () => riverFacades(index, parts));
+  const bridges = clip ? [() => riverStructures('crossings'), () => riverStructures('banpo')] : [() => riverStructures()];
+  const builders = [...bridges, ...facades, riverPark];
   let next = 0, queued = false;
   let cancel = () => {};
   const state = { expected: tiles.count + builders.length, uploaded: 0, failures: 0 };
@@ -32,6 +35,7 @@ export function streamRiver(root: Group, material: Material, invalidate: () => v
       pending.delete(tile);
       const mesh = new Mesh(geometry, material);
       mesh.name = 'Han detail ' + next;
+      mesh.userData.facadeTrim = next >= bridges.length && next < bridges.length + facades.length;
       mesh.frustumCulled = false;
       mesh.raycast = () => undefined;
       // The portrait Front can face away from both windows. Stage the buffer

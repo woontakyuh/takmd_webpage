@@ -251,9 +251,19 @@ export function BanpoDiorama({ sky, night, ambient, phone }: Props) {
   useFrame(({ camera, gl }) => {
     if (group.current) {
       group.current.visible = !(camera instanceof PerspectiveCamera) || clip.update(camera, gl);
-      if (group.current.visible) cull(group.current, camera);
+      if (group.current.visible) {
+        cull(group.current, camera);
+        // The skyline already includes the building masses. Skip subpixel
+        // balcony trim in the reduced moving view and restore it on settle.
+        if (low && cameraMoving() && !close) {
+          for (const layer of group.current.children) if (layer.userData.facadeTrim) layer.visible = false;
+        }
+      }
     }
     if (ambient) uniforms.time.value = performance.now() / 1000;
+    const detail = group.current?.userData.detail;
+    const streaming = detail && detail.uploaded < detail.expected;
+    traffic.simplify(low && !close && (cameraMoving() || streaming));
     setDioramaMotion(geometry, cameraMoving() && (phone || tier !== 'high'), close);
   }, .5);
   return <group ref={group} name="Banpo diorama">

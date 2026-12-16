@@ -481,9 +481,10 @@ function crossing(deck: Batch, route: typeof crossings[number], detail: boolean)
   }
 }
 
-export function riverStructures() {
+export function riverStructures(part?: 'crossings' | 'banpo') {
   const deck = new Batch();
-  for (const route of crossings) crossing(deck, route, true);
+  if (part !== 'banpo') for (const route of crossings) crossing(deck, route, true);
+  if (part === 'crossings') return deck.upload();
   for (const side of [-1, 1]) {
     const edge = (s: number, offset: number, h: number) => [...at(s, side * offset), h];
     for (let s = 300; s < 1170; s += 5) {
@@ -568,9 +569,10 @@ export function riverPark() {
   return park.upload();
 }
 
-export function riverFacades() {
+export function riverFacades(part = 0, total = 1) {
   const city = new Batch();
-  for (const row of shellBuildings) addBuilding(city, row, 'detail');
+  // Interleave nearby and distant buildings so a dense block cannot monopolize one frame.
+  for (let i = part; i < shellBuildings.length; i += total) addBuilding(city, shellBuildings[i], 'detail');
   return city.upload();
 }
 
