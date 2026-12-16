@@ -1,4 +1,4 @@
-import { constrainOrbit, measureOrbitVolumes, orbitLimits } from './orbitBounds';
+import { constrainOrbit, measureOrbitVolumes, orbitLimits, translateView } from './orbitBounds';
 import { useRenderTier, usePhone } from './Device';
 import { ACADEMIC_OFFICE } from './roomEdition';
 import { useArrangement, moveFocus } from '../arrangement';
@@ -14,7 +14,7 @@ import type { CameraPose } from './config';
 import { cancelSceneSingleAction, zoomPoseForPoint } from './sceneGesture';
 import { useSceneInspection } from './SceneInspection';
 import { monitorReadingPose, monitorReadingFov } from './monitorReading';
-import { isSceneKeyboardEvent, panCameraWithArrow } from './cameraKeyboard';
+import { isSceneKeyboardEvent, panCameraWithArrow, typing, walkVector } from './cameraKeyboard';
 import { frontPose } from './CollectionInspectionLayout';
 import { awardPairReadingFov, awardPairReadingLayout } from './awardPairReading';
 import { surfboardReadingLayout, surfboardReadingPose } from './surfboardReading';
@@ -613,6 +613,101 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     return () => keyTarget.removeEventListener('keydown', handleKeyDown);
   }, [camera, gl, zoomAt, interrupt]);
 
+  const translated = useRef(false);
+  const walk = useMemo(() => ({
+    keys: new Set<string>(), fast: false, time: 0, velocity: new Vector3(), step: new Vector3(),
+  }), []);
+  const canWalk = !cameraLocked && !selected && !inspection && !reading;
+  const overview = !selected && !inspection && viewCommand.view === 0;
+  const startTranslation = useCallback(() => {
+    interrupt();
+    correction.set(0,0,0);
+    translated.current = true;
+    if (controls.current) clearOrbitMomentum(camera, controls.current);
+    cancelSceneSingleAction(gl.domElement);
+  }, [camera, correction, gl, interrupt]);
+
+  useEffect(() => {
+    const canvas = gl.domElement;
+    if (!canWalk) return;
+    const reset = () => {
+      walk.keys.clear();
+      walk.velocity.setScalar(0);
+      walk.time = 0;
+      walk.fast = false;
+    };
+    const down = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || typing(e.target)
+        || inspectionReturnPose.current || !controls.current?.enabled) return;
+      walk.fast = e.shiftKey;
+      if (!/^Key[WASD]$/.test(e.code) || e.repeat) return;
+      e.preventDefault();
+      if (!walk.time) {
+        startTranslation();
+        walk.time = performance.now();
+      }
+      walk.keys.add(e.code);
+      canvas.dispatchEvent(new Event('office:motion'));
+    };
+    const up = (e: KeyboardEvent) => {
+      walk.keys.delete(e.code);
+      walk.fast = e.shiftKey;
+    };
+    const focus = (e: FocusEvent) => { if (typing(e.target)) reset(); };
+    const controller = new AbortController();
+    const options = { signal: controller.signal, capture: true };
+    window.addEventListener('keydown', down, options);
+    window.addEventListener('keyup', up, options);
+    window.addEventListener('blur', reset, {signal: controller.signal});
+    window.addEventListener('focusin', focus, options);
+    document.addEventListener('visibilitychange', reset, options);
+    return () => { controller.abort(); reset(); };
+  }, [canWalk, gl, walk, startTranslation, viewCommand]);
+
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const orbit = controls.current;
+    if (!orbit || cameraLocked || !(camera instanceof PerspectiveCamera)) return;
+    const controller = new AbortController();
+    const options = { signal: controller.signal, capture: true };
+    const delta = new Vector3(), vertical = new Vector3();
+    let pan: { id: number; x: number; y: number } | null = null;
+    let suppress = false;
+    const consume = (e: Event) => { e.stopImmediatePropagation(); e.preventDefault(); };
+    canvas.addEventListener('pointerdown', e => {
+      suppress = false;
+      if (e.pointerType !== 'mouse' || !(e.button === 2 || (e.button === 0 && e.shiftKey))) return;
+      consume(e);
+      startTranslation();
+      suppress = true;
+      pan = {id: e.pointerId, x: e.clientX, y: e.clientY};
+      canvas.setPointerCapture(e.pointerId);
+    }, options);
+    canvas.addEventListener('pointermove', e => {
+      if (pan?.id !== e.pointerId) return;
+      consume(e);
+      const scale = 2 * camera.position.distanceTo(orbit.target) *
+        Math.tan(camera.getEffectiveFOV() * Math.PI / 360) / canvas.clientHeight;
+      delta.setFromMatrixColumn(camera.matrix, 0).multiplyScalar(pan.x - e.clientX);
+      delta.addScaledVector(vertical.setFromMatrixColumn(camera.matrix, 1), e.clientY - pan.y);
+      translateView(camera.position, orbit.target, delta.multiplyScalar(scale), volumes.current, overview, inspection?.collection);
+      pan.x = e.clientX;
+      pan.y = e.clientY;
+      orbit.update();
+    }, options);
+    for (const type of ['pointerup','pointercancel','lostpointercapture'] as const) {
+      canvas.addEventListener(type, e => {
+        if (pan?.id !== e.pointerId) return;
+        consume(e);
+        pan = null;
+      }, options);
+    }
+    for (const type of ['click','dblclick','contextmenu'] as const) {
+      canvas.addEventListener(type, e => { if (suppress) consume(e); }, options);
+    }
+    return () => controller.abort();
+  }, [camera, cameraLocked, gl, inspection, overview, startTranslation]);
+
   useFrame((_, delta) => {
     const orbit = controls.current;
     if (!orbit) return;
@@ -629,7 +724,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       camera.updateProjectionMatrix();
     }
     const active = transition.current;
-    const overview = !selected && !inspection && viewCommand.view === 0;
+    if (active) translated.current = false;
     // Remove the last collision translation before resolving this frame.
     // OrbitControls keeps its distance and angular momentum at the boundary.
     camera.position.sub(correction);
@@ -647,15 +742,25 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
         finishTransition(active, orbit);
       }
     }
+    if (canWalk && walk.time && !active && !inspectionReturnPose.current) {
+      const now = performance.now();
+      const dt = Math.min(.1, (now - walk.time) / 1000);
+      walk.time = now;
+      walkVector(walk.step, camera.getWorldDirection(scratch.position), walk.keys, walk.fast);
+      walk.velocity.lerp(walk.step, 1 - Math.exp(-20 * dt));
+      translateView(camera.position, orbit.target, walk.step.copy(walk.velocity).multiplyScalar(dt), volumes.current, overview);
+      if (walk.keys.size || walk.velocity.lengthSq() > .00001) gl.domElement.dispatchEvent(new Event('office:motion'));
+      else { walk.time = 0; walk.velocity.setScalar(0); }
+    }
     correction.copy(camera.position);
-    constrainOrbit(camera.position, orbit.target, inspection?.collection, overview || Boolean(active && camera.position.y > ROOM.architecture.height - .46), volumes.current);
+    constrainOrbit(camera.position, orbit.target, inspection?.collection, overview || Boolean(active && camera.position.y > ROOM.architecture.height - .46), volumes.current, translated.current || !!active);
     correction.subVectors(camera.position, correction);
     camera.lookAt(orbit.target);
   });
 
   return (
     <OrbitControls ref={controls} makeDefault enabled={!cameraLocked} {...orbitLimits}
-      enablePan enableRotate rotateSpeed={shortWindow ? size.height / 840 : .76}
+      enablePan enableRotate rotateSpeed={shortWindow ? size.height / 720 : 1}
       enableDamping={!reducedMotion} dampingFactor={0.12}
       onStart={interrupt} />
   );

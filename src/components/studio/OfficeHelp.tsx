@@ -16,7 +16,7 @@ export function OfficeHelp({ ready, explored, compact, onControl }: Props) {
   }, [ready, explored]);
   const gestures = compact
     ? [['Orbit', 'One-finger drag'], ['Pan', 'Two-finger drag'], ['Zoom', 'Pinch / double-tap'], ['Open', 'Tap to approach, then tap again'], ['Back', 'X / Overview — previous view']]
-    : [['Orbit', 'Drag'], ['Pan', 'Arrow keys / right-drag / Shift-drag'], ['Zoom', 'Scroll / pinch / + / − / double-click'], ['Open', 'Click to approach, then click again'], ['Back', 'X / Esc / Overview — previous view']];
+    : [['Orbit', 'Drag'], ['Walk', 'WASD · hold Shift to move faster'], ['Pan', 'Arrow keys / right-drag / Shift-drag'], ['Zoom', 'Scroll / pinch / + / − / double-click'], ['Open', 'Click to approach, then click again'], ['Back', 'X / Esc / Overview — previous view']];
 
   return <div className="office-help" id="office-help">
     <button className="office-help-toggle" aria-expanded={open} aria-controls="office-gesture-hint"
@@ -31,6 +31,6 @@ export function OfficeHelp({ ready, explored, compact, onControl }: Props) {
         <button onClick={() => { setOpen(false); onControl('halo'); }}>Halo 2</button>
       </div>}
     </div>
-    <span className="studio-sr-only">Focus the scene: arrow keys pan, and plus or minus zoom. Drag to rotate. Click an object to approach, then click again to open. Double-click a room surface to zoom further; use X, Escape or Overview to return. Right-drag or Shift-drag also pans. Touch: one finger rotates; two fingers pan or pinch to zoom.</span>
+    <span className="studio-sr-only">Focus the scene: arrow keys pan, and plus or minus zoom. Drag to rotate. Walk with WASD. Hold Shift to move faster. Click an object to approach, then click again to open. Double-click a room surface to zoom further; use X, Escape or Overview to return. Right-drag or Shift-drag also pans. Touch: one finger rotates; two fingers pan or pinch to zoom.</span>
   </div>;
 }

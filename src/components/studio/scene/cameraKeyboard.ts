@@ -11,6 +11,18 @@ export function isSceneKeyboardEvent(event: SceneKeyEvent, scene: EventTarget, c
     && (event.target === scene || event.target === canvas);
 }
 
+export function walkVector(out: Vector3, forward: Vector3, keys: ReadonlySet<string>, fast: boolean) {
+  const z = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
+  const x = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
+  return out.set(forward.x*z - forward.z*x, 0, forward.z*z + forward.x*x)
+    .setLength(fast ? 2.4 : 1.2);
+}
+
+export function typing(target: EventTarget | null) {
+  return target instanceof Element && !!target.closest(
+    'input,textarea,select,[contenteditable]:not([contenteditable=false]),[role=textbox],[role=dialog],[role=menu]');
+}
+
 export function panCameraWithArrow(camera: Camera, target: Vector3, key: string): boolean {
   let column: 0 | 1;
   let sign: -1 | 1;

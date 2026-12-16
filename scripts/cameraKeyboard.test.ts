@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
-import { isSceneKeyboardEvent, panCameraWithArrow } from '../src/components/studio/scene/cameraKeyboard';
+import { isSceneKeyboardEvent, panCameraWithArrow, walkVector } from '../src/components/studio/scene/cameraKeyboard';
 
 describe('camera keyboard navigation', () => {
   for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
@@ -81,4 +81,14 @@ describe('camera keyboard navigation', () => {
     // Then the room does not consume it.
     assert.equal(accepted, false);
   });
+});
+
+it('walks at a constant floor speed even when looking down and strafing', () => {
+  const front = new Vector3(1,-3,0);
+  for (const fast of [true,false]) {
+    const v = walkVector(new Vector3(),front,new Set(['KeyW','KeyD']),fast);
+    assert.ok(Math.abs(v.length() - (fast?2.4:1.2)) < 1e-8);
+    assert.ok(v.x > 0 && v.y === 0 && v.x === v.z);
+  }
+  assert.equal(walkVector(new Vector3(),front,new Set(['KeyW','KeyS']),false).length(),0);
 });

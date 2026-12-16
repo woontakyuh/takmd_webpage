@@ -62,6 +62,57 @@ function monitor(){
    end:()=>{const result=active.samples;active=null;return result}};
  requestAnimationFrame(frame);
 }
+async function movement(page) {
+ const result=[];
+ for(const label of ['right-pan','shift-pan','W','S','A','D','W+D','Shift+W','wall']){
+   const start=await page.evaluate(label=>{
+     const wall=label==="wall", z=label==="Shift+W"?1:0;
+     const {camera,controls}=window.office();
+     camera.position.set(wall?2.28:0,1.68,z);
+     controls.target.set(wall?2.48:0,1.68,wall?0:z-1);
+     controls.update();
+     return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+       window.orbitProbe.begin();
+       resolve(window.orbitProbe.pose());
+     })));
+   },label);
+   if(label.endsWith('pan')){
+     const button=label==='right-pan'?'right':'left';
+     if(button==='left')await page.keyboard.down('Shift');
+     await page.mouse.move(570,382);
+     await page.mouse.down({button});
+     await page.mouse.move(670,432,{steps:16});
+     if(button==='left')await page.keyboard.up('Shift');
+     await page.mouse.up({button});
+   }else{
+     const keys=(label==='wall'?'W':label).split('+').map(k=>k==='Shift'?k:k.toLowerCase());
+     for(const k of keys)await page.keyboard.down(k);
+     await page.waitForTimeout(1500);
+     for(const k of keys.reverse())await page.keyboard.up(k);
+   }
+   await page.waitForTimeout(600);
+   const frames=await page.evaluate(()=>window.orbitProbe.end());
+   const end=frames.at(-1);
+   const diff=f=>f.p.map((v,i)=>v-f.q[i]);
+   const row={label,travel:distance(start.p,end.p),delta:end.p.map((v,i)=>v-start.p[i]),
+     drift:Math.max(...frames.map(f=>distance(diff(f),diff(start)))),
+     hits:frames.filter(f=>f.hit).length,tail:Math.max(...frames.filter(f=>f.t>end.t-800).map(f=>distance(f.p,end.p))),
+     maxX:Math.max(...frames.map(f=>f.p[0]))};
+   console.log(label,row.travel.toFixed(4),row.drift.toFixed(5),row.hits,row.tail.toFixed(5));
+   await writeFile(out+'/'+label+'.json',JSON.stringify({start,frames,row}));
+   result.push(row);
+ }
+ await writeFile(out+'/movement.json',JSON.stringify(result,null,2));
+ if(source==='dist'){
+   const near=(a,b,tolerance)=>Math.abs(a-b)<=tolerance;
+   const [right,shift,w,s,a,d,diag,fast,wall]=result;
+   if(!near(right.travel,shift.travel,.002)||right.travel<.05||
+      [w,s,a,d,diag].some(r=>!near(r.travel,1.8,.15))||
+      !(w.delta[2]<0&&s.delta[2]>0&&a.delta[0]<0&&d.delta[0]>0&&diag.delta[0]>0&&diag.delta[2]<0)||
+      !near(fast.travel,3.6,.22)||wall.maxX>2.521||wall.travel<.1||wall.tail>.00001||
+      result.some(r=>r.drift>.001||r.hits))throw Error('Movement regression — see movement.json');
+ }
+}
 try{
 for(const mobile of [false,true]){
  const device=mobile?'phone':'desktop';
@@ -80,7 +131,7 @@ for(const mobile of [false,true]){
    return page.evaluate(()=>window.orbitProbe.pose());
  };
  const touch=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y],id)=>({x,y,id}))});
- for(const label of labels){
+ for(const label of process.argv.includes("--movement")?[]:labels){
    if(label!=='Overview')await preset('Overview');
    const initial=await preset(label);
    const anchor=await page.evaluate(([w,h])=>{
@@ -117,6 +168,11 @@ for(const mobile of [false,true]){
      await page.mouse.move(x,y);
      for(const d of [-1,1]){await step('wheel'+d);for(let i=0;i<6;i++)await page.mouse.wheel(0,d*36)}
    }
+   if(!mobile){
+     await page.keyboard.down('Shift');
+     await drag('shift-pan',35,20,10);
+     await page.keyboard.up('Shift');
+   }
    await drag('pan',35,20,10,mobile?2:1);
    await page.waitForTimeout(550);
    const frames=await page.evaluate(()=>window.orbitProbe.end());
@@ -144,6 +200,11 @@ for(const mobile of [false,true]){
    console.log(device,label,jumps,stalled,row.hitFrames,row.arrival.toFixed(3),row.unresponsive);
    await writeFile(out+'/summary.json',JSON.stringify(summary,null,2));
  }
+ if(!mobile){
+   await preset('Front');
+   await movement(page);
+ }
  await page.close();
+ if(process.argv.includes('--movement'))break;
 }
 }finally{await browser.close();await server.close()}

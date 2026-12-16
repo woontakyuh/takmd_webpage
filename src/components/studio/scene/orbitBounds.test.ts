@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { FOCUS, MOBILE_FOCUS, MOBILE_TOUR, TOUR } from './config';
-import { constrainOrbit } from './orbitBounds';
+import { constrainOrbit, translateView } from './orbitBounds';
 import { surfboardReadingPose } from './surfboardReading';
 
 test('the surfing photo looks across the river from inside the academic room', () => {
@@ -119,4 +119,20 @@ test('clear sightlines above the equipment and approach poses retain their full 
     assert.ok(eye.distanceTo(before) < 1e-6, before.toArray() + " moved to " + eye.toArray());
     assert.ok(target.distanceTo(subject) < 1e-6);
   }
+});
+
+test('pan and walk stop at the glass and lamp without storing overshoot', () => {
+  const eye = new Vector3(0,1.65,0);
+  const pivot = new Vector3(0,1.4,-5);
+  const offset = pivot.clone().sub(eye);
+  translateView(eye,pivot,new Vector3(0,0,-6));
+  assert.ok(eye.z >= -3.11 && eye.z < -3);
+  translateView(eye,pivot,new Vector3(0,0,.6));
+  assert.ok(Math.abs(eye.z+2.5)<1e-6);
+  translateView(eye,pivot,new Vector3(3,0,0));
+  assert.ok(eye.x<1.5 && eye.x>1.4);
+  const contact = eye.clone();
+  for(let i=0;i<50;i++)translateView(eye,pivot,new Vector3(.03,0,0));
+  assert.ok(eye.distanceTo(contact)<1e-6);
+  assert.ok(pivot.sub(eye).distanceTo(offset)<1e-6);
 });

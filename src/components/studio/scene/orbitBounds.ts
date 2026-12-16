@@ -2,7 +2,7 @@ import { Box3, MathUtils, Vector3 } from 'three';
 import type { Object3D } from 'three';
 import { ROOM, WALL_TV } from './config';
 import { AR3A, AR3A_PAIR } from './AR3aLayout';
-import { ampPosition, guitarPosition, library } from './officePlan';
+import { ampPosition, guitarPosition, lampX, lampZ, library } from './officePlan';
 import { divisions } from './shelfLayout';
 
 const { leftX, farZ, height } = ROOM.architecture;
@@ -63,11 +63,11 @@ const unclipped = new Vector3();
 const blend = (d: number, margin: number) => 1 - MathUtils.smoothstep(d, guard, guard + margin);
 const clamp = MathUtils.clamp;
 
-export function constrainOrbit(eye: Vector3, target: Vector3, inspecting = false, outside = false, bounds = fallback) {
+export function constrainOrbit(eye: Vector3, target: Vector3, inspecting = false, outside = false, bounds = fallback, translated = false) {
   direction.subVectors(eye, target);
   if (!direction.lengthSq()) direction.set(0, 0, -1);
   direction.setLength(clamp(eye.distanceTo(target), orbitLimits.minDistance, orbitLimits.maxDistance));
-  target.clamp(targetMin, targetMax);
+  if (!translated) target.clamp(targetMin, targetMax);
   eye.copy(target).add(direction);
   unclipped.copy(eye);
   // The open-roof overview can pass above the walls. The cutaway only opens
@@ -94,4 +94,30 @@ export function constrainOrbit(eye: Vector3, target: Vector3, inspecting = false
   }
   // Move the pivot with the eye, so contact never rolls or pitches the view.
   target.add(unclipped.subVectors(eye, unclipped));
+}
+
+// Free translations can move the orbit pivot beyond the room. Only the eye
+// collides. Substeps keep a large pointer delta from skipping a lamp or wall.
+const next = new Vector3();
+const pivot = new Vector3();
+const lamps = [-lampX,lampX].map(x => box([x,0,lampZ],.45,1.86,.45).expandByScalar(guard));
+export function translateView(eye: Vector3, target: Vector3, delta: Vector3, bounds = fallback,
+  outside = false, inspecting = false) {
+  const steps = Math.max(1, Math.ceil(delta.length() / .08));
+  for (let i=0; i<steps; i++) {
+    next.copy(eye).addScaledVector(delta, 1/steps);
+    // Permit a return from an authored cutaway, never a walk through glass.
+    if (!outside || eye.y < height) next.z = Math.max(next.z, Math.min(eye.z, rearLimit));
+    pivot.copy(target).sub(eye).add(next);
+    constrainOrbit(next,pivot,inspecting,outside,bounds,true);
+    for (const lamp of lamps) {
+      if (!lamp.containsPoint(next) || lamp.containsPoint(eye)) continue;
+      for (const axis of ['x','y','z'] as const) {
+        if (eye[axis] < lamp.min[axis]) next[axis] = lamp.min[axis] - 1e-6;
+        if (eye[axis] > lamp.max[axis]) next[axis] = lamp.max[axis] + 1e-6;
+      }
+    }
+    target.add(next.sub(eye));
+    eye.add(next);
+  }
 }
