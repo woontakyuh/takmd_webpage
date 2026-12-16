@@ -17,7 +17,7 @@ for (const low of [false,true]) test('olive crown clears furniture and rear glaz
       crown.expandByPoint(v.fromBufferAttribute(positions,i).applyMatrix4(item.matrix));
     }
   }
-  for (const parts of [shelfParts(), modularParts('A'), modularParts('B')]) {
+  for (const parts of [shelfParts(), modularParts()]) {
     const edge = Math.min(...Object.values(parts).flat().map(p => p.position[0]-p.size[0]/2));
     assert.ok(edge - crown.max.z >= .10);
   }

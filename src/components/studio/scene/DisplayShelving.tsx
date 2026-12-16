@@ -2,12 +2,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Color, DataTexture, LinearFilter, Object3D } from 'three';
 import type { InstancedMesh, Texture } from 'three';
-import { librarySample, openTop } from './officeFinishes';
+import { librarySample } from './officeFinishes';
 import { modularParts } from './modularParts';
 import { niche, shelfParts } from './shelfLayout';
 import type { Part } from './shelfLayout';
 
-const sample = librarySample === 'S0' ? null : modularParts(librarySample);
+const sample = librarySample === 'S0' ? null : modularParts();
 const parts = sample ?? shelfParts();
 
 function Batch({ name, items, children, shadow = true }: {
@@ -54,7 +54,7 @@ function backlight() {
 export function DisplayShelving({ lamp, wood }: { readonly lamp: number; readonly wood: Texture }) {
   const wash = useMemo(backlight, []);
   useEffect(() => () => wash.dispose(), [wash]);
-  const chrome = <meshStandardMaterial metalness={1} roughness={.18} envMapIntensity={.65} />;
+  const chrome = <meshStandardMaterial metalness={1} roughness={.18} envMapIntensity={sample ? .94 : .65} />;
   return <group name="Custom chrome and white display shelves">
     {sample && <>
       <Batch name="Light walnut shelf modules" items={sample.timber}>
@@ -72,7 +72,7 @@ export function DisplayShelving({ lamp, wood }: { readonly lamp: number; readonl
     </Batch>
     <Batch name="Warm gray backs" items={parts.backs}>
       <boxGeometry />
-      <meshStandardMaterial roughness={.72} emissiveMap={wash} emissive={openTop ? '#ffd29b' : '#ffb46b'} emissiveIntensity={openTop ? .038 + lamp * .37 : lamp * .33} />
+      <meshStandardMaterial roughness={.72} emissiveMap={wash} emissive={!sample ? '#ffd29b' : '#ffb46b'} emissiveIntensity={!sample ? .038 + lamp * .37 : lamp * .33} />
     </Batch>
     <Batch name="Chrome uprights, edging and hardware" items={parts.rods}>
       <cylinderGeometry args={[1, 1, 1, 20]} />{chrome}

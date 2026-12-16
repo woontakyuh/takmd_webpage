@@ -1,4 +1,3 @@
-import { openTop } from './officeFinishes';
 import { floorHeight } from './officePlan';
 import { ampPosition, guitarPosition, guitarYaw, libraryFinish, storageShelf } from './officePlan';
 import type { Point } from './config';
@@ -34,11 +33,10 @@ const dx = ampPosition[0] - guitarPosition[0], dz = ampPosition[2] - guitarPosit
 const c = Math.cos(guitarYaw), s = Math.sin(guitarYaw);
 export const AMP_LOCAL = [dx*c - dz*s, 0, dx*s + dz*c] as const;
 
-export const printLevel = openTop ? 1.968 : 2;
-export function shelfParts(open = openTop) {
-  const top = open ? floorHeight + 2.2 : 2.4;
-  const crown = open ? top : 3.01;
-  const prints = open ? 1.968 : 2;
+export const printLevel = 1.968;
+export function shelfParts() {
+  const top = floorHeight + 2.2;
+  const crown = top, prints = printLevel;
   const panels: Part[] = [], rods: Part[] = [], joints: Part[] = [], strips: Part[] = [], backs: Part[] = [];
   function panel(position: Point, size: Point, color = libraryFinish) {
     panels.push({ position, size, color });
@@ -95,19 +93,10 @@ export function shelfParts(open = openTop) {
       }
     }
   }
-  if (open) {
-    // Reuse the recessed light and wall wash, facing up over the lid.
-    const x = (divisions[6]+divisions[1])/2, width = divisions[6]-divisions[1];
-    strips.push({position:[x,top-.003,3.217],size:[width-.08,.006,.015],color:libraryFinish});
-    backs.push({position:[x,top+.23,3.283],size:[width-.03,.46,.008],color:'#d8d3ca',tilt:Math.PI});
-  } else {
-    // Pair of touch-latch doors per bay. Hide the carcass behind a 3 mm reveal.
-    const edges = [...divisions.slice(1,4),niche.center,divisions[6]];
-    for (const [i,start] of edges.slice(0,-1).entries()) {
-      const w = edges[i+1]-start, y = (top+crown)/2, h = crown-top;
-      panel([start+w/2,y,3.099],[w-.026,h,.369],'#8e897e');
-      for (const leaf of [.25,.75]) panel([start+w*leaf,y,2.867],[w/2-.003,h-.004,.019]);
-    }
-  }
+
+  // Reuse the recessed light and wall wash, facing up over the lid.
+  const x = (divisions[6]+divisions[1])/2, width = divisions[6]-divisions[1];
+  strips.push({position:[x,top-.003,3.217],size:[width-.08,.006,.015],color:libraryFinish});
+  backs.push({position:[x,top+.23,3.283],size:[width-.03,.46,.008],color:'#d8d3ca',tilt:Math.PI});
   return { panels, rods, joints, strips, backs };
 }

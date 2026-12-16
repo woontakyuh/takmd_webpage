@@ -6,7 +6,7 @@ import { AMP_LOCAL, artBay, certificateBay, niche, canvasX, ceremonyX, divisions
 import { ampPosition, onLibrary, entry } from './officePlan';
 import { BOOK_SHELF_TOP } from '../personalBooks';
 
-const parts = shelfParts(false);
+const parts = shelfParts();
 const near = (value: number, expected: number) => assert.ok(Math.abs(value - expected) < 1e-6, value + ' vs ' + expected);
 
 test('amp stands on the floor, connected to the guitar corner', () => {
@@ -18,7 +18,7 @@ test('amp stands on the floor, connected to the guitar corner', () => {
 
 test('the model shelf spans both upper bays with one uninterrupted light', () => {
   near(BOOK_SHELF_TOP, SHELF_LEVELS[0]);
-  assert.equal(parts.strips.length, 9);
+  assert.equal(parts.strips.length, 10);
   assert.equal(parts.joints.length, 14);
   assert.ok(onLibrary([divisions[6],0,3])[2] < entry.hinge - entry.width - .2);
   near(divisions[6] - divisions[1], 4.52);
@@ -34,7 +34,7 @@ test('the model shelf spans both upper bays with one uninterrupted light', () =>
     assert.equal(backs.length,2);
     backs.forEach(b => near(b.size[0],(niche.width-.026)/2));
   }
-  for (const y of [niche.top,2,2.4]) {
+  for (const y of [niche.top,1.968,2.2185]) {
     const strip = parts.strips.find(p => p.position[0] === niche.center && p.position[1] === y-.026);
     assert.ok(strip);
     near(strip.size[0], niche.width-.046);
@@ -57,14 +57,8 @@ test('library groups have equal edge margins and clear space between objects', (
   near(ROOM.award.position[0], goldX);
 });
 
-test('upper doors follow the bays without pulls, or stop at a 2.20 m open crown', () => {
-  const closed = shelfParts(false), open = shelfParts(true);
-  assert.equal(closed.panels.filter(p => p.position[2] === 2.867).length,8);
-  for(const layout of [closed,open]) {
-    assert.ok(layout.rods.every(r=>r.position[1]<.8));
-    assert.deepEqual(layout.joints,closed.joints);
-  }
-  near(Math.max(...open.panels.map(p=>p.position[1]+p.size[1]/2)),2.2185);
-  near(Math.max(...closed.panels.map(p=>p.position[1]+p.size[1]/2)),3.01);
+test('the white library ends at the open 2.20 m crown', () => {
+  assert.ok(parts.rods.every(r=>r.position[1]<.8));
+  near(Math.max(...parts.panels.map(p=>p.position[1]+p.size[1]/2)),2.2185);
   assert.ok(1.968 + .211 < 2.2185 - .022);
 });
