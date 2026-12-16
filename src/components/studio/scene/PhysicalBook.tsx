@@ -1,4 +1,4 @@
-import { Suspense, useRef } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { MathUtils } from 'three';
@@ -21,8 +21,9 @@ function Solid({ size, position, color, name }: {
   </mesh>;
 }
 
-export function PhysicalBook({ book, spineDetail, showDetails, page, openAmount, reducedMotion, active, onPageStep }: {
+export function PhysicalBook({ display, book, spineDetail, showDetails, page, openAmount, reducedMotion, active, onPageStep }: {
   readonly book: PersonalBook;
+  readonly display: boolean;
   readonly showDetails: boolean;
   readonly spineDetail: boolean;
   readonly page: BookPage | undefined;
@@ -31,6 +32,13 @@ export function PhysicalBook({ book, spineDetail, showDetails, page, openAmount,
   readonly active: boolean;
   readonly onPageStep: (direction: 1 | -1) => void;
 }) {
+  const [exposed, setExposed] = useState(false);
+  useEffect(() => {
+    if (!display) return;
+    // Use the existing cover photos only after the startup transfer window.
+    const timer = window.setTimeout(() => setExposed(true), Math.max(0, 10300-performance.now()));
+    return () => clearTimeout(timer);
+  }, [display]);
   const pageTurn = useBookPageTurn(active, onPageStep);
   const cover = useRef<Group>(null);
   const bend = useRef(0);
@@ -73,7 +81,7 @@ export function PhysicalBook({ book, spineDetail, showDetails, page, openAmount,
       <group name={`book-next-cover-${book.id}`} {...pageTurn(1)}>
         <Solid name="front-cover-board" size={[w, h, board]}
           position={[w / 2, 0, leftDepth + board / 2]} color={book.binding} />
-        {showDetails && <Suspense fallback={null}>
+        {(showDetails || (display && (exposed || spineDetail))) && <Suspense fallback={null}>
           <BookSurfaceMesh surface={book.cover} width={w} height={h} name={`book-cover-${book.id}`}
             position={[w / 2, 0, leftDepth + board + .00003]} />
         </Suspense>}

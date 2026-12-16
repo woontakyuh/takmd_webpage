@@ -24,7 +24,7 @@ type RoyalSystemProps = {
 export function RoyalSystem({ lamp, wood, onAwardPhoto, selected, reducedMotion }: RoyalSystemProps) {
   return <group name="Library display and stereo">
     <group {...library}>
-      <DisplayShelving lamp={lamp} />
+      <DisplayShelving wood={wood} lamp={lamp} />
       {ACADEMIC_OFFICE && <AcademicHonors wood={wood} onAwardPhoto={onAwardPhoto} selected={selected} reducedMotion={reducedMotion} />}
       {!ACADEMIC_OFFICE && <group name="personal-awards-collection">
         <AdditionalHonors wood={wood} />

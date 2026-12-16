@@ -1,3 +1,4 @@
+import { librarySample } from './officeFinishes';
 import { garmentCenter, garmentFront, giX, guitarPosition, guitarYaw, libraryView, sofaCenter } from './officePlan';
 import { awardBay, ceremonyX, goldX, niche } from './shelfLayout';
 import type { ExhibitId } from '../types';
@@ -203,6 +204,9 @@ export function tvReadingSize(width: number, height: number) {
 
 export function focusFov(id: ExhibitId | null, compact: boolean, width: number, height: number): number {
   const base = width < height ? 60 : 42;
+  if (id === 'bookshelf' && librarySample !== 'S0') {
+    return Math.max(base, 2*Math.atan(.83 * height / (2*.59*width)) * 180/Math.PI);
+  }
   if (id === 'education') {
     const distance = ROOM.gallery.position[2] - WALL_TV.depth / 2 - .001 - FOCUS.education.position[2];
     return 2 * Math.atan(WALL_TV.screenWidth * height / (2 * distance * tvReadingSize(width, height))) * 180 / Math.PI;

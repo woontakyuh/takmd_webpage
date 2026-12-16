@@ -1,3 +1,4 @@
+import { librarySample } from './officeFinishes';
 import { ampPosition, guitarPosition, lampX, lampZ, speakerHalfSpan } from './officePlan';
 import { useEffect, useMemo } from 'react';
 import { CanvasTexture } from 'three';
@@ -24,6 +25,7 @@ function floorOcclusion() {
   }
   const { sofa, table, lounge, ottoman, chair, desk } = ROOM;
   for (const [x, z, r] of Object.values(planters)) {
+    if (librarySample === 'A' && z === planters.fig[1]) continue;
     shade(x, z, r * 1.25, r * 1.25, 9, .69);
   }
   shade(sofa.position[0], sofa.position[2], 1.53, .84, 22, .38);

@@ -1,3 +1,5 @@
+import { librarySample } from './officeFinishes';
+import { faceOut } from './modularParts';
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -24,6 +26,7 @@ type BookshelfBooksProps = {
   readonly onShelfReady: (ready: boolean) => void;
 };
 
+const rack = librarySample !== 'S0';
 const BOOK_GAP = .003;
 const SHELF_SPINE_Z = 3.004;
 const SHELF_LEFT_STOP = awardBay + (PERSONAL_BOOKS.reduce((width, book) => width + book.thickness, 0)
@@ -39,8 +42,10 @@ export function BookshelfBooks(props: BookshelfBooksProps) {
   let offset = 0;
   return <group name="owner-photographed-personal-library">
     {PERSONAL_BOOKS.map(book => {
-      const x = SHELF_LEFT_STOP - offset - book.thickness / 2;
-      offset += book.thickness + BOOK_GAP;
+      const display = rack && faceOut(book.id);
+      const x = display ? awardBay + (book.id === 'emory' ? .335 : .082)
+        : (rack ? awardBay-.137 : SHELF_LEFT_STOP) - offset - book.thickness/2;
+      if (!display) offset += book.thickness + BOOK_GAP;
       return <ShelfBook key={book.id} book={book} shelfX={x} extractedBook={extractedBook} {...props} />;
     })}
   </group>;
@@ -52,6 +57,11 @@ function ShelfBook({ book, shelfX, extractedBook, selected, selectedBook, pageIn
   readonly extractedBook: RefObject<PersonalBookId | null>;
 }) {
   const camera = useThree(state => state.camera);
+  const display = rack && faceOut(book.id);
+  const tilt = display ? .34 : 0;
+  const yaw = display ? -Math.PI : -Math.PI / 2;
+  const shelfY = BOOK_SHELF_TOP + book.height/2 * Math.cos(tilt) + (display ? .029 : 0);
+  const shelfZ = display ? 2.981 + book.height/2 * Math.sin(tilt) : SHELF_SPINE_Z;
   const active = selected === 'books' && selectedBook === book.id;
   const group = useRef<Group>(null);
   const progress = useRef(0);
@@ -91,18 +101,18 @@ function ShelfBook({ book, shelfX, extractedBook, selected, selectedBook, pageIn
     const readingX = BOOK_READING_CENTER[0] + readingOffset.current;
     object.position.set(
       MathUtils.lerp(shelfX, readingX, turn),
-      MathUtils.lerp(BOOK_SHELF_TOP + book.height / 2, BOOK_READING_CENTER[1], turn),
-      MathUtils.lerp(SHELF_SPINE_Z - hoverOffset.current * .007, BOOK_READING_CENTER[2], pull),
+      MathUtils.lerp(shelfY, BOOK_READING_CENTER[1], turn),
+      MathUtils.lerp(shelfZ - hoverOffset.current * .007, BOOK_READING_CENTER[2], pull),
     );
-    object.rotation.set(.65 * turn, -Math.PI / 2 - Math.PI / 2 * turn, 0);
+    object.rotation.set(MathUtils.lerp(tilt, .65, turn), MathUtils.lerp(yaw, -Math.PI, turn), 0);
   });
 
-  return <group ref={group} position={[shelfX, BOOK_SHELF_TOP + book.height / 2, SHELF_SPINE_Z]}
-    rotation={[0, -Math.PI / 2, 0]} name={`shelf-book-${book.id}`}>
+  return <group ref={group} position={[shelfX, shelfY, shelfZ]}
+    rotation={[tilt, yaw, 0]} name={`shelf-book-${book.id}`}>
     <Interactive id="books" selected={selected} onSelect={selectBook}
       onActivate={active ? undefined : selectBook} position={[0, 0, 0]} reducedMotion={reducedMotion}
       onHoverChange={setHovered} name={`Read ${book.title}`}>
-      <PhysicalBook book={book} spineDetail={selected === 'bookshelf' || selected === 'books'} showDetails={detailsRequested} page={page}
+      <PhysicalBook book={book} display={display} spineDetail={selected === 'bookshelf' || selected === 'books'} showDetails={detailsRequested} page={page}
         openAmount={opening} reducedMotion={reducedMotion} active={active} onPageStep={onBookStep} />
     </Interactive>
   </group>;

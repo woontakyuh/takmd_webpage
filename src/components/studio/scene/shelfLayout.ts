@@ -26,7 +26,7 @@ export const [paintingX, canvasX] = centeredRow(artBay, [.42, .315], .08);
 export const upperPrints = centeredRow(certificateBay, [.210, .154, .210, .210], .062);
 export const lowerPrints = centeredRow(certificateBay, [.154, .154, .210, .140], .062);
 
-export type Part = { position: Point; size: Point; color: string; axis?: 'x' | 'z' };
+export type Part = { position: Point; size: Point; color: string; axis?: 'x' | 'z'; tilt?: number };
 
 const dx = ampPosition[0] - guitarPosition[0], dz = ampPosition[2] - guitarPosition[2];
 const c = Math.cos(guitarYaw), s = Math.sin(guitarYaw);

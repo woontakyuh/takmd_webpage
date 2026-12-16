@@ -1,11 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Color, DataTexture, LinearFilter, Object3D } from 'three';
-import type { InstancedMesh } from 'three';
-import { shelfParts } from './shelfLayout';
+import type { InstancedMesh, Texture } from 'three';
+import { librarySample } from './officeFinishes';
+import { modularParts } from './modularParts';
+import { niche, shelfParts } from './shelfLayout';
 import type { Part } from './shelfLayout';
 
-const parts = shelfParts();
+const sample = librarySample === 'S0' ? null : modularParts(librarySample);
+const parts = sample ?? shelfParts();
 
 function Batch({ name, items, children, shadow = true }: {
   name: string; items: readonly Part[]; children: ReactNode; shadow?: boolean;
@@ -14,10 +17,10 @@ function Batch({ name, items, children, shadow = true }: {
   useLayoutEffect(() => {
     const mesh = ref.current!;
     const transform = new Object3D(), color = new Color();
-    items.forEach(({ position, size, color: tint, axis }, i) => {
+    items.forEach(({ position, size, color: tint, axis, tilt }, i) => {
       transform.position.set(...position);
       transform.scale.set(...size);
-      transform.rotation.set(axis === 'z' ? Math.PI / 2 : 0, 0, axis === 'x' ? Math.PI / 2 : 0);
+      transform.rotation.set(axis === 'z' ? Math.PI / 2 : tilt ?? 0, 0, axis === 'x' ? Math.PI / 2 : 0);
       transform.updateMatrix();
       mesh.setMatrixAt(i, transform.matrix);
       mesh.setColorAt(i, color.set(tint));
@@ -48,11 +51,21 @@ function backlight() {
   return map;
 }
 
-export function DisplayShelving({ lamp }: { readonly lamp: number }) {
+export function DisplayShelving({ lamp, wood }: { readonly lamp: number; readonly wood: Texture }) {
   const wash = useMemo(backlight, []);
   useEffect(() => () => wash.dispose(), [wash]);
   const chrome = <meshStandardMaterial metalness={1} roughness={.18} envMapIntensity={.65} />;
   return <group name="Custom chrome and white display shelves">
+    {sample && <>
+      <Batch name="Light walnut shelf modules" items={sample.timber}>
+        <boxGeometry /><meshStandardMaterial map={wood} roughness={.49} />
+      </Batch>
+      {[-1,1].map(side => <mesh key={side} name="Sliding display glass" raycast={() => undefined}
+        position={[niche.center - .19 + side * .613, 1.148, 2.861 + side * .005]} rotation={[0,Math.PI,0]}>
+        <planeGeometry args={[1.248 + side * .38,.63]} />
+        <meshStandardMaterial transparent opacity={.13} depthWrite={false} color="#afd2d3" metalness={.48} roughness={.13} />
+      </mesh>)}
+    </>}
     <Batch name="White cabinet doors and folded shelves" items={parts.panels}>
       <boxGeometry />
       <meshStandardMaterial metalness={.1} roughness={.55} />

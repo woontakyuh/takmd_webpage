@@ -1,3 +1,4 @@
+import { librarySample } from './officeFinishes';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { CanvasTexture, LinearFilter, MathUtils, Matrix4, Quaternion, SRGBColorSpace, Vector3 } from 'three';
@@ -168,7 +169,10 @@ export function LpRack({ album, focused, selected, reducedMotion, atlas }: RackP
         rotation.identity();
         scale.setScalar(1);
       } else {
-        point.set((i - 4.5) * .023, 0, 0);
+        const x = librarySample === 'S0' ? (i - 4.5) * .023
+          : (i < 2 ? -.2145 : i < 5 ? -.0715 : i < 8 ? .0715 : .2145) +
+            (i - (i < 2 ? .5 : i < 5 ? 3 : i < 8 ? 6 : 8.5)) * .023;
+        point.set(x, 0, 0);
         rotation.setFromAxisAngle(up, Math.PI / 2);
         scale.setScalar(1);
       }

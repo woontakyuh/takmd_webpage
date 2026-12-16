@@ -1,3 +1,6 @@
+import { librarySample } from './officeFinishes';
+import { lpShelf } from './modularParts';
+import { onLibrary } from './officePlan';
 import { proposalMemory } from '../proposalMemory';
 import { ProposalMemoryFrame } from './ProposalMemoryFrame';
 import { ACADEMIC_OFFICE } from './roomEdition';
@@ -16,6 +19,10 @@ import { ALBUM_IDS, type AlbumId } from './MusicAlbums';
 import { stereoTracks, useStereo } from './useStereo';
 import { VintageStereo } from './VintageStereo';
 import './whisky-lecture.css';
+
+const modular = librarySample !== 'S0';
+const rackOrigin = modular
+  ? onLibrary([lpShelf[0], lpShelf[1]-RACK_CENTER[1], lpShelf[2]]) : ROOM.stereo.position;
 
 export function StereoPlayer({ reducedMotion }: { readonly reducedMotion: boolean }) {
   const { width, height } = useThree(state => state.size);
@@ -46,8 +53,9 @@ export function StereoPlayer({ reducedMotion }: { readonly reducedMotion: boolea
     const tangent = Math.tan(focusFov(null, width < 760, width, height) * Math.PI / 360);
     if (rack) {
       const distance = .2 + Math.max(1.24 * height / width, .86) / (2 * tangent);
-      setInspection({ id: 'lp-rack', collection: true, target: [x, y, z],
-        position: [x, y + .28 * distance, z - distance] });
+      const [rx, ry, rz] = rackOrigin;
+      setInspection({ id: 'lp-rack', collection: true, target: [rx,ry,rz],
+        position: modular ? [rx+distance,ry+.28*distance,rz] : [rx,ry+.28*distance,rz-distance] });
       return;
     }
     if (eq) {
@@ -105,7 +113,7 @@ export function StereoPlayer({ reducedMotion }: { readonly reducedMotion: boolea
   }, [focused, browsing, selected, flip, close, equalizing, inspect]);
   const action = useSceneAction({ disabled: editing, visualAccent: !focused, onActivate: focused ? player.toggle : () => inspect(false) });
   const rack = useSceneAction({ disabled: editing || browsing, onActivate: browse });
-  return <group position={[...ROOM.stereo.position]} rotation={[0, ROOM.stereo.rotation, 0]} name="Vintage stereo">
+  return <><group position={[...ROOM.stereo.position]} rotation={[0, ROOM.stereo.rotation, 0]} name="Vintage stereo">
     {ACADEMIC_OFFICE && <group name="Proposal on console" position={[-.756, 0, .03]} scale={1.90}>
       <ProposalMemoryFrame {...proposalMemory} position={[0, 0, 0]} posterSrc="/models/proposal-memory/poster-room.webp" reducedMotion={reducedMotion} />
     </group>}
@@ -116,6 +124,8 @@ export function StereoPlayer({ reducedMotion }: { readonly reducedMotion: boolea
           onClick={event => { event.stopPropagation(); if (event.detail === 0) inspect(false); }} />
       </Html>}
     </group>
+  </group>
+  <group position={[...rackOrigin]} rotation={[0, modular ? Math.PI/2 : ROOM.stereo.rotation, 0]}>
     <group name="Inspect LP rack" {...rack.handlers}>
       <mesh visible={false} position={[...RACK_CENTER]}>
         <boxGeometry args={[.46, .32, .36]} />
@@ -126,9 +136,11 @@ export function StereoPlayer({ reducedMotion }: { readonly reducedMotion: boolea
           onClick={event => { event.stopPropagation(); if (event.detail === 0) browse(); }} />
       </Html>}
     </group>
+  </group>
+  <group position={[...ROOM.stereo.position]} rotation={[0, ROOM.stereo.rotation, 0]}>
     {browsing ? <LpControls album={album} hovered={preview} selected={selected} player={player} flip={flip}
       pendingCover={atlas.uploaded ? undefined : atlas.image}
       preview={setPreview} pick={pick} select={() => pick(album)} back={() => setSelected(false)} close={close} play={play} />
       : <StereoControls player={player} equalizing={equalizing} toggleEQ={() => inspect(false, !equalizing)} focused={focused} close={close} browse={browse} />}
-  </group>;
+  </group></>;
 }
