@@ -15,7 +15,7 @@ import { KomissAward } from './KomissAward';
 import { SnuMastersPlaque } from './SnuMastersPlaque';
 import { useSceneInspection } from './SceneInspection';
 import { GoldAward } from './GoldAward';
-import { artBay, ceremonyX, lowerPrints, niche, plaqueX, upperPrints } from './shelfLayout';
+import { artBay, ceremonyX, lowerPrints, niche, plaqueX, printLevel, upperPrints } from './shelfLayout';
 import { ROOM } from './config';
 
 type Props = { readonly wood: Texture; readonly onAwardPhoto: () => void } & Pick<StudioSceneProps, 'selected' | 'reducedMotion'>;
@@ -43,7 +43,7 @@ export function AcademicHonors({ wood, onAwardPhoto, selected, reducedMotion }: 
     {PRINTS.map((frame, index) => {
       const top = index < 4;
       const x = top ? upperPrints[index] : lowerPrints[index - 4];
-      const y = top ? 2 : niche.top;
+      const y = top ? printLevel : niche.top;
       const item = top ? ADDITIONAL_DOCUMENTS[index].item : CREDENTIAL_ITEMS[index - 4];
       return <CollectionInspectionItem key={frame.id} item={item}>
         <group position={[x, y, 3.075]} scale={.65}>
@@ -55,9 +55,9 @@ export function AcademicHonors({ wood, onAwardPhoto, selected, reducedMotion }: 
       <group position={[lowerPrints[3], niche.top, 3.075]} rotation={[0, Math.PI, 0]} scale={.65}><SnuMastersPlaque wood={wood} /></group>
     </CollectionInspectionItem>
     {trophies.map((trophy, index) => <CollectionInspectionItem key={AWARD_ITEMS[index].id} item={AWARD_ITEMS[index]}>
-      <group position={[plaqueX[index], 2.0, 3.115]} rotation={[0, Math.PI, 0]} scale={.70}>{trophy}</group>
+      <group position={[plaqueX[index], printLevel, 3.115]} rotation={[0, Math.PI, 0]} scale={.70}>{trophy}</group>
     </CollectionInspectionItem>)}
-    <group position={[artBay - 1.875 * .7, 2.001 - 1.7002 * .7, 3.105 - 3.18 * .7]} scale={.7}><CgbioCertificate /></group>
+    <group position={[artBay - 1.875 * .7, printLevel + .001 - 1.7002 * .7, 3.105 - 3.18 * .7]} scale={.7}><CgbioCertificate /></group>
     <group position={[ceremonyX - 2.01 * .72, ROOM.award.position[1] - 1.3025 * .72, 3.12 * .28]} scale={.72}>
       <AwardCeremonyPhoto onOpen={() => { setAwardSubject('Award photo interaction'); onAwardPhoto(); }} selected={selected} reducedMotion={reducedMotion} />
     </group>

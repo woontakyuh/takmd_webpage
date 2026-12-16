@@ -1,3 +1,5 @@
+import { openTop } from './officeFinishes';
+import { floorHeight } from './officePlan';
 import { ampPosition, guitarPosition, guitarYaw, libraryFinish, storageShelf } from './officePlan';
 import type { Point } from './config';
 
@@ -32,7 +34,11 @@ const dx = ampPosition[0] - guitarPosition[0], dz = ampPosition[2] - guitarPosit
 const c = Math.cos(guitarYaw), s = Math.sin(guitarYaw);
 export const AMP_LOCAL = [dx*c - dz*s, 0, dx*s + dz*c] as const;
 
-export function shelfParts() {
+export const printLevel = openTop ? 1.968 : 2;
+export function shelfParts(open = openTop) {
+  const top = open ? floorHeight + 2.2 : 2.4;
+  const crown = open ? top : 3.01;
+  const prints = open ? 1.968 : 2;
   const panels: Part[] = [], rods: Part[] = [], joints: Part[] = [], strips: Part[] = [], backs: Part[] = [];
   function panel(position: Point, size: Point, color = libraryFinish) {
     panels.push({ position, size, color });
@@ -49,16 +55,15 @@ export function shelfParts() {
   for (const [i, x] of divisions.entries()) {
     if (i === 4 || i === 5) {
       panel([x, .409, 3.083], [.026, .778, .41]);
-      panel([x, 2.705, 3.083], [.026, .61, .41]);
-    } else panel([x, 1.515, 3.083], [.026, 2.99, .41]);
+    } else panel([x, (crown+.02)/2, 3.083], [.026, crown-.02, .41]);
   }
-  for (const y of [niche.base, niche.top, 2, 2.4]) shelf(niche.center, niche.width, y);
+  for (const y of [niche.base, niche.top, prints, top]) shelf(niche.center, niche.width, y);
   back(niche.center, niche.width, niche.base, niche.top);
-  panel([niche.center, (niche.top + 2.378) / 2, 3.083], [.026, 2.378 - niche.top, .41]);
+  panel([niche.center, (niche.top + top-.022) / 2, 3.083], [.026, top-.022 - niche.top, .41]);
   for (const x of [artBay, certificateBay]) {
     const span = (niche.width - .026) / 2;
-    back(x, span, niche.top, 2);
-    back(x, span, 2, 2.4);
+    back(x, span, niche.top, prints);
+    back(x, span, prints, top);
   }
   panel([artBay, 1.53, 3.069], [.84, .060, .022]);
   for (const [i, start] of divisions.slice(0, -1).entries()) {
@@ -66,7 +71,7 @@ export function shelfParts() {
     const planter = i === 0 || i === 2;
     if (i === 2) panel([x, .076, 3.092], [width, .108, .356]);
     if (i < 3) {
-      const levels = i === 2 ? [.15, storageShelf, 2.4] : i === 0 ? [2, 2.4] : [niche.base, ...SHELF_LEVELS];
+      const levels = i === 2 ? [.15, storageShelf, top] : i === 0 ? [2, top] : [niche.base, ...SHELF_LEVELS.slice(0,2), prints, top];
       let bottom = planter ? .02 : niche.base;
       for (const y of levels) {
         shelf(x, width, y);
@@ -74,18 +79,32 @@ export function shelfParts() {
         bottom = y;
       }
     }
-    for (const [low, high] of [[.068,.798],[2.4,3.01]]) {
-      if (planter && low < 1) continue;
+    if (!planter) {
+      const low = .068, high = .798;
       const h = high-low, y = (low+high)/2;
       panel([x, y, 3.099], [width,h,.369], '#756e64');
       const count = width > .72 ? 2 : 1;
       for (let j = 0; j < count; j++) {
         const w = width/count, u = x-width/2+(j+.5)*w;
         panel([u, y, 2.898], [w-.006,h-.006,.033]);
-        const handle: Point = [u, low < 1 ? high-.066 : low+.066, 2.87];
+        const handle: Point = [u, high-.066, 2.87];
         rods.push({ position: handle, size: [.005, .115, .005], axis: 'x', color: '#c4c8cb' });
         for (const sign of [-1,1]) joints.push({ position: [u+.052*sign,handle[1],2.876], size: [.007,.007,.01], color: '#c4c8cb' });
       }
+    }
+  }
+  if (open) {
+    // Reuse the recessed light and wall wash, facing up over the lid.
+    const x = (divisions[6]+divisions[0])/2;
+    strips.push({position:[x,top-.003,3.217],size:[5.25,.006,.015],color:libraryFinish});
+    backs.push({position:[x,top+.23,3.283],size:[5.30,.46,.008],color:'#d8d3ca',tilt:Math.PI});
+  } else {
+    // Pair of touch-latch doors per bay. Hide the carcass behind a 3 mm reveal.
+    const edges = [...divisions.slice(0,4),niche.center,divisions[6]];
+    for (const [i,start] of edges.slice(0,-1).entries()) {
+      const w = edges[i+1]-start, y = (top+crown)/2, h = crown-top;
+      panel([start+w/2,y,3.099],[w-.026,h,.369],'#8e897e');
+      for (const leaf of [.25,.75]) panel([start+w*leaf,y,2.867],[w/2-.003,h-.004,.019]);
     }
   }
   return { panels, rods, joints, strips, backs };

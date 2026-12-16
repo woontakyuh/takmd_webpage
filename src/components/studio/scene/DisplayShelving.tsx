@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Color, DataTexture, LinearFilter, Object3D } from 'three';
 import type { InstancedMesh, Texture } from 'three';
-import { librarySample } from './officeFinishes';
+import { librarySample, openTop } from './officeFinishes';
 import { modularParts } from './modularParts';
 import { niche, shelfParts } from './shelfLayout';
 import type { Part } from './shelfLayout';
@@ -72,7 +72,7 @@ export function DisplayShelving({ lamp, wood }: { readonly lamp: number; readonl
     </Batch>
     <Batch name="Warm gray backs" items={parts.backs}>
       <boxGeometry />
-      <meshStandardMaterial roughness={.72} emissiveMap={wash} emissive="#ffb46b" emissiveIntensity={lamp * .33} />
+      <meshStandardMaterial roughness={.72} emissiveMap={wash} emissive={openTop ? '#ffd29b' : '#ffb46b'} emissiveIntensity={openTop ? .038 + lamp * .37 : lamp * .33} />
     </Batch>
     <Batch name="Chrome uprights, edging and hardware" items={parts.rods}>
       <cylinderGeometry args={[1, 1, 1, 20]} />{chrome}

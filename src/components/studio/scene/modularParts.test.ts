@@ -20,7 +20,8 @@ for (const option of ['A','B'] as const) {
     assert.ok(Math.abs(bottom-.261)<1e-6);
     assert.ok(parts.timber.some(p => Math.abs(p.position[1]+p.size[1]/2-bottom)<1e-6));
     if (option === 'B') {
-      assert.deepEqual(parts.panels.filter(p=>p.position[1]>2.4),shelfParts().panels.filter(p=>p.position[1]>2.4));
+      assert.deepEqual(parts.backs,shelfParts().backs);
+      assert.ok(parts.panels.every(p=>p.position[1]<2.219));
     } else assert.ok(parts.panels.every(p=>p.position[1]<2.4));
   });
 }
