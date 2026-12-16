@@ -61,17 +61,29 @@ class Batch {
     else this.face(ring.map(p => [...p, high]), color, kind);
   }
 
-  upload() {
+  upload(splitTrim = false) {
     const geometry = new BufferGeometry();
     const count = this.indices.length + this.detail.length;
     const values = new Float32Array(count * 7);
     let offset = 0;
-    const sectors = orderedSectors(this.xyz, [this.indices, this.detail]);
+    // A single interleaved upload can serve two independently culled ranges.
+    // Keep the actual building shells and streets in the moving view.
+    const trim = splitTrim && this.detail.length && this.indices.length
+      ? orderedSectors(this.xyz, [this.detail]) : [];
+    const sectors = orderedSectors(this.xyz, trim.length ? [this.indices] : [this.indices, this.detail]);
+    const boundary = sectors.length;
+    for (const range of trim) {
+      range.first += this.indices.length;
+      range.end += this.indices.length;
+      sectors.push(range);
+    }
     for (const sector of sectors) for (const i of sector.indices) {
       for (let j = 0; j < 3; j++) values[offset++] = this.xyz[3 * i + j];
       for (let j = 0; j < 4; j++) values[offset++] = this.paint[4 * i + j];
     }
-    geometry.userData.ranges = sectors.map(({ bounds, first, end }) => ({ bounds, first, end }));
+    const ranges = sectors.map(({ bounds, first, end }) => ({ bounds, first, end }));
+    geometry.userData.ranges = ranges;
+    if (trim.length) geometry.userData.trimStart = boundary;
     const buffer = new InterleavedBuffer(values, 7);
     geometry.setAttribute('position', new InterleavedBufferAttribute(buffer, 3, 0));
     geometry.setAttribute('paint', new InterleavedBufferAttribute(buffer, 4, 3));
@@ -576,7 +588,7 @@ export function riverFacades(part = 0, total = 1) {
   return city.upload();
 }
 
-export function riverTile(bytes: Uint8Array) {
+export function riverTile(bytes: Uint8Array, splitTrim = false) {
   const batch = new Batch();
   let pos = 0, x = 0, y = 0;
   function take() {
@@ -633,7 +645,7 @@ export function riverTile(bytes: Uint8Array) {
       }
     }
   }
-  return batch.upload();
+  return batch.upload(splitTrim);
 }
 
 function bridge() {

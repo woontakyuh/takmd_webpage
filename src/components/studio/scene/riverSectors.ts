@@ -34,7 +34,7 @@ export function orderedSectors(xyz: number[], lists: number[][]) {
   });
 }
 
-export function createRiverCuller() {
+export function createRiverCuller(windowCrop?: Matrix4) {
   const sin = Math.sin(riverHeading), cos = Math.cos(riverHeading);
   const world = new Matrix4().set(
     sin, 0, cos, -sin * east - cos * north,
@@ -45,6 +45,7 @@ export function createRiverCuller() {
   const clip = new Matrix4(), frustum = new Frustum();
   function update(camera: Camera) {
     clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(world);
+    if (windowCrop) clip.premultiply(windowCrop);
     // The river shader remaps depth beyond the room's far plane. Preserve
     // the four side planes and conservatively keep everything in front.
     for (let i = 2; i < 16; i += 4) clip.elements[i] = 0;

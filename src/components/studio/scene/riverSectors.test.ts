@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Box3, BufferGeometry, Group, Mesh, PerspectiveCamera, Vector3 } from 'three';
+import { Box3, BufferGeometry, Group, Matrix4, Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { createRiverCuller } from './riverSectors';
 import { riverHeading, riverOrigin } from './riverProjection';
 
@@ -24,5 +24,23 @@ test('the upload draws only visible river sectors and the next camera can reveal
     cull(group, camera);
     assert.deepEqual(geometry.drawRange, { start, count });
     assert.equal(mesh.visible, count > 0);
+  }
+});
+
+test('only submit sectors inside the visible glass, including when the aperture moves', () => {
+  const [east, north, height] = riverOrigin;
+  const camera = new PerspectiveCamera(90, 1, .1, 50);
+  const crop = new Matrix4().makeScale(2, 1, 1);
+  const cull = createRiverCuller(crop);
+  const geometry = new BufferGeometry();
+  const sin = Math.sin(riverHeading), cos = Math.cos(riverHeading);
+  geometry.userData.ranges = [-500, 500].map((x, i) => {
+    const center = new Vector3(east + sin * x - cos * 1000, height, north + cos * x + sin * 1000);
+    return { bounds: new Box3().setFromCenterAndSize(center, new Vector3(5, 5, 5)), first: i * 3, end: i * 3 + 3 };
+  });
+  for (const [offset, start] of [[1, 0], [-1, 3]]) {
+    crop.setPosition(offset, 0, 0);
+    cull(geometry, camera);
+    assert.deepEqual(geometry.drawRange, { start, count: 3 });
   }
 });

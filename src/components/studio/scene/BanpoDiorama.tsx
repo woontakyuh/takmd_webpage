@@ -30,9 +30,10 @@ function windowClip() {
   const sideRegion = createGlassProjector(side);
   const frustum = new Frustum(), matrix = new Matrix4();
   const viewport = new Vector4(), saved = new Vector4(), clip = new Vector4();
-  const other = new Vector4();
+  const other = new Vector4(), crop = new Matrix4();
   let applied = false;
   return {
+    crop,
     update(camera: PerspectiveCamera, gl: WebGLRenderer) {
       const facesRear = looksTowardRear(camera);
       frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -46,6 +47,12 @@ function windowClip() {
         const x = Math.min(clip.x, other.x), y = Math.min(clip.y, other.y);
         clip.set(x, y, Math.max(clip.x + clip.z, other.x + other.z) - x, Math.max(clip.y + clip.w, other.y + other.w) - y);
       }
+      // Use the same padded window rectangle for CPU sector culling as for
+      // fragment scissoring. A sliver of glass should not submit a city block
+      // behind the solid TV wall. These coordinates are still viewport local.
+      const sx = viewport.z / clip.z, sy = viewport.w / clip.w;
+      crop.makeScale(sx, sy, 1);
+      crop.setPosition(sx - 1 - 2 * clip.x / clip.z, sy - 1 - 2 * clip.y / clip.w, 0);
       clip.x += viewport.x;
       clip.y += viewport.y;
       return true;
@@ -235,7 +242,7 @@ export function BanpoDiorama({ sky, night, ambient, phone }: Props) {
   }, [invalidate, geometry, uniforms, night, sky]);
   const group = useRef<Group>(null);
   const clip = useMemo(windowClip, []);
-  const cull = useMemo(createRiverCuller, []);
+  const cull = useMemo(() => createRiverCuller(low ? clip.crop : undefined), [low, clip]);
   const ready = useRoomReady();
   useLayoutEffect(() => {
     if (!ready || !group.current) return;

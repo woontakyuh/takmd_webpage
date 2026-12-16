@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { tiles } from './banpo-diorama.json';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector4, type BufferGeometry } from 'three';
-import { riverStructures, riverFacades } from './BanpoDioramaGeometry';
+import { riverStructures, riverFacades, riverTile } from './BanpoDioramaGeometry';
 import { createBanpoTraffic } from './BanpoTraffic';
 
 function vertices(batch: BufferGeometry) {
@@ -31,4 +34,25 @@ test('motion keeps every vehicle and restores the full car body at rest', () => 
   traffic.simplify(false);
   assert.deepEqual(geometry.drawRange, full);
   traffic.dispose();
+});
+
+test('motion and trim ranges cover every triangle once in the same tile buffer', () => {
+  let coarse = 0, full = 0;
+  for (let i = 0; i < tiles.count; i++) {
+    const url = new URL('../../../../public/models/han-river/map/' + tiles.revision + '-' + i + '.bin', import.meta.url);
+    const bytes = gunzipSync(readFileSync(url));
+    const tile = riverTile(bytes, true);
+    const { ranges, trimStart } = tile.userData;
+    let end = 0;
+    for (const range of ranges) {
+      assert.equal(range.first, end);
+      end = range.end;
+      assert.equal(end % 3, 0);
+    }
+    assert.equal(end, vertices(riverTile(bytes)));
+    assert.equal(end, vertices(tile));
+    full += end;
+    coarse += trimStart === undefined ? end : ranges[trimStart].first;
+  }
+  assert.ok(coarse > 0 && coarse < full);
 });

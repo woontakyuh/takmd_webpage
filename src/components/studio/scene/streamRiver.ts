@@ -1,5 +1,5 @@
-import { Mesh } from 'three';
-import type { Camera, Group, Material, BufferGeometry } from 'three';
+import { BufferGeometry, Mesh } from 'three';
+import type { Camera, Group, Material } from 'three';
 import { whenMotionIdle } from './motionIdle';
 import { riverFacades, riverPark, riverStructures, riverTile } from './BanpoDioramaGeometry';
 import { tiles } from './banpo-diorama.json';
@@ -31,7 +31,7 @@ export function streamRiver(root: Group, material: Material, invalidate: () => v
     if (tile >= 0 && !bytes) return;
     queued = true;
     cancel = whenMotionIdle(() => {
-      const geometry: BufferGeometry = bytes ? riverTile(bytes) : builders[next]();
+      const geometry: BufferGeometry = bytes ? riverTile(bytes, !!clip) : builders[next]();
       pending.delete(tile);
       const mesh = new Mesh(geometry, material);
       mesh.name = 'Han detail ' + next;
@@ -52,6 +52,24 @@ export function streamRiver(root: Group, material: Material, invalidate: () => v
         mesh.onBeforeRender = clip?.onBeforeRender ?? (() => {});
         mesh.onAfterRender = clip?.onAfterRender ?? (() => {});
         root.add(mesh);
+        // Share both attributes, including the underlying WebGL buffer. Splitting
+        // after the first draw preserves a single completion callback per tile.
+        const split = geometry.userData.trimStart;
+        if (split !== undefined) {
+          const trim = new BufferGeometry();
+          trim.setAttribute('position', geometry.getAttribute('position'));
+          trim.setAttribute('paint', geometry.getAttribute('paint'));
+          trim.userData.ranges = geometry.userData.ranges.splice(split);
+          const layer = new Mesh(trim, material);
+          layer.name = mesh.name + ' trim';
+          layer.userData.facadeTrim = true;
+          layer.frustumCulled = false;
+          layer.raycast = mesh.raycast;
+          layer.onBeforeRender = mesh.onBeforeRender;
+          layer.onAfterRender = mesh.onAfterRender;
+          layers.push(layer);
+          root.add(layer);
+        }
         state.uploaded++;
         performance.mark('han-detail-upload-' + next);
         next++;
