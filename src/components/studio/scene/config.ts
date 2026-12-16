@@ -1,4 +1,5 @@
-import { guitarPosition, guitarYaw, libraryView, sofaCenter } from './officePlan';
+import { garmentCenter, garmentFront, giX, guitarPosition, guitarYaw, libraryView, sofaCenter } from './officePlan';
+import { ceremonyX, goldX } from './shelfLayout';
 import type { ExhibitId } from '../types';
 import { ACADEMIC_OFFICE, RIVER_SHELL, TV_WALL_SHIFT } from './roomEdition';
 
@@ -77,6 +78,7 @@ const seatedHeight = .68;
 const top = seatedHeight + .0185;
 export const ROOM = ACADEMIC_OFFICE ? {
   ...PERSONAL_ROOM,
+  award: { ...PERSONAL_ROOM.award, position: [goldX, 1.7, 3.115] as const },
   platform: RIVER_SHELL ? PERSONAL_ROOM.platform : { ...PERSONAL_ROOM.platform, size: [6.0, 0.08, 4.2] as const, position: [0, -0.045, -2.1] as const },
   architecture: RIVER_SHELL ? PERSONAL_ROOM.architecture : { ...PERSONAL_ROOM.architecture, farZ: PERSONAL_ROOM.architecture.farZ + TV_WALL_SHIFT, leftX: -2.96 },
   desk: { ...PERSONAL_ROOM.desk, height: seatedHeight, position: [0, 0, deskZ] as const },
@@ -145,15 +147,15 @@ export const FOCUS: typeof PERSONAL_FOCUS = ACADEMIC_OFFICE ? {
   ...PERSONAL_FOCUS,
   surfing: { position: [.72, 1.62, -1.3], target: [.4, 1.24, -3.2], zoom: 1 },
   education: { position: [0, 1.823, 1.02 + TV_WALL_SHIFT], target: [0, 1.823, 3.22 + TV_WALL_SHIFT], zoom: 1 },
-  bjj: libraryView([-1.194, 1.875, .85], [-1.194, 1.875, 2.45]),
+  bjj: libraryView([giX, garmentCenter, .85], [giX, garmentCenter, garmentFront]),
   spine: libraryView([0, 1.48, 1.4], [0, 1.32, 3.04]),
   research: shiftDeskPose(PERSONAL_FOCUS.research),
   ai: { position: [0,1.10,deskZ-.48], target: [0,top+.235,deskZ+.3], zoom: 1 },
   projects: { position: [-.452, top+0.678314388774916, deskZ-0.42581624773617155], target: [-.452,top+.045,deskZ+.23], zoom: 1 },
   bookshelf: libraryView([1.42, 1.45, 2.35], [1.42, 1.445, 3.004]),
   books: libraryView([1.55, 1.64, 1.87], [1.55, 1.25, 2.15]),
-  award: libraryView([-1.728, 1.91, 2.215], [-1.728, 1.795, 3.06]),
-  'award-photo': libraryView([-2.05, 1.915, 2.3], [-2.05, 1.785, 3.11]),
+  award: libraryView([goldX, 1.91, 2.215], [goldX, 1.795, 3.06]),
+  'award-photo': libraryView([ceremonyX, 1.915, 2.3], [ceremonyX, 1.785, 3.11]),
 } : PERSONAL_FOCUS;
 
 export const PERSONAL_MOBILE_TOUR: readonly [CameraPose, CameraPose, CameraPose, CameraPose, CameraPose] = [

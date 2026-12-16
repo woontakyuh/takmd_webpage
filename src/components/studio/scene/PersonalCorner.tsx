@@ -8,7 +8,8 @@ import { useArrangement } from '../arrangement';
 import { DoctorCoat, JiuJitsuGi } from './Garment';
 import { RACK_RAIL_HALF_HEIGHT } from './GarmentRack';
 import { Interactive } from './Interactive';
-import { garmentPose, railDepth } from './wardrobeMotion';
+import { garmentCenter, garmentFront, giX, railDepth, railHeight } from './officePlan';
+import { garmentPose } from './wardrobeMotion';
 import { Rod } from './Primitives';
 import { PersonalArtworkFrame } from './PersonalArtworkFrame';
 import { TexturedArtwork } from './TexturedArtwork';
@@ -56,9 +57,9 @@ function GarmentDisplay({ coat, x, reading = false, reducedMotion }: {
   useEffect(() => { if (active) approach(); }, [active, approach]);
   const gi = personalInterests.bjj;
   const copy = coat ? workplace : { label: gi.eyebrow, title: gi.object, description: gi.description, action: gi.action, href: gi.route };
-  return <group ref={group} name={id} position={[x, 1.875, 2.30]} rotation={[0, Math.PI, 0]} {...handlers}>
-    <group ref={hanger} name={id + '-hanger'} position={[0, 0, 2.30 - railDepth]}>
-      <group position={[0, .375 - RACK_RAIL_HALF_HEIGHT * .835, 0]} scale={.835}>
+  return <group ref={group} name={id} position={[x, garmentCenter, garmentFront]} rotation={[0, Math.PI, 0]} {...handlers}>
+    <group ref={hanger} name={id + '-hanger'} position={[0, 0, garmentFront - railDepth]}>
+      <group position={[0, railHeight - garmentCenter + RACK_RAIL_HALF_HEIGHT * (1 - .835), 0]} scale={.835}>
         {coat ? <DoctorCoat focused={active} /> : <JiuJitsuGi focused={active || reading} />}
       </group>
     </group>
@@ -79,9 +80,9 @@ export function PersonalCorner({ selected, onSelect, reducedMotion }: PersonalCo
     <group>
       <PersonalArtworkFrame />
       <TexturedArtwork />
-      <Rod from={[-1.497, 2.25, railDepth]} to={[-.438, 2.25, railDepth]} radius={RACK_RAIL_HALF_HEIGHT} color="#aaa69c" />
+      <Rod from={[-1.497, railHeight, railDepth]} to={[-.438, railHeight, railDepth]} radius={RACK_RAIL_HALF_HEIGHT} color="#aaa69c" />
       <GarmentDisplay coat x={-.683} reducedMotion={reducedMotion} />
-      <GarmentDisplay coat={false} x={-1.194} reducedMotion={reducedMotion} reading={selected === 'bjj'} />
+      <GarmentDisplay coat={false} x={giX} reducedMotion={reducedMotion} reading={selected === 'bjj'} />
       {!ACADEMIC_OFFICE && <Interactive id="surfing" selected={selected} onSelect={onSelect} reducedMotion={reducedMotion}
         position={ROOM.surfboard.position} rotation={ROOM.surfboard.rotation}>
         <group ref={surfboard}><Surfboard /></group>

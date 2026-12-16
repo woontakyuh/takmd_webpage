@@ -10,6 +10,7 @@ import { useCabinetAction } from './WhiskyCabinetDoor';
 import { useSceneInspection } from './SceneInspection';
 import { archivePose } from './roomArchiveLayout';
 import { RoomArchiveCaption } from './RoomArchiveCaption';
+import { paintingX } from './shelfLayout';
 import { INTERIOR } from './config';
 
 const WIDTH = .42;
@@ -34,7 +35,7 @@ export function PersonalArtworkFrame() {
   const { handlers } = useCabinetAction({ disabled: editing || active, onActivate: approach, visualAccent: true });
   useEffect(() => { if (active) approach(); }, [active, approach]);
   return <group ref={group} name="Personal painting on library shelf"
-    position={[1.60, 1.031, 3.108]} rotation={[-.09, Math.PI, 0, 'YXZ']} {...handlers}>
+    position={[paintingX, 1.7105, 3.061]} rotation={[-.09, Math.PI, 0, 'YXZ']} {...handlers}>
     <Block size={[WIDTH, WIDTH, .022]} color={INTERIOR.oak} radius={.002} roughness={.8} />
     <mesh position={[0, 0, .012]}>
       <planeGeometry args={[WIDTH - RIM * 2, WIDTH - RIM * 2]} />

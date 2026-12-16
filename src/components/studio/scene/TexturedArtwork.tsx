@@ -11,6 +11,7 @@ import { useCabinetAction } from './WhiskyCabinetDoor';
 import { useSceneInspection } from './SceneInspection';
 import { archivePose } from './roomArchiveLayout';
 import { RoomArchiveCaption } from './RoomArchiveCaption';
+import { canvasX } from './shelfLayout';
 import { PALETTE } from './config';
 
 const WIDTH = .42;
@@ -41,7 +42,7 @@ export function TexturedArtwork() {
   const { handlers } = useCabinetAction({ disabled: editing || active, onActivate: approach, visualAccent: true });
   useEffect(() => { if (active) approach(); }, [active, approach]);
   return <group ref={group} name="SZQ Gallery textured canvas, 2020"
-    position={[-1.955, 1.032, 3.108]} scale={.75} rotation={[-.09, Math.PI, 0, 'YXZ']} {...handlers}>
+    position={[canvasX, 1.7105, 3.057]} scale={.75} rotation={[-.09, Math.PI, 0, 'YXZ']} {...handlers}>
     <Block size={[WIDTH, HEIGHT, DEPTH]} color={PALETTE.paperLight} radius={.001} roughness={.96} />
     <mesh name="Original SZQ canvas paint and signature" position={[0, 0, DEPTH / 2 + .0008]} castShadow receiveShadow>
       <planeGeometry args={[WIDTH, HEIGHT, 48, 64]} />
