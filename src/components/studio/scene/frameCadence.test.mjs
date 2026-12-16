@@ -105,6 +105,22 @@ test('focus, damping and wheel use elapsed time, independent of the animation de
   expect(input.moving).toBe(false);
 });
 
+test('release damping waits for the last scene pointer and clears on blur', () => {
+  const input = gestureWindow(() => 0);
+  input.input('pointerdown', 1, false);
+  expect(input.held).toBe(false);
+  input.input('pointerdown', 2, true);
+  input.input('pointerdown', 3, true);
+  input.input('pointerup', 2, false);
+  expect(input.held).toBe(true);
+  input.input('pointercancel', 3, false);
+  expect(input.held).toBe(false);
+  expect(input.moving).toBe(true);
+  input.input('pointerdown', 4, true);
+  input.input('blur', -1, false);
+  expect(input.held).toBe(false);
+});
+
 test('resolution budget recovers after four fast windows without exceeding its cap', () => {
   const budget = motionBudget(false);
   const frame = delta => budget(delta, 815 * 440, 1.5);

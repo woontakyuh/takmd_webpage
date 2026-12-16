@@ -124,7 +124,16 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
       const composing = detail && detail.uploaded < detail.expected;
       const reduced = (moving || composing) && Math.min(density, limit) < ratio ? surface : undefined;
       reduced?.begin(software && desk.moving ? Math.min(.4, density) : density);
-      state.advance(state.clock.elapsedTime + step);
+      // OrbitControls applies damping per update. After release, account for
+      // skipped software frames so residual motion decays at the 60 Hz rate.
+      const controls = state.controls;
+      if (software && moving && !gesture.held && controls && 'dampingFactor' in controls
+        && typeof controls.dampingFactor === 'number') {
+        const base = controls.dampingFactor;
+        controls.dampingFactor = 1 - (1 - base) ** (step * 60);
+        try { state.advance(state.clock.elapsedTime + step); }
+        finally { controls.dampingFactor = base; }
+      } else state.advance(state.clock.elapsedTime + step);
       // Submit the scene before the framebuffer copy can block the compositor.
       if (software && moving && reduced) context?.flush();
       reduced?.present();

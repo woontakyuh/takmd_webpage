@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CanvasTexture, PlaneGeometry, SRGBColorSpace, type Group } from 'three';
+import { useRenderTier } from './Device';
 import { whenMotionIdle } from './motionIdle';
 import { Block } from './Primitives';
 import { CLOCK, type Point } from './config';
@@ -48,12 +49,14 @@ export function FlipCard({ value, size, position, reducedMotion }: Props) {
   const current = useCardTexture(face.value);
   const previous = useCardTexture(face.previous);
   const renderer = useThree(state => state.gl);
+  const low = useRenderTier() === 'low';
   // An off-screen tick otherwise leaves two fresh canvases to upload
   // when the user first turns towards the TV wall.
   useLayoutEffect(() => {
+    if (!low) return;
     renderer.initTexture(current.color);
     renderer.initTexture(current.numerals);
-  }, [renderer, current]);
+  }, [low, renderer, current]);
   const halves = useMemo(() => [0.5, 0].map(offset => {
     const geometry = new PlaneGeometry(width, height / 2);
     const uv = geometry.getAttribute('uv');

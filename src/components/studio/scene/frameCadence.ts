@@ -68,6 +68,7 @@ export function gestureWindow(now = () => performance.now()) {
     advance(changed: boolean) {
       if (changed) moved();
     },
+    get held() { return pointers.size > 0; },
     get busy() { return now() < busyUntil; },
     get moving() { return now() < motionUntil; },
   };
