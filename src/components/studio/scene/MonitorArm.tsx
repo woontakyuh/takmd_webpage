@@ -10,7 +10,10 @@ import { MONITOR_SCREEN } from './monitorReading';
 import { DESKER } from './motionDeskLayout';
 
 const MONITOR_TILT = MONITOR_SCREEN.tilt;
-const pivot = MONITOR_SCREEN.mount[1] - .002;
+// Rear housing ends 42.5 mm behind the LCD origin. The plate is 14 mm thick.
+const plateDepth = .0425 + .007;
+const pivot = MONITOR_SCREEN.mount[1] + plateDepth * Math.sin(MONITOR_TILT);
+const plateZ = -plateDepth * Math.cos(MONITOR_TILT);
 const clamp = -.318, elbow = -.164;
 const back = DESKER.centerZ - DESKER.depth / 2 + ROOM.monitor.position[2] - ROOM.desk.position[2] + .011668;
 const miniX = ROOM.macMini.position[0] + ROOM.monitor.position[0] - ROOM.desk.position[0];
@@ -18,17 +21,17 @@ const MINI_REAR_Y = ROOM.macMini.position[1] + 0.026 - ROOM.monitor.position[1];
 const MINI_REAR_Z = ROOM.macMini.position[2] + ROOM.monitor.position[2] - ROOM.desk.position[2] - M4_MAC_MINI.front - 0.0001;
 
 export const MONITOR_ARM = {
-  deskEdgeContact: [clamp, -0.0075, back],
-  basePivot: [clamp, 0.084, back],
-  elbowPivot: [elbow, .14, -0.084],
-  vesaPivot: [0, pivot, -0.066],
-  vesaPlate: [0, pivot + .00002, -0.0495],
+  deskEdgeContact: [clamp, 0, back],
+  basePivot: [clamp, .146, back],
+  elbowPivot: [elbow, .213, back + .102],
+  vesaPivot: [0, pivot, plateZ - .036],
+  vesaPlate: [0, pivot, plateZ],
   miniDisplayPort: [miniX - 0.0015, MINI_REAR_Y, MINI_REAR_Z],
   miniPowerPort: [miniX + 0.044, MINI_REAR_Y, MINI_REAR_Z],
   monitorDisplayPort: [-0.092, pivot + .0003, -0.043],
   monitorPowerPort: [0.092, pivot - .0017, -0.043],
-  underDeskOutlet: [clamp + .055, -0.1425, -0.111],
-  miniPowerOutlet: [clamp, -0.1425, -0.111],
+  underDeskOutlet: [clamp + .055, -0.1425, back + .06],
+  miniPowerOutlet: [clamp, -0.1425, back + .06],
 } as const satisfies Readonly<Record<string, Point>>;
 
 const ARM_JOINTS: readonly Point[] = [
@@ -38,9 +41,9 @@ const ARM_JOINTS: readonly Point[] = [
 ];
 
 const ARM_CABLE_ROUTE: readonly Point[] = [
-  [clamp, 0.084, back - .033],
+  [clamp, .146, back - .033],
   ...[0.2, 0.5, 0.8].map(progress => rearCablePoint(MONITOR_ARM.basePivot, MONITOR_ARM.elbowPivot, progress)),
-  [elbow, .14, -0.117],
+  [elbow, .213, back + .069],
   ...[0.2, 0.5, 0.8].map(progress => rearCablePoint(MONITOR_ARM.elbowPivot, MONITOR_ARM.vesaPivot, progress)),
 ];
 
@@ -61,7 +64,7 @@ export function MonitorArm() {
       <Cable points={[
         MONITOR_ARM.miniDisplayPort,
         [miniX - .004, MINI_REAR_Y, back - .007],
-        [miniX - .035, .001, back - .034],
+        [miniX - .035, .009, back - .034],
         [.18, .006, back - .032],
         [clamp - .004, .023, back - .034],
         ...ARM_CABLE_ROUTE.map(([x, y, z]): Point => [x - 0.0055, y, z]),
@@ -77,8 +80,8 @@ export function MonitorArm() {
         [0.04, pivot - .002, -0.103],
         [0.006, pivot - .008, -0.103],
         ...ARM_CABLE_ROUTE.toReversed().map(([x, y, z]): Point => [x + 0.0055, y, z]),
-        [clamp + .004, 0.018, -0.183],
-        [clamp + .004, -0.145, -0.183],
+        [clamp + .004, 0.018, back - .051],
+        [clamp + .004, -0.145, back - .051],
         MONITOR_ARM.underDeskOutlet,
       ]} radius={0.0025} segments={96} />
       <Cable points={[
@@ -88,7 +91,7 @@ export function MonitorArm() {
         [.31, -.107, back - .065],
         [clamp, -.145, back - .06], MONITOR_ARM.miniPowerOutlet,
       ]} radius={0.0025} segments={72} />
-      <Block size={[0.18, 0.04, 0.18]} position={[clamp + .026, -0.1425, -0.02]} color={PALETTE.ink}
+      <Block size={[0.18, 0.04, 0.18]} position={[clamp + .026, -0.1425, back + .119]} color={PALETTE.ink}
         radius={0.008} roughness={0.72} />
       <CableGuide position={[clampX, clampY - 0.002, clampZ - 0.026]} />
     </group>
@@ -108,9 +111,9 @@ function DeskEdgeClamp({ position }: { readonly position: Point }) {
         color={PALETTE.steel} radius={0.003} roughness={0.44} metalness={0.72} />
       <Rod from={[x, edgeY - thickness - .005, z + 0.018]} to={[x, edgeY - thickness - .031, z + 0.018]} radius={0.006}
         color={PALETTE.graphite} metalness={0.74} />
-      <Block size={[0.054, 0.098, 0.055]} position={[x, 0.035, z]}
+      <Block size={[0.054, 0.137, 0.055]} position={[x, .0805, z]}
         color={PALETTE.ink} radius={0.008} roughness={0.38} metalness={0.78} />
-      <Block size={[0.062, 0.012, 0.062]} position={[x, 0.079, z]}
+      <Block size={[0.062, 0.012, 0.062]} position={[x, .140, z]}
         color={PALETTE.steel} radius={0.004} roughness={0.42} metalness={0.72} />
     </group>
   );

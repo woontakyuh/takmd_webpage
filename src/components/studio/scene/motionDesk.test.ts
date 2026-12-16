@@ -2,6 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { motionDeskGeometry } from './MotionDesk';
+import { MONITOR_ARM } from './MonitorArm';
+import { MONITOR_SCREEN, monitorReadingPose } from './monitorReading';
+import { MONITOR } from './config';
 import { DESKER } from './motionDeskLayout';
 import { FAMILY_PHOTO, ROOM } from './config';
 
@@ -46,4 +49,20 @@ test('the entire 28 mm top moves with two three-stage legs and remains level wit
   near(ROOM.monitor.position[0], ROOM.gallery.position[0]);
   assert.throws(() => motionDeskGeometry(.62), RangeError);
   assert.throws(() => motionDeskGeometry(1.29), RangeError);
+});
+
+test('arm holds the tilted screen clear of the desk and keeps the VESA faces flush', () => {
+  const { tilt, mount, surface } = MONITOR_SCREEN;
+  const center = mount[1] + surface[1]*Math.cos(tilt) - surface[2]*Math.sin(tilt);
+  const half = MONITOR.screenHeight * Math.cos(tilt)/2;
+  assert.ok(center - half >= .10 && center-half <= .15);
+  assert.ok(ROOM.desk.height+center+half <= 1.21);
+  const eye = new Vector3(0, DESKER.floor + 1.20, ROOM.desk.position[2]-.59);
+  const distance = eye.distanceTo(new Vector3(...monitorReadingPose().target));
+  assert.ok(distance >= .60 && distance <= .75);
+  const plate = new Vector3(...MONITOR_ARM.vesaPlate).sub(new Vector3(...mount))
+    .applyAxisAngle(new Vector3(1,0,0), -tilt);
+  near(plate.y,0);
+  near(plate.z + .007, -.0425);
+  near(ROOM.monitor.position[1]+MONITOR_ARM.deskEdgeContact[1],DESKER.floor+ROOM.desk.height);
 });

@@ -75,7 +75,7 @@ export const PERSONAL_ROOM = {
 const deskZ = RIVER_SHELL ? -1.78 : -2.45;
 const wallOffset = 3.4 + TV_WALL_SHIFT;
 
-const seatedHeight = .68;
+const seatedHeight = .72;
 const top = seatedHeight + .0185;
 export const ROOM = ACADEMIC_OFFICE ? {
   ...PERSONAL_ROOM,
@@ -84,7 +84,7 @@ export const ROOM = ACADEMIC_OFFICE ? {
   architecture: RIVER_SHELL ? PERSONAL_ROOM.architecture : { ...PERSONAL_ROOM.architecture, farZ: PERSONAL_ROOM.architecture.farZ + TV_WALL_SHIFT, leftX: -2.96 },
   desk: { ...PERSONAL_ROOM.desk, height: seatedHeight, position: [0, 0, deskZ] as const },
   chair: { ...PERSONAL_ROOM.chair, position: [0, 0.0185, deskZ - .81] as const, rotation: Math.PI },
-  monitor: { ...PERSONAL_ROOM.monitor, position: [0, top + .0075, deskZ + .3] as const },
+  monitor: { ...PERSONAL_ROOM.monitor, position: [0, top, deskZ + .12] as const },
   macMini: { position: [.452, top, -.34] as const },
   folio: { ...PERSONAL_ROOM.folio, position: [0.30, top + .007, deskZ] as const,
     stowed: { ...PERSONAL_ROOM.folio.stowed, position: [.51, top + .007, deskZ] as const } },
@@ -151,7 +151,7 @@ export const FOCUS: typeof PERSONAL_FOCUS = ACADEMIC_OFFICE ? {
   bjj: libraryView([giX, garmentCenter, .85], [giX, garmentCenter, garmentFront]),
   spine: libraryView([niche.center, 1.28, 1.38], [niche.center, 1.12, niche.depth]),
   research: shiftDeskPose(PERSONAL_FOCUS.research),
-  ai: { position: [0,1.10,deskZ-.48], target: [0,top+.235,deskZ+.3], zoom: 1 },
+  ai: { position: [0,top+.415,deskZ-.584], target: [0,top+.294,deskZ+.106], zoom: 1 },
   projects: { position: [-.452, top+0.678314388774916, deskZ-0.42581624773617155], target: [-.452,top+.045,deskZ+.23], zoom: 1 },
   bookshelf: libraryView([awardBay, 1.45, 2.35], [awardBay, 1.445, 3.004]),
   books: libraryView([awardBay, 1.64, 1.87], [awardBay, 1.25, 2.15]),

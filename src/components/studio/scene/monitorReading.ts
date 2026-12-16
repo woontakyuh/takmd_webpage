@@ -3,8 +3,8 @@ import { MONITOR, ROOM } from './config';
 import type { CameraPose, Point } from './config';
 
 export const MONITOR_SCREEN = {
-  mount: [0, .222, 0],
-  tilt: -0.04,
+  mount: [0, .288, 0],
+  tilt: -Math.PI / 18,
   surface: [0, 0.004, 0.0145],
   reader: [0, 0.004, 0.0147],
   readingDistance: 0.7,
