@@ -144,6 +144,7 @@ function shiftDeskPose(pose: CameraPose): CameraPose {
 export const FOCUS: typeof PERSONAL_FOCUS = ACADEMIC_OFFICE ? {
   ...PERSONAL_FOCUS,
   education: { position: [0, 1.823, 1.02 + TV_WALL_SHIFT], target: [0, 1.823, 3.22 + TV_WALL_SHIFT], zoom: 1 },
+  bjj: libraryView([-1.194, 1.875, 1.48], [-1.194, 1.875, 3.08]),
   spine: libraryView([0, 1.48, 1.4], [0, 1.32, 3.04]),
   research: shiftDeskPose(PERSONAL_FOCUS.research),
   ai: { position: [0,1.10,deskZ-.48], target: [0,top+.235,deskZ+.3], zoom: 1 },
@@ -186,7 +187,7 @@ export const PERSONAL_MOBILE_FOCUS: Readonly<Record<ExhibitId, CameraPose>> = {
 };
 
 export const MOBILE_FOCUS: typeof PERSONAL_MOBILE_FOCUS = ACADEMIC_OFFICE
-  ? { ...PERSONAL_MOBILE_FOCUS, spine: FOCUS.spine, award: FOCUS.award, research: shiftDeskPose(PERSONAL_MOBILE_FOCUS.research), projects: { position: [-.452,top+1.145,deskZ-0.5999955081864056], target: [-.452,top+.045,deskZ+.23], zoom: 1 } } : PERSONAL_MOBILE_FOCUS;
+  ? { ...PERSONAL_MOBILE_FOCUS, bjj: FOCUS.bjj, spine: FOCUS.spine, award: FOCUS.award, research: shiftDeskPose(PERSONAL_MOBILE_FOCUS.research), projects: { position: [-.452,top+1.145,deskZ-0.5999955081864056], target: [-.452,top+.045,deskZ+.23], zoom: 1 } } : PERSONAL_MOBILE_FOCUS;
 
 export const MOTION = { camera: 4.5, object: 8, hoverLift: 0.008 } as const;
 

@@ -22,7 +22,7 @@ import { ACADEMIC_OFFICE } from './roomEdition';
 
 type PersonalCornerProps = Pick<StudioSceneProps, 'selected' | 'onSelect' | 'reducedMotion'>;
 
-function GarmentDisplay({ coat, x }: { coat: boolean; x: number }) {
+function GarmentDisplay({ coat, x, reading = false }: { coat: boolean; x: number; reading?: boolean }) {
   const group = useRef<Group>(null);
   const { width, height } = useThree(state => state.size);
   const { editing } = useArrangement();
@@ -41,7 +41,7 @@ function GarmentDisplay({ coat, x }: { coat: boolean; x: number }) {
   const copy = coat ? physicianCoat : { label: gi.eyebrow, title: gi.object, description: gi.description, action: gi.action, href: gi.route };
   return <group ref={group} name={id} position={[x, 1.875, 2.935]} rotation={[0, Math.PI, 0]} {...handlers}>
     <group position={[0, .375 - RACK_RAIL_HALF_HEIGHT * .835, -.152]} rotation={[0, -Math.PI / 2, 0]} scale={.835}>
-      {coat ? <DoctorCoat focused={active} /> : <JiuJitsuGi focused={active} />}
+      {coat ? <DoctorCoat focused={active} /> : <JiuJitsuGi focused={active || reading} />}
     </group>
     {!editing && !active && <Html center style={{ pointerEvents: 'none' }}>
       <button type="button" className="whisky-lecture-trigger" aria-label={coat ? 'Inspect physician coat' : 'Inspect Control gi'}
@@ -62,7 +62,7 @@ export function PersonalCorner({ selected, onSelect, reducedMotion }: PersonalCo
       <TexturedArtwork />
       <Rod from={[-1.497, 2.25, 3.087]} to={[-.438, 2.25, 3.087]} radius={RACK_RAIL_HALF_HEIGHT} color="#aaa69c" />
       <GarmentDisplay coat x={-.683} />
-      <GarmentDisplay coat={false} x={-1.194} />
+      <GarmentDisplay coat={false} x={-1.194} reading={selected === 'bjj'} />
       {!ACADEMIC_OFFICE && <Interactive id="surfing" selected={selected} onSelect={onSelect} reducedMotion={reducedMotion}
         position={ROOM.surfboard.position} rotation={ROOM.surfboard.rotation}>
         <group ref={surfboard}><Surfboard /></group>

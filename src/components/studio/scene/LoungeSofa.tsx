@@ -40,7 +40,7 @@ export function sofaVariant(id: keyof typeof covers) {
   const wood = id === 'B';
   const arm = wood ? .096 : .068, width = .8 - arm - .006;
   const height = wood ? .776 : .752;
-  const leather = [block([1.6, .124, .889], [0, .241, 0], .028),
+  const leather: BufferGeometry[] = [block([1.6, .124, .889], [0, .241, 0], .028),
     block([1.6, height - .27, .108], [0, (height + .27) / 2, -.390], .038)];
   const seams: BufferGeometry[] = [], feet: BufferGeometry[] = [];
   const frame = [block([1.55, wood ? .06 : .026, .838], [0, wood ? .15 : .166, 0], .006)];
