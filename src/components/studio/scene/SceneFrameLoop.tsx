@@ -116,7 +116,7 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
         motion.current = surface = undefined;
       }
       if (!surface && ratio > Math.min(limit, 1.25) && width && height) {
-        motion.current = surface = motionSurface(gl, width, height, limit);
+        motion.current = surface = motionSurface(gl, width, height, limit, software && !settled);
       }
       // The CPU rasterizer also needs a bounded fragment workload during desk
       // travel and while successive map layers are being composited.

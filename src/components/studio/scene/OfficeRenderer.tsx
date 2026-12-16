@@ -182,7 +182,7 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
           for (const mesh of warm) mesh.frustumCulled = true;
           warm.length = 0;
           const entry = (phone ? MOBILE_TOUR : TOUR)[1], tv = FOCUS.education;
-          const endFov = focusFov('education', phone, size.width, size.height);
+          let endFov = focusFov('education', phone, size.width, size.height);
           const target = new Vector3();
           const eye = new Vector3(...tv.position), screen = new Vector3(...tv.target);
           gl.setViewport(0, 0, 416, 260);
@@ -205,6 +205,12 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
             river.visible = true;
             turn(deskEdge);
             turn(instrumentCorner);
+            // The monitor approach passes the side window and the back of
+            // the desk at a different angle than the top-down folio view.
+            eye.fromArray(FOCUS.ai.position);
+            screen.fromArray(FOCUS.ai.target);
+            endFov = focusFov('ai', phone, size.width, size.height);
+            turn(.50);
             // Crossing the sofa while looking down exposes the back of the
             // arm, the desktop and the shallow angle of the folio together.
             const folio = folioReadingPose(size.width,size.height);
