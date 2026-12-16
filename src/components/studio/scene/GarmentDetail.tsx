@@ -139,6 +139,7 @@ function HangingGarment({ url, file = url, emblem }: HangingGarmentProps) {
     if (emblem) {
       coatMeshes.forEach(mesh => {
         const patch = coatPocketEmbroidery(mesh, emblem);
+        if (room) patch.name = 'Room coat pocket embroidery';
         mesh.add(patch);
         ownedGeometries.push(patch.geometry);
         ownedMaterials.push(patch.material);
