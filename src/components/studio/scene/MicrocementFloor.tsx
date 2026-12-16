@@ -1,5 +1,5 @@
 import { divisions } from './shelfLayout';
-import { ampPosition, guitarPosition, lampX, lampZ, speakerHalfSpan } from './officePlan';
+import { ampPosition, guitarPosition, lampX, lampZ, speakerHalfSpan, speakerZ } from './officePlan';
 import { useEffect, useMemo } from 'react';
 import { CanvasTexture } from 'three';
 import { ROOM } from './config';
@@ -39,7 +39,7 @@ function floorOcclusion() {
   shade(0, 3.05, 2.22, .38, 18, .38);
   for (const side of [-1, 1]) {
     shade(side * lampX, lampZ, .33, .33, 10, .52);
-    shade(side * speakerHalfSpan, 3.04, .32, .27, 16, .35);
+    shade(side * speakerHalfSpan, speakerZ, .32, .27, 16, .35);
     shade(desk.position[0] + side * DESKER.legX, z, DESKER.footWidth, DESKER.footDepth, 6, .45);
     for (const end of [-1, 1]) {
       shade(sofa.position[0] + side * .79, sofa.position[2] + end * .434, .065, .065, 5, .58);

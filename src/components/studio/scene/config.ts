@@ -1,5 +1,5 @@
 import { librarySample } from './officeFinishes';
-import { garmentCenter, garmentFront, giX, guitarPosition, guitarYaw, libraryView, sofaCenter } from './officePlan';
+import { garmentCenter, garmentFront, giX, guitarPosition, guitarYaw, libraryView, sofaCenter, tableCenter } from './officePlan';
 import { awardBay, ceremonyX, goldX, niche } from './shelfLayout';
 import type { ExhibitId } from '../types';
 import { ACADEMIC_OFFICE, RIVER_SHELL, TV_WALL_SHIFT } from './roomEdition';
@@ -61,7 +61,7 @@ export const PERSONAL_ROOM = {
   gallery: { position: [0, 1.94, 3.245], rotation: Math.PI },
   chair: { position: [-0.2, 0.0185, -2.59], rotation: Math.PI - 0.23 },
   sofa: { position: [0, .0185, sofaCenter] },
-  table: { position: [0, .0185, sofaCenter + 1.18] },
+  table: { position: [0, .0185, tableCenter] },
   lounge,
   ottoman: { position: [lounge.position[0] + Math.sin(lounge.rotation), lounge.position[1], lounge.position[2] + Math.cos(lounge.rotation)] },
   stereo: { position: [0, .53, 3.061], rotation: Math.PI },
