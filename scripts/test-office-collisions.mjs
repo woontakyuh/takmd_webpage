@@ -45,7 +45,13 @@ function inspectFurniture() {
     const a=boxes[i],b=boxes[j];
     if(a.owner===b.owner)continue;
     tested++;
-    const mm=a.lo.map((x,k)=>1000*(Math.min(a.hi[k],b.hi[k])-Math.max(x,b.lo[k])));
+    // A plane has zero volume. Use the depth of the smaller protrusion
+    // on either side so crossing a pane is still a broad-phase candidate.
+    const mm=a.lo.map((x,k)=>{
+      if(a.hi[k]-x<1e-6) return 1000*Math.min(x-b.lo[k],b.hi[k]-x);
+      if(b.hi[k]-b.lo[k]<1e-6) return 1000*Math.min(b.lo[k]-x,a.hi[k]-b.hi[k]);
+      return 1000*(Math.min(a.hi[k],b.hi[k])-Math.max(x,b.lo[k]));
+    });
     if(mm.every(d=>d>.5))overlaps.push({a,b,mm});
   }
   // Pass only broad-phase candidates out of the browser, once per mesh.
@@ -116,4 +122,3 @@ try{
     await page.close();
   }
 }finally{await browser.close();await preview.close()}
-
