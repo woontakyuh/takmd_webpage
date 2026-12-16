@@ -64,7 +64,7 @@ export function shelfParts() {
     back(x, span, niche.top, prints);
     back(x, span, prints, top);
   }
-  panel([artBay, 1.53, 3.069], [.84, .060, .022]);
+  panel([artBay, 1.53, 3.087], [.84, .060, .022]);
   for (const [i, start] of divisions.slice(0, -1).entries()) {
     if (!i) continue;
     const end = divisions[i+1], width = end-start-.026, x = (start+end)/2;

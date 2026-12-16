@@ -18,7 +18,7 @@ const clamp = -.318, elbow = -.164;
 const back = DESKER.centerZ - DESKER.depth / 2 + ROOM.monitor.position[2] - ROOM.desk.position[2] + .011668;
 const miniX = ROOM.macMini.position[0] + ROOM.monitor.position[0] - ROOM.desk.position[0];
 const MINI_REAR_Y = ROOM.macMini.position[1] + 0.026 - ROOM.monitor.position[1];
-const MINI_REAR_Z = ROOM.macMini.position[2] + ROOM.monitor.position[2] - ROOM.desk.position[2] - M4_MAC_MINI.front - 0.0001;
+const MINI_REAR_Z = ROOM.macMini.position[2] + ROOM.monitor.position[2] - ROOM.desk.position[2] - M4_MAC_MINI.front - .00165;
 
 export const MONITOR_ARM = {
   deskEdgeContact: [clamp, 0, back],
@@ -30,8 +30,8 @@ export const MONITOR_ARM = {
   miniPowerPort: [miniX + 0.044, MINI_REAR_Y, MINI_REAR_Z],
   monitorDisplayPort: [-0.092, pivot + .0003, -0.043],
   monitorPowerPort: [0.092, pivot - .0017, -0.043],
-  underDeskOutlet: [clamp + .055, -0.1425, back + .06],
-  miniPowerOutlet: [clamp, -0.1425, back + .06],
+  underDeskOutlet: [-.262, -.122, back + .104],
+  miniPowerOutlet: [-.202, -.122, back + .104],
 } as const satisfies Readonly<Record<string, Point>>;
 
 const ARM_JOINTS: readonly Point[] = [
@@ -64,8 +64,10 @@ export function MonitorArm() {
       <Cable points={[
         MONITOR_ARM.miniDisplayPort,
         [miniX - .004, MINI_REAR_Y, back - .007],
-        [miniX - .035, .009, back - .034],
-        [.18, .006, back - .032],
+        [miniX - .035, .016, back - .034],
+        [miniX - .12, .014, back - .034],
+        [.18, .014, back - .032],
+        [clamp + .09, .014, back - .032],
         [clamp - .004, .023, back - .034],
         ...ARM_CABLE_ROUTE.map(([x, y, z]): Point => [x - 0.0055, y, z]),
         [-0.018, pivot - .012, -0.106],
@@ -81,17 +83,22 @@ export function MonitorArm() {
         [0.006, pivot - .008, -0.103],
         ...ARM_CABLE_ROUTE.toReversed().map(([x, y, z]): Point => [x + 0.0055, y, z]),
         [clamp + .004, 0.018, back - .051],
-        [clamp + .004, -0.145, back - .051],
+        [clamp + .004, -.053, back - .051],
+        [-.27, -.063, back + .017],
+        [-.262, -.083, back + .087],
         MONITOR_ARM.underDeskOutlet,
       ]} radius={0.0025} segments={96} />
       <Cable points={[
         MONITOR_ARM.miniPowerPort,
         [miniX + .045, MINI_REAR_Y, back - .022],
         [miniX + .043, -.041, back - .045],
-        [.31, -.107, back - .065],
-        [clamp, -.145, back - .06], MONITOR_ARM.miniPowerOutlet,
+        [.29, -.063, back - .048],
+        [-.09, -.064, back - .038],
+        [-.178, -.065, back + .024],
+        [-.202, -.083, back + .087],
+        MONITOR_ARM.miniPowerOutlet,
       ]} radius={0.0025} segments={72} />
-      <Block size={[0.18, 0.04, 0.18]} position={[clamp + .026, -0.1425, back + .119]} color={PALETTE.ink}
+      <Block size={[0.18, 0.04, 0.18]} position={[-.232, -.142, back + .119]} color={PALETTE.ink}
         radius={0.008} roughness={0.72} />
       <CableGuide position={[clampX, clampY - 0.002, clampZ - 0.026]} />
     </group>

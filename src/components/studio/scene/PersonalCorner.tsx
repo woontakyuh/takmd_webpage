@@ -100,7 +100,7 @@ export function PersonalCorner({ selected, onSelect, reducedMotion }: PersonalCo
     <group>
       <PersonalArtworkFrame />
       <TexturedArtwork />
-      <Rod from={[-1.497, railHeight, railDepth]} to={[-.438, railHeight, railDepth]} radius={RACK_RAIL_HALF_HEIGHT} color="#aaa69c" />
+      <group name="Wardrobe rail"><Rod from={[-1.497, railHeight, railDepth]} to={[-.438, railHeight, railDepth]} radius={RACK_RAIL_HALF_HEIGHT} color="#aaa69c" /></group>
       <GarmentDisplay coat x={-.683} requested={requested} status={coat} neighbour={gi} setStatus={setCoat} reducedMotion={reducedMotion} />
       <GarmentDisplay coat={false} x={giX} requested={requested} status={gi} neighbour={coat} setStatus={setGi} reducedMotion={reducedMotion} reading={selected === 'bjj'} />
       {!ACADEMIC_OFFICE && <Interactive id="surfing" selected={selected} onSelect={onSelect} reducedMotion={reducedMotion}

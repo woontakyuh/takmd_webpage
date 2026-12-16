@@ -1,0 +1,119 @@
+import { BufferGeometry, Float32BufferAttribute, Matrix4 } from 'three';
+import { MeshBVH } from 'three-mesh-bvh';
+import { chromium } from 'playwright-core';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { startPublicPreview } from './preview-public-build.mjs';
+import { observeScene } from './office-test-scene.mjs';
+
+// Keep original meshes (including the hidden sources of static batches), not
+// the aggregate draw boxes. Test actual transformed vertices of each instance.
+function inspectFurniture() {
+  const { scene, camera } = window.office();
+  scene.updateMatrixWorld(true);
+  const merged = new Set(scene.userData.staticMerge?.members.flat());
+  const geometry = [], boxes = [], v = camera.position.clone(), m = camera.matrix.clone();
+  function visit(node, path) {
+    if (node.name === 'Banpo diorama' || node.userData.staticMerge === 'merged') return;
+    if (node.name) path = [...path,node.name];
+    for (const child of node.children) visit(child,path);
+    if (!node.isMesh || (!node.visible && !merged.has(node.uuid))) return;
+    const mat = Array.isArray(node.material) ? node.material : [node.material];
+    if (!/window glass/i.test(node.name) && !mat.some(a=>a.visible && a.colorWrite && a.opacity >= .12)) return;
+    const name = path.join('/');
+    if (name.includes('Corner office') && !/window glass|Window glass|Library end entrance/.test(name)) return;
+    const owner = path.find(s=>/^(Olive tree|Custom chrome|Linen floor|Exhibit |Monitor display|ScreenBar Halo 2 wireless|DESKER DSDDM|Logitech MX|Calendar flip|Room lights wall|Roller blinds wall|AR-3a (left|right)|Eames (ottoman|lounge)|Furniture layout (chair|sofa|table)|shelf-book-|Inspect LP|Personal painting|SZQ Gallery|KOSESS Best|Award photo interaction|control-gi|physician-coat|Library end entrance|Window glass|Desk window glass|CGBIO standing|Fender music|Vintage stereo|Freestanding walnut|Workshop )/.test(s) || s.endsWith(' inspection target'))
+      ?? (name.includes('Furniture layout desk')?'keyboard':path.at(-1));
+    const g = node.geometry, p = g.attributes.position;
+    if (!p) return;
+    for(let index=0;index<(node.isInstancedMesh?node.count:1);index++){
+      if(node.isInstancedMesh){node.getMatrixAt(index,m);m.premultiply(node.matrixWorld)}
+      else m.copy(node.matrixWorld);
+      const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+      for(let i=0;i<p.count;i++){
+        v.fromBufferAttribute(p,i).applyMatrix4(m);
+        lo[0]=Math.min(lo[0],v.x);lo[1]=Math.min(lo[1],v.y);lo[2]=Math.min(lo[2],v.z);
+        hi[0]=Math.max(hi[0],v.x);hi[1]=Math.max(hi[1],v.y);hi[2]=Math.max(hi[2],v.z);
+      }
+      geometry.push({g, matrix:m.clone()});
+      boxes.push({id:boxes.length,owner:owner==='Linen floor lamp'?owner+(lo[0]<0?' L':' R'):owner,part:path.at(-1)+(node.isInstancedMesh?' '+index:''),lo,hi});
+    }
+  }
+  visit(scene,[]);
+  const overlaps=[];
+  let tested=0;
+  for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
+    const a=boxes[i],b=boxes[j];
+    if(a.owner===b.owner)continue;
+    tested++;
+    const mm=a.lo.map((x,k)=>1000*(Math.min(a.hi[k],b.hi[k])-Math.max(x,b.lo[k])));
+    if(mm.every(d=>d>.5))overlaps.push({a,b,mm});
+  }
+  // Pass only broad-phase candidates out of the browser, once per mesh.
+  const candidates = new Set(overlaps.flatMap(({a,b})=>[a.id,b.id]));
+  const shapes = {};
+  for(const id of candidates){
+    const {g,matrix}=geometry[id];
+    const p=g.attributes.position;
+    const points=[];
+    for(let i=0;i<p.count;i++){
+      v.fromBufferAttribute(p,i).applyMatrix4(matrix);
+      points.push(v.x,v.y,v.z);
+    }
+    shapes[id]={points,indices:g.index?Array.from(g.index.array):null};
+  }
+  return {shapes,count:boxes.length,owners:[...new Set(boxes.map(b=>b.owner))],tested,overlaps};
+}
+
+// A common box is expected for a folded album, a rail in its sockets and
+// power leads routed behind the Mac. Check mesh surfaces before reporting.
+function contacts(report) {
+  const geometries = new Map();
+  function geometry(id){
+    if(!geometries.has(id)){
+      const {points,indices}=report.shapes[id];
+      const g=new BufferGeometry().setAttribute('position',new Float32BufferAttribute(points,3));
+      if(indices)g.setIndex(indices);
+      geometries.set(id,g);
+    }
+    return geometries.get(id);
+  }
+  const identity=new Matrix4(), clashes=[];
+  for(const row of report.overlaps){
+    const {a,b}=row;
+    const x=geometry(a.id),y=geometry(b.id);
+    x.boundsTree??=new MeshBVH(x);
+    y.boundsTree??=new MeshBVH(y);
+    if(!x.boundsTree.intersectsGeometry(y,identity)) continue;
+    const pair=[a.owner,b.owner].sort().join('|');
+    // These are physical joints between independently selectable subparts.
+    if (/^CGBIO standing bifold certificate[|]workshop-certificate-cgbio-/.test(pair)
+      || /^(Wardrobe rail[|]control-gi|Wardrobe rail[|]physician-coat)$/.test(pair)
+      || (pair==='Custom chrome and white display shelves|Wardrobe rail' && [a,b].some(part=>part.part.startsWith('Chrome uprights')))) {
+      row.joint=true;
+    } else clashes.push(row);
+  }
+  delete report.shapes;
+  return clashes;
+}
+
+const dir=process.argv[2]??'.omo/evidence/office-collisions';
+await mkdir(dir,{recursive:true});
+const preview=await startPublicPreview('dist',4398);
+const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']});
+try{
+  for(const library of ['A','S0']){
+    const page=await browser.newPage({viewport:{width:1280,height:800}});
+    await page.addInitScript(observeScene);
+    await page.route('**/api/visits',r=>r.fulfill({status:204}));
+    await page.goto(preview.origin+(library==='S0'?'/?library=S0':'/'));
+    await page.waitForFunction(()=>window.office()?.controls && performance.getEntriesByName('han-detail-complete').length);
+    await page.waitForTimeout(3200);
+    const report=await page.evaluate(inspectFurniture);
+    report.clashes=contacts(report);
+    await writeFile(dir+'/'+library+'.json',JSON.stringify(report,null,2));
+    console.log(library, report.count, report.owners.length, report.tested, report.overlaps.length,report.clashes.length);
+    if(report.count<400 || report.clashes.length || !report.owners.some(n=>n.includes('Olive')))process.exitCode=1;
+    await page.close();
+  }
+}finally{await browser.close();await preview.close()}
+

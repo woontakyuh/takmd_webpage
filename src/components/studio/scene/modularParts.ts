@@ -66,7 +66,7 @@ export function modularParts() {
   shelf(niche.center,niche.width-.033,niche.base,.42);
   shelf(niche.center,niche.width-.033,niche.top,.42);
   backs.push({position:[niche.center,1.15,3.282],size:[niche.width-.06,.66,.012],color:'#aa9784'});
-  board([artBay,1.53,3.069],[.84,.06,.022]);
+  board([artBay,1.53,3.087],[.84,.06,.022]);
 
 
   // Four narrow LP slots. The jacket atlas supplies the actual sleeve spines.
