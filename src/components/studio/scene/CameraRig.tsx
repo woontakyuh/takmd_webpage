@@ -193,22 +193,14 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     if (entry === 'seated' || entry === 'revealing') onEntryComplete();
   }, [entry, onEntryComplete]);
 
-  const zoomAt = useCallback((clientX: number, clientY: number, scale: number) => {
+  const zoomInPlace = useCallback((scale: number) => {
     const orbit = controls.current;
-    if (!orbit?.enabled) return;
+    if (!orbit?.enabled || !(camera instanceof PerspectiveCamera)) return;
     interrupt();
     clearOrbitMomentum(camera, orbit);
-    aimAt(clientX, clientY);
-    const forward = camera.getWorldDirection(scratch.position);
-    const alignment = Math.max(0.1, raycaster.ray.direction.dot(forward));
-    // Keep the pointer anchored on the orbit plane without raycasting every mesh per wheel tick.
-    const depth = camera.position.distanceTo(orbit.target);
-    const nextDepth = MathUtils.clamp(depth * scale, orbit.minDistance, orbit.maxDistance);
-    camera.position.addScaledVector(raycaster.ray.direction, (depth - nextDepth) / alignment);
-    orbit.target.copy(camera.position).addScaledVector(forward, nextDepth);
-    orbit.update();
-    userMoved.current = true;
-  }, [camera, raycaster, scratch, aimAt, interrupt]);
+    targetFov.current = MathUtils.clamp(targetFov.current * scale, desiredFov * .4, desiredFov);
+    gl.domElement.dispatchEvent(new Event('office:motion'));
+  }, [camera, gl, desiredFov, interrupt]);
 
   const finishTransition = useCallback((value: Transition, orbit: OrbitControlsImpl) => {
     camera.position.copy(value.position);
@@ -243,13 +235,13 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16
         : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? canvas.clientHeight : 1;
       const pixels = MathUtils.clamp(event.deltaY * unit * (event.ctrlKey ? 8 : 1), -160, 160);
-      if (pixels !== 0) zoomAt(event.clientX, event.clientY, Math.exp(pixels * .0014));
+      if (pixels !== 0) zoomInPlace(Math.exp(pixels * .0014));
     };
     canvas.addEventListener('wheel', handleWheel, { capture: true, passive: false });
     return () => {
       canvas.removeEventListener('wheel', handleWheel, true);
     };
-  }, [gl, zoomAt]);
+  }, [gl, zoomInPlace]);
 
   useEffect(() => {
     const orbit = controls.current;
@@ -581,7 +573,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       camera.clearViewOffset();
       camera.updateProjectionMatrix();
     };
-  }, [camera, compact, selected, reading, size.height, size.width, viewCommand, readingObject, tvTeachingPath, desiredFov, inspection?.offsetX, inspection?.offsetY]);
+  }, [camera, compact, selected, reading, size.height, size.width, viewCommand, readingObject, tvTeachingPath, desiredFov, inspection, inspection?.offsetX, inspection?.offsetY]);
 
   useEffect(() => {
     const orbit = controls.current;
@@ -595,14 +587,12 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       switch (event.key) {
         case '+':
         case '=': {
-          const bounds = gl.domElement.getBoundingClientRect();
-          zoomAt(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2, KEY_ZOOM_SCALE);
+          zoomInPlace(KEY_ZOOM_SCALE);
           break;
         }
         case '-':
         case '_': {
-          const bounds = gl.domElement.getBoundingClientRect();
-          zoomAt(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2, 1 / KEY_ZOOM_SCALE);
+          zoomInPlace(1 / KEY_ZOOM_SCALE);
           break;
         }
         default: handled = orbit.enablePan && panCameraWithArrow(camera, orbit.target, event.key);
@@ -614,7 +604,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     };
     keyTarget.addEventListener('keydown', handleKeyDown);
     return () => keyTarget.removeEventListener('keydown', handleKeyDown);
-  }, [camera, gl, zoomAt, interrupt]);
+  }, [camera, gl, zoomInPlace, interrupt]);
 
   const translated = useRef(false);
   const walk = useMemo(() => ({
@@ -675,10 +665,50 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     const options = { signal: controller.signal, capture: true };
     const delta = new Vector3(), vertical = new Vector3();
     let pan: { id: number; x: number; y: number } | null = null;
+    // Classify two fingers once per gesture, after both pointer updates.
+    // OrbitControls combines pan and dolly on every individual pointer event.
+    const touches = new Map<number, Vector2>();
+    let gesture: 'pan' | 'pinch' | null = null;
+    let span = 0, frame = 0;
+    const center = new Vector2();
+    const moveTouch = () => {
+      frame = 0;
+      if (touches.size !== 2) return;
+      const [a,b] = touches.values();
+      const distance = Math.max(1,a.distanceTo(b));
+      const x = (a.x+b.x)/2, y = (a.y+b.y)/2;
+      const shift = Math.hypot(x-center.x,y-center.y);
+      if (!gesture) {
+        if (Math.max(shift,Math.abs(distance-span)) < 4) return;
+        gesture = Math.abs(distance-span) > shift ? 'pinch' : 'pan';
+      }
+      const radius = camera.position.distanceTo(orbit.target);
+      if (gesture === 'pinch') {
+        const next = MathUtils.clamp(radius*span/distance,orbit.minDistance,orbit.maxDistance);
+        camera.position.sub(orbit.target).setLength(next).add(orbit.target);
+      } else {
+        delta.setFromMatrixColumn(camera.matrix,0).multiplyScalar(center.x-x);
+        delta.addScaledVector(vertical.setFromMatrixColumn(camera.matrix,1),y-center.y);
+        translateView(camera.position,orbit.target,delta.multiplyScalar(2*radius*Math.tan(camera.getEffectiveFOV()*Math.PI/360)/canvas.clientHeight),volumes.current,overview,inspection?.collection);
+      }
+      center.set(x,y);
+      span = distance;
+      orbit.update();
+    };
     let suppress = false;
     const consume = (e: Event) => { e.stopImmediatePropagation(); e.preventDefault(); };
     canvas.addEventListener('pointerdown', e => {
       suppress = false;
+      if (e.pointerType === 'touch') {
+        touches.set(e.pointerId,new Vector2(e.clientX,e.clientY));
+        if (touches.size === 2) {
+          startTranslation();
+          const [a,b] = touches.values();
+          span = Math.max(1,a.distanceTo(b));
+          center.addVectors(a,b).multiplyScalar(.5);
+          gesture = null;
+        }
+      }
       if (e.pointerType !== 'mouse' || !(e.button === 2 || (e.button === 0 && e.shiftKey))) return;
       consume(e);
       startTranslation();
@@ -687,6 +717,12 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       canvas.setPointerCapture(e.pointerId);
     }, options);
     canvas.addEventListener('pointermove', e => {
+      touches.get(e.pointerId)?.set(e.clientX,e.clientY);
+      if (e.pointerType === 'touch' && touches.size === 2) {
+        consume(e);
+        if (!frame) frame = requestAnimationFrame(moveTouch);
+        return;
+      }
       if (pan?.id !== e.pointerId) return;
       consume(e);
       const scale = 2 * camera.position.distanceTo(orbit.target) *
@@ -700,6 +736,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     }, options);
     for (const type of ['pointerup','pointercancel','lostpointercapture'] as const) {
       canvas.addEventListener(type, e => {
+        if (touches.delete(e.pointerId) && frame) { cancelAnimationFrame(frame); frame = 0; }
         if (pan?.id !== e.pointerId) return;
         consume(e);
         pan = null;
@@ -708,7 +745,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     for (const type of ['click','dblclick','contextmenu'] as const) {
       canvas.addEventListener(type, e => { if (suppress) consume(e); }, options);
     }
-    return () => controller.abort();
+    return () => { controller.abort(); cancelAnimationFrame(frame); };
   }, [camera, cameraLocked, gl, inspection, overview, startTranslation]);
 
   useFrame((_, delta) => {
@@ -722,9 +759,15 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     } else windowStep.current = 0;
     const damping = reducedMotion ? 1 : 1 - Math.exp(windowStep.current
       ? -6 * Math.min(delta, .25) : -MOTION.camera * Math.min(delta, .1));
-    if (camera instanceof PerspectiveCamera && Math.abs(camera.fov - targetFov.current) > 0.01) {
-      camera.fov += (targetFov.current - camera.fov) * damping;
-      camera.updateProjectionMatrix();
+    if (camera instanceof PerspectiveCamera) {
+      const difference = targetFov.current - camera.fov;
+      if (difference) {
+        const ease = transition.current ? damping : 1 - Math.exp(-22 * delta);
+        camera.fov += reducedMotion || Math.abs(difference) < .01 ? difference : difference * ease;
+        camera.updateProjectionMatrix();
+        if (camera.fov !== targetFov.current) gl.domElement.dispatchEvent(new Event('office:motion'));
+      }
+      orbit.rotateSpeed = (shortWindow ? size.height / 720 : 1) * Math.min(1, camera.fov / desiredFov);
     }
     const active = transition.current;
     if (active) translated.current = false;

@@ -130,6 +130,33 @@ for(const mobile of [false,true]){
    await page.waitForTimeout(2000);
    return page.evaluate(()=>window.orbitProbe.pose());
  };
+ if (process.argv.includes('--zoom') && !mobile) {
+   const pose = () => page.evaluate(()=>window.orbitProbe.pose());
+   const rows = [];
+   for (const ctrl of [false,true]) {
+     const start = await preset('Front');
+     const samples = [];
+     for (const sign of [-1,1]) {
+       for(let i=0;i<25;i++) {
+         await page.locator('canvas').first().evaluate((c,[sign,ctrl])=>c.dispatchEvent(new WheelEvent('wheel',{
+           bubbles:true, cancelable:true,clientX:870,clientY:300,deltaY:sign*(ctrl?6:48),ctrlKey:ctrl
+         })),[sign,ctrl]);
+         await page.waitForTimeout(18);
+         samples.push(await pose());
+       }
+       await page.waitForTimeout(490);
+       samples.push(await pose());
+     }
+     const row={ctrl,position:Math.max(...samples.map(f=>distance(f.p,start.p))),
+       target:Math.max(...samples.map(f=>distance(f.q,start.q))),base:start.fov,min:Math.min(...samples.map(f=>f.fov)),end:samples.at(-1).fov};
+     console.log(row);
+     rows.push({...row,samples});
+   }
+   await writeFile(out+'/zoom.json',JSON.stringify(rows,null,2));
+   await page.close();
+   if(source==='dist' && rows.some(r=>r.position>.001 || r.target>.001 || Math.abs(r.min-r.base*.4)>.02 || Math.abs(r.end-r.base)>.02)) throw Error('In-place zoom drift or FOV range');
+   break;
+ }
  const touch=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y],id)=>({x,y,id}))});
  for(const label of process.argv.includes("--movement")?[]:labels){
    if(label!=='Overview')await preset('Overview');
