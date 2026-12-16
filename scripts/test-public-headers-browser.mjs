@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -117,12 +118,22 @@ try {
     if (path === '/') {
       if (academic) {
         await page.locator('.office-poster').waitFor({ state: 'hidden', timeout: 120000 });
-        const initial = ['/studio/lounge/eames-lounge.glb', '/studio/lounge/eames-ottoman.glb', '/studio/lounge/stratocaster-room.glb'];
-        assert.deepEqual(modelRequests.toSorted(), initial, 'Only the Eames pair and room guitar may load before reveal');
+        const wardrobe = ['/models/garments/control-gi-room.glb', '/models/garments/physician-coat-room.glb'];
+        const initial = [...wardrobe, '/studio/lounge/eames-lounge.glb', '/studio/lounge/eames-ottoman.glb', '/studio/lounge/stratocaster-room.glb'];
+        assert.deepEqual(modelRequests.toSorted(), initial, 'Only the room wardrobe, Eames pair and room guitar may load before reveal');
         for (const pathname of modelRequests) {
           const model = modelResponses.get(pathname);
           assert.ok(model?.ok(), pathname + ' must load from the site before reveal');
-          assert.equal((await model.body()).toString('ascii', 0, 4), 'glTF');
+          const body = await model.body();
+          assert.equal(body.toString('ascii', 0, 4), 'glTF');
+          if (wardrobe.includes(pathname)) {
+            assert.ok(gzipSync(body).length <= 200000, pathname + ' exceeds its gzip budget');
+            const doc = JSON.parse(body.subarray(20, 20 + body.readUInt32LE(12)).toString());
+            const triangles = doc.accessors[doc.meshes[0].primitives[0].indices].count / 3;
+            assert.ok(triangles >= 10000 && triangles <= 25000, pathname + ' is outside the room LOD range');
+            assert.ok(doc.extensionsRequired.includes('EXT_meshopt_compression'));
+            assert.ok(doc.materials[0].normalTexture);
+          }
         }
         const phone = await page.evaluate(() => document.documentElement.dataset.tier === 'low'
           || matchMedia('(max-width: 759px), (pointer: coarse)').matches);
@@ -134,7 +145,7 @@ try {
         assert.ok(guitar.ok(), 'Fender inspection must load the guitar from the site');
         assert.equal((await guitar.body()).toString('ascii', 0, 4), 'glTF');
         assert.deepEqual(modelRequests.toSorted(), [...initial, detail].toSorted(), 'Fender must load only its tier-specific detail, without Draco');
-        console.log('PASS: room guitar and Eames pair loaded before reveal, Fender inspection loaded only', detail);
+        console.log('PASS: wardrobe, room guitar and Eames pair loaded before reveal, Fender inspection loaded only', detail);
       }
       if (!academic) {
         await page.getByRole('button', { name: 'Play music', exact: true }).click();
