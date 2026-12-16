@@ -11,12 +11,14 @@ import { useCabinetAction } from './WhiskyCabinetDoor';
 import { useSceneInspection } from './SceneInspection';
 import { archivePose } from './roomArchiveLayout';
 import { RoomArchiveCaption } from './RoomArchiveCaption';
-import { canvasX } from './shelfLayout';
+import { artDisplay } from './officeFinishes';
+import { artworkMount, canvasX } from './shelfLayout';
 import { PALETTE } from './config';
 
 const WIDTH = .42;
 const HEIGHT = .56;
 const DEPTH = .04;
+const mount = artworkMount(canvasX, HEIGHT, DEPTH);
 const PHOTOS = [{ src: '/models/personal-art/szq-gallery-couple-2020.webp', caption: 'With my wife and our paintings at SZQ Gallery, 10 December 2020.' }];
 
 export const TEXTURED_ARTWORK_TEXTURES = [
@@ -42,7 +44,7 @@ export function TexturedArtwork() {
   const { handlers } = useCabinetAction({ disabled: editing || active, onActivate: approach, visualAccent: true });
   useEffect(() => { if (active) approach(); }, [active, approach]);
   return <group ref={group} name="SZQ Gallery textured canvas, 2020"
-    position={[canvasX, 1.7105, 3.057]} scale={.75} rotation={[-.09, Math.PI, 0, 'YXZ']} {...handlers}>
+    position={mount.position} scale={artDisplay === 'shelf' ? .75 : 1} rotation={[mount.tilt, Math.PI, 0, 'YXZ']} {...handlers}>
     <Block size={[WIDTH, HEIGHT, DEPTH]} color={PALETTE.paperLight} radius={.001} roughness={.96} />
     <mesh name="Original SZQ canvas paint and signature" position={[0, 0, DEPTH / 2 + .0008]} castShadow receiveShadow>
       <planeGeometry args={[WIDTH, HEIGHT, 48, 64]} />

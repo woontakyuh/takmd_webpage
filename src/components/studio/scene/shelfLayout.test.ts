@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { ROOM } from './config';
-import { AMP_LOCAL, artBay, certificateBay, niche, canvasX, ceremonyX, divisions, goldX, paintingX, plaqueX, SHELF_LEVELS, shelfParts } from './shelfLayout';
+import { AMP_LOCAL, artBay, certificateBay, niche, trainerX, scopeX, specimenX, pigX, canvasX, ceremonyX, divisions, goldX, paintingX, plaqueX, SHELF_LEVELS, shelfParts } from './shelfLayout';
 import { ampPosition, onLibrary, entry } from './officePlan';
 import { BOOK_SHELF_TOP } from '../personalBooks';
 
@@ -23,7 +23,11 @@ test('the model shelf spans both upper bays with one uninterrupted light', () =>
   assert.ok(onLibrary([divisions[6],0,3])[2] < entry.hinge - entry.width - .2);
   near(divisions[6] - divisions[1], 4.52);
   near(niche.width, 2.519);
-  near(ROOM.spine.position[0], niche.center);
+  near(ROOM.spine.position[0], specimenX);
+  const models = [trainerX, scopeX, specimenX, pigX];
+  near((trainerX + pigX) / 2, niche.center);
+  for (let i = 1; i < models.length; i++) near(models[i-1] - models[i], niche.pitch);
+  for (const x of models) assert.ok(Math.abs(x - niche.center) + .22 < niche.width / 2 - .06);
   for (const p of parts.panels) {
     if (Math.abs(p.position[0]-niche.center) >= niche.width/2) continue;
     assert.ok(p.position[1]+p.size[1]/2 <= niche.base+1e-6 ||
@@ -52,8 +56,8 @@ test('library groups have equal edge margins and clear space between objects', (
   }
   check(1, plaqueX, [.172, .094, .092], .065);
   check(1, [goldX, ceremonyX], [.1365, .294 * .72], .065);
-  near(paintingX+.21-artBay, artBay-(canvasX-.315/2));
-  near(paintingX-.21-canvasX-.315/2,.08);
+  near(paintingX+.21-artBay, artBay-(canvasX-.21));
+  near(paintingX-.21-canvasX-.21,.15);
   near(ROOM.award.position[0], goldX);
 });
 

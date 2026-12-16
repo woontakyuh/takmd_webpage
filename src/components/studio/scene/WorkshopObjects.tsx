@@ -7,7 +7,7 @@ import { workshops } from '../../../data/workshops';
 import { Block } from './Primitives';
 import { BiportalEndoscope } from './BiportalEndoscope';
 import { EndoscopicLumbarBox } from './EndoscopicLumbarBox';
-import { awardBay, niche } from './shelfLayout';
+import { niche, pigX, scopeX, trainerX } from './shelfLayout';
 import { PigPlush } from './PigPlush';
 import { PALETTE, ROOM } from './config';
 import { ACADEMIC_OFFICE } from './roomEdition';
@@ -53,14 +53,18 @@ export function WorkshopObjects({ focused, onApproach }: { readonly focused: Exh
   const animal = workshops[2];
 
   if (ACADEMIC_OFFICE) return <group name="Teaching models on the library shelves">
-    <WorkshopLink focused={focused} onApproach={onApproach} route={`/workshops/${dummy.slug}`} position={[niche.center + niche.pitch, niche.base + .014, niche.depth]}>
+    <WorkshopLink focused={focused} onApproach={onApproach} route={`/workshops/${dummy.slug}`} position={[trainerX, niche.base + .014, niche.depth]}>
       <group rotation={[0, Math.PI, 0]}><EndoscopicLumbarBox /></group>
     </WorkshopLink>
-    <WorkshopLink focused={focused} onApproach={onApproach} route={`/workshops/${animal.slug}`} position={[niche.center - niche.pitch, niche.base, niche.depth]}>
+    <WorkshopLink focused={focused} onApproach={onApproach} route={`/workshops/${animal.slug}`} position={[pigX, niche.base, niche.depth]}>
       <group rotation={[0, Math.PI / 2, 0]}><PigPlush /></group>
     </WorkshopLink>
-    <WorkshopLink focused={focused} onApproach={onApproach} route="/ube" position={[awardBay, niche.base + .002, 3.06]}>
-      <group rotation={[0, Math.PI / 2, 0]}><EndoscopeTray /></group>
+    <WorkshopLink focused={focused} onApproach={onApproach} route="/ube" position={[scopeX, niche.base, niche.depth]}>
+      {/* Tilt the tray toward the glass so the scopes read above the rim. */}
+      <group position={[0, .002 + .145 * Math.sin(.32), 0]} rotation={[-.32, 0, 0]}>
+        <group rotation={[0, Math.PI / 2, 0]}><EndoscopeTray /></group>
+      </group>
+      <Block size={[.366, .076, .016]} position={[0, .038, .099]} color={PALETTE.aluminiumEdge} radius={.003} />
     </WorkshopLink>
   </group>;
 

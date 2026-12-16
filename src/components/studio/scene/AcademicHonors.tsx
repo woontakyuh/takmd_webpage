@@ -15,7 +15,7 @@ import { KomissAward } from './KomissAward';
 import { SnuMastersPlaque } from './SnuMastersPlaque';
 import { useSceneInspection } from './SceneInspection';
 import { GoldAward } from './GoldAward';
-import { artBay, ceremonyX, lowerPrints, niche, plaqueX, printLevel, upperPrints } from './shelfLayout';
+import { awardBay, ceremonyX, lowerPrints, niche, plaqueX, printLevel, upperPrints } from './shelfLayout';
 import { ROOM } from './config';
 
 type Props = { readonly wood: Texture; readonly onAwardPhoto: () => void } & Pick<StudioSceneProps, 'selected' | 'reducedMotion'>;
@@ -57,7 +57,7 @@ export function AcademicHonors({ wood, onAwardPhoto, selected, reducedMotion }: 
     {trophies.map((trophy, index) => <CollectionInspectionItem key={AWARD_ITEMS[index].id} item={AWARD_ITEMS[index]}>
       <group position={[plaqueX[index], printLevel, 3.115]} rotation={[0, Math.PI, 0]} scale={.70}>{trophy}</group>
     </CollectionInspectionItem>)}
-    <group position={[artBay - 1.875 * .7, printLevel + .001 - 1.7002 * .7, 3.105 - 3.18 * .7]} scale={.7}><CgbioCertificate /></group>
+    <group position={[awardBay - 1.875, niche.base + .001 - 1.7002, 3.105 - 3.18]}><CgbioCertificate /></group>
     <group position={[ceremonyX - 2.01 * .72, ROOM.award.position[1] - 1.3025 * .72, 3.12 * .28]} scale={.72}>
       <AwardCeremonyPhoto onOpen={() => { setAwardSubject('Award photo interaction'); onAwardPhoto(); }} selected={selected} reducedMotion={reducedMotion} />
     </group>

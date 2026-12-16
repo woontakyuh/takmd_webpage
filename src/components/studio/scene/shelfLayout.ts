@@ -1,3 +1,4 @@
+import { artDisplay } from './officeFinishes';
 import { floorHeight } from './officePlan';
 import { ampPosition, guitarPosition, guitarYaw, libraryFinish, storageShelf } from './officePlan';
 import type { Point } from './config';
@@ -19,11 +20,21 @@ export const [goldX, ceremonyX] = centeredRow(awardBay, [.1365, .294 * .72], .06
 export const niche = {
   center: (divisions[3] + divisions[6]) / 2,
   width: divisions[6] - divisions[3] - .026,
-  base: .82, top: 1.50, depth: 3.08, pitch: .76,
+  base: .82, top: 1.50, depth: 3.068, pitch: .6,
 } as const;
+export const [trainerX, scopeX, specimenX, pigX] = [1.5, .5, -.5, -1.5].map(i => niche.center + i * niche.pitch);
 export const artBay = (divisions[3] + niche.center) / 2;
 export const certificateBay = (niche.center + divisions[6]) / 2;
-export const [paintingX, canvasX] = centeredRow(artBay, [.42, .315], .08);
+export const [paintingX, canvasX] = artDisplay === 'shelf'
+  ? centeredRow(artBay, [.42, .315], .08) : centeredRow(artBay, [.42, .42], .15);
+export function artworkMount(x: number, height: number, thickness: number) {
+  const wall = artDisplay === 'wall';
+  const y = wall ? 1.84 : artDisplay === 'ledge' ? 1.545 + height / 2 : 1.7105;
+  // The 80 mm library wall is centred at x = -2.76. Leave a 4 mm
+  // mounting gap on its room face in the rotated library coordinate system.
+  const z = wall ? 3.296 - thickness / 2 : 3.061;
+  return { position: [x, y, z] as [number, number, number], tilt: wall ? 0 : -.09 };
+}
 export const upperPrints = centeredRow(certificateBay, [.210, .154, .210, .210], .062);
 export const lowerPrints = centeredRow(certificateBay, [.154, .154, .210, .140], .062);
 

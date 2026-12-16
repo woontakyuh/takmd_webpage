@@ -1,3 +1,4 @@
+import { artDisplay } from './officeFinishes';
 import { artBay, awardBay, certificateBay, divisions, niche, printLevel, shelfParts } from './shelfLayout';
 import { floorHeight } from './officePlan';
 import type { Part } from './shelfLayout';
@@ -40,7 +41,7 @@ export function modularParts() {
   }
   for (const x of [certificateBay,artBay]) {
     shelf(x,1.216,top,.31);
-    shelf(x,1.216,printLevel,.31);
+    if (x === certificateBay) shelf(x,1.216,printLevel,.31);
   }
   const closet = (divisions[3]+divisions[2])/2;
   shelf(closet,1.03,top);
@@ -65,7 +66,10 @@ export function modularParts() {
   shelf(niche.center,niche.width-.033,niche.base,.42);
   shelf(niche.center,niche.width-.033,niche.top,.42);
   backs.push({position:[niche.center,1.15,3.282],size:[niche.width-.06,.66,.012],color:'#aa9784'});
-  board([artBay,1.53,3.087],[.84,.06,.022]);
+  if (artDisplay === 'ledge') {
+    board([artBay,1.522,3.073],[1.12,.044,.195]);
+    board([artBay,1.562,2.984],[1.12,.036,.017]);
+  }
 
 
   // Clothbound reference volumes and flat archival cases share the open base.
@@ -85,7 +89,7 @@ export function modularParts() {
     const x=niche.center+side*(niche.width/2-.026);
     board([x,1.15,3.068],[.023,.656,.415]);
     panels.push({position:[niche.center,1.149+side*.319,2.857],size:[2.47,.013,.026],color:'#8e928a'});
-    panels.push({position:[niche.center-.38+side*.014,1.149,2.86+side*.005],size:[.004,.622,.004],color:'#939f9a'});
+    panels.push({position:[niche.center+side*.014,1.149,2.86+side*.005],size:[.004,.622,.004],color:'#939f9a'});
     tube([niche.center+side*1.142,1.14,2.843],.008,.128);
     for (const h of [1.08,1.20]) tube([niche.center+side*1.142,h,2.85],.006,.019,'z');
   }
