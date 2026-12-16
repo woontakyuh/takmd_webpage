@@ -10,7 +10,7 @@ const profiles = {
   mobile: devices['iPhone 15'],
 };
 const overlays = '.studio-stage > :not(.studio-scene), .office-poster, .studio-boot-poster, .office-secret-trigger';
-const preview = await startPublicPreview('dist');
+const preview = await startPublicPreview('dist', 4398);
 const posters = new Map();
 let browser;
 try {
@@ -28,12 +28,20 @@ try {
         if (response.status() >= 400) errors.push(`${response.status()} ${path}`);
       });
       await page.route('**/api/visits', route => route.fulfill({ status: 204 }));
-      await page.clock.setFixedTime(new Date(`2026-12-15T${hour}:00:00+09:00`));
+      // Keep native performance marks and rAF while choosing the Seoul lighting.
+      await page.addInitScript(stamp => {
+        const RealDate = Date;
+        window.Date = class extends RealDate {
+          constructor(...args) { super(...(args.length ? args : [stamp])); }
+          static now() { return stamp; }
+        };
+      }, Date.parse(`2026-12-16T${hour}:00:00+09:00`));
       await page.goto(preview.origin);
       await page.locator(`.studio[data-room-ready="true"][data-night="${light === 'night'}"] .studio-scene canvas`).first().waitFor({ timeout: 90000 });
       await page.waitForLoadState('networkidle');
       // Let deferred textures reach the compositor before hiding only the live controls.
-      await page.waitForTimeout(2500);
+      await page.waitForFunction(() => performance.getEntriesByName('han-detail-complete').length > 0);
+      await page.waitForTimeout(750);
       await page.addStyleTag({ content: `${overlays} { display: none !important; }` });
       assert.equal(await page.locator(':is(' + overlays + '):visible').count(), 0);
       const frame = await page.screenshot({ scale: 'device' });
@@ -43,8 +51,8 @@ try {
       const width = device === 'desktop' ? 1600 : profile.viewport.width * 2;
       const image = sharp(frame).resize({ width });
       const budget = device === 'desktop'
-        ? (light === 'day' ? 67692 : 77544)
-        : (light === 'day' ? 39026 : 41450);
+        ? (light === 'day' ? 67054 : 76658)
+        : (light === 'day' ? 38082 : 40686);
       async function encode(budget, render) {
         let lo = 28, hi = 92, quality = 0, bytes;
         while (lo <= hi) {
@@ -58,8 +66,8 @@ try {
       }
       if (device === 'desktop' && light === 'day') {
         const share = sharp(frame).resize(1200, 630, { fit: 'cover' });
-        const result = await encode(58476, quality => share.jpeg({ quality, mozjpeg: true }).toBuffer());
-        posters.set('academic-office-share-20261216-taupe.jpg', result.bytes);
+        const result = await encode(58000, quality => share.jpeg({ quality, mozjpeg: true }).toBuffer());
+        posters.set('academic-office-share-20261216-sebit.jpg', result.bytes);
       }
       const { quality, bytes } = await encode(budget, quality => image.webp({ quality, effort: 6 }).toBuffer());
       const { height } = await sharp(bytes).metadata();
