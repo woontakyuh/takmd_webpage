@@ -51,8 +51,8 @@ try {
       const width = device === 'desktop' ? 1600 : profile.viewport.width * 2;
       const image = sharp(frame).resize({ width });
       const budget = device === 'desktop'
-        ? (light === 'day' ? 67054 : 76658)
-        : (light === 'day' ? 38082 : 40686);
+        ? (light === 'day' ? 66278 : 76506)
+        : (light === 'day' ? 38028 : 39400);
       async function encode(budget, render) {
         let lo = 28, hi = 92, quality = 0, bytes;
         while (lo <= hi) {
@@ -66,7 +66,7 @@ try {
       }
       if (device === 'desktop' && light === 'day') {
         const share = sharp(frame).resize(1200, 630, { fit: 'cover' });
-        const result = await encode(58000, quality => share.jpeg({ quality, mozjpeg: true }).toBuffer());
+        const result = await encode(57102, quality => share.jpeg({ quality, mozjpeg: true }).toBuffer());
         posters.set('academic-office-share-20261216-sebit.jpg', result.bytes);
       }
       const { quality, bytes } = await encode(budget, quality => image.webp({ quality, effort: 6 }).toBuffer());
