@@ -1,4 +1,4 @@
-import { librarySample } from './officeFinishes';
+import { divisions } from './shelfLayout';
 import { ampPosition, guitarPosition, lampX, lampZ, speakerHalfSpan } from './officePlan';
 import { useEffect, useMemo } from 'react';
 import { CanvasTexture } from 'three';
@@ -24,8 +24,8 @@ function floorOcclusion() {
     ctx.fillRect((width / 2 - .02 + x - w / 2) * 100 - 1024, (depth / 2 - .02 + z - d / 2) * 100, w * 100, d * 100);
   }
   const { sofa, table, lounge, ottoman, chair, desk } = ROOM;
-  for (const [x, z, r] of Object.values(planters)) {
-    if (librarySample === 'A' && z === planters.fig[1]) continue;
+  {
+    const [x, z, r] = planters.olive;
     shade(x, z, r * 1.25, r * 1.25, 9, .69);
   }
   shade(sofa.position[0], sofa.position[2], 1.53, .84, 22, .38);
@@ -35,7 +35,7 @@ function floorOcclusion() {
   shade(chair.position[0], chair.position[2], .58, .58, 26, .24);
   const z = desk.position[2] - DESKER.centerZ;
   shade(desk.position[0], z, desk.width, desk.depth, 46, .13);
-  shade(-2.49, -.54, .46, 5.33, 18, .46);
+  shade(-2.49, (divisions[1]+divisions[6])/2, .46, divisions[6]-divisions[1], 18, .46);
   shade(0, 3.05, 2.22, .38, 18, .38);
   for (const side of [-1, 1]) {
     shade(side * lampX, lampZ, .33, .33, 10, .52);

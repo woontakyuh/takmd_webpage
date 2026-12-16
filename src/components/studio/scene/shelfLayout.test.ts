@@ -18,10 +18,10 @@ test('amp stands on the floor, connected to the guitar corner', () => {
 
 test('the model shelf spans both upper bays with one uninterrupted light', () => {
   near(BOOK_SHELF_TOP, SHELF_LEVELS[0]);
-  assert.equal(parts.strips.length, 11);
+  assert.equal(parts.strips.length, 9);
   assert.equal(parts.joints.length, 14);
   assert.ok(onLibrary([divisions[6],0,3])[2] < entry.hinge - entry.width - .2);
-  near(divisions[6] - divisions[0], 5.33);
+  near(divisions[6] - divisions[1], 4.52);
   near(niche.width, 2.519);
   near(ROOM.spine.position[0], niche.center);
   for (const p of parts.panels) {
@@ -59,7 +59,7 @@ test('library groups have equal edge margins and clear space between objects', (
 
 test('upper doors follow the bays without pulls, or stop at a 2.20 m open crown', () => {
   const closed = shelfParts(false), open = shelfParts(true);
-  assert.equal(closed.panels.filter(p => p.position[2] === 2.867).length,10);
+  assert.equal(closed.panels.filter(p => p.position[2] === 2.867).length,8);
   for(const layout of [closed,open]) {
     assert.ok(layout.rods.every(r=>r.position[1]<.8));
     assert.deepEqual(layout.joints,closed.joints);

@@ -53,6 +53,7 @@ export function shelfParts(open = openTop) {
   // Retain the door joints above and below the opening. The two display
   // modules share one full-length model shelf and one recessed light.
   for (const [i, x] of divisions.entries()) {
+    if (!i) continue; // The window-end reveal is open to the ceiling for the olive.
     if (i === 4 || i === 5) {
       panel([x, .409, 3.083], [.026, .778, .41]);
     } else panel([x, (crown+.02)/2, 3.083], [.026, crown-.02, .41]);
@@ -67,19 +68,20 @@ export function shelfParts(open = openTop) {
   }
   panel([artBay, 1.53, 3.069], [.84, .060, .022]);
   for (const [i, start] of divisions.slice(0, -1).entries()) {
+    if (!i) continue;
     const end = divisions[i+1], width = end-start-.026, x = (start+end)/2;
-    const planter = i === 0 || i === 2;
+    const wardrobe = i === 2;
     if (i === 2) panel([x, .076, 3.092], [width, .108, .356]);
     if (i < 3) {
-      const levels = i === 2 ? [.15, storageShelf, top] : i === 0 ? [2, top] : [niche.base, ...SHELF_LEVELS.slice(0,2), prints, top];
-      let bottom = planter ? .02 : niche.base;
+      const levels = i === 2 ? [.15, storageShelf, top] : [niche.base, ...SHELF_LEVELS.slice(0,2), prints, top];
+      let bottom = wardrobe ? .02 : niche.base;
       for (const y of levels) {
         shelf(x, width, y);
         if (y > bottom) back(x, width, bottom, y);
         bottom = y;
       }
     }
-    if (!planter) {
+    if (!wardrobe) {
       const low = .068, high = .798;
       const h = high-low, y = (low+high)/2;
       panel([x, y, 3.099], [width,h,.369], '#756e64');
@@ -95,12 +97,12 @@ export function shelfParts(open = openTop) {
   }
   if (open) {
     // Reuse the recessed light and wall wash, facing up over the lid.
-    const x = (divisions[6]+divisions[0])/2;
-    strips.push({position:[x,top-.003,3.217],size:[5.25,.006,.015],color:libraryFinish});
-    backs.push({position:[x,top+.23,3.283],size:[5.30,.46,.008],color:'#d8d3ca',tilt:Math.PI});
+    const x = (divisions[6]+divisions[1])/2, width = divisions[6]-divisions[1];
+    strips.push({position:[x,top-.003,3.217],size:[width-.08,.006,.015],color:libraryFinish});
+    backs.push({position:[x,top+.23,3.283],size:[width-.03,.46,.008],color:'#d8d3ca',tilt:Math.PI});
   } else {
     // Pair of touch-latch doors per bay. Hide the carcass behind a 3 mm reveal.
-    const edges = [...divisions.slice(0,4),niche.center,divisions[6]];
+    const edges = [...divisions.slice(1,4),niche.center,divisions[6]];
     for (const [i,start] of edges.slice(0,-1).entries()) {
       const w = edges[i+1]-start, y = (top+crown)/2, h = crown-top;
       panel([start+w/2,y,3.099],[w-.026,h,.369],'#8e897e');
