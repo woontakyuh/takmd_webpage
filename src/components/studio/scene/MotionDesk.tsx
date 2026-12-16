@@ -1,9 +1,14 @@
-import { useEffect, useMemo } from 'react';
-import { CanvasTexture, Color, CylinderGeometry, Float32BufferAttribute, SRGBColorSpace, Vector2 } from 'three';
+import { Html } from '@react-three/drei';
+import { useFrame, useThree } from '@react-three/fiber';
+import type { Mesh } from 'three';
+import { useArrangement } from '../arrangement';
+import { useSceneAction } from './useSceneAction';
+import { useEffect, useMemo, useRef } from 'react';
+import { CanvasTexture, LinearFilter, Color, CylinderGeometry, Float32BufferAttribute, SRGBColorSpace, Vector2 } from 'three';
 import type { BufferGeometry } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { ROOM, type Point } from './config';
-import { DESKER as D } from './motionDeskLayout';
+import { DESKER as D, advanceLift, deskLift, toggleLift } from './motionDeskLayout';
 import { join, useDisposeGeometry } from './SeatingGeometry';
 import { useInteriorMaterial } from './InteriorMaterials';
 
@@ -13,7 +18,7 @@ const pedal = { x: .65, z: D.depth / 2 + .016, tilt: -Math.PI / 4 };
 export function motionDeskGeometry(height: number = ROOM.desk.height) {
   if (height < D.minHeight || height > D.maxHeight) throw new RangeError('DSDDM1808 height outside travel');
   const underside = height - D.thickness;
-  const steel: BufferGeometry[] = [], trim: BufferGeometry[] = [];
+  const base: BufferGeometry[] = [], middle: BufferGeometry[] = [], steel: BufferGeometry[] = [], trim: BufferGeometry[] = [];
   const box = (size: Point, center: Point, r = .002) =>
     new RoundedBoxGeometry(...size, 1, r).translate(...center);
   const top = box([D.width, D.thickness, D.depth], [0, height - D.thickness / 2, 0], .003);
@@ -38,19 +43,20 @@ export function motionDeskGeometry(height: number = ROOM.desk.height) {
       }
     }
     foot.computeVertexNormals();
-    steel.push(foot);
+    base.push(foot);
     for (const end of [-1, 1]) {
-      trim.push(new CylinderGeometry(.023, .022, .011, 20).translate(x, .0055, end * .305));
+      base.push(new CylinderGeometry(.023, .022, .011, 20).translate(x, .0055, end * .305));
     }
     const limits = [lower, lower + .393, lower + .428 + travel, upper];
     for (let i = 0; i < 3; i++) {
       const section = .078 - .009 * i;
-      const a = limits[i], b = limits[i + 1];
-      steel.push(box([section, b - a, section], [x, (a + b) / 2, 0], .003));
+      const stage = [base, middle, steel][i];
+      const b = limits[i + 1], a = i ? Math.max(lower, b - .393) : lower;
+      stage.push(box([section, b - a, section], [x, (a + b) / 2, 0], .003));
       if (i < 2) {
         const sleeve = box([section + .001, .0025, section + .001], [x, b, 0], .001);
         sleeve.setAttribute('color', new Float32BufferAttribute(new Float32Array(sleeve.attributes.position.count * 3).fill(.42), 3));
-        steel.push(sleeve);
+        stage.push(sleeve);
       }
     }
     steel.push(box([.08, .066, .226], [x, underside - .033, -.045], .006),
@@ -72,7 +78,7 @@ export function motionDeskGeometry(height: number = ROOM.desk.height) {
   trim.push(box([.082, .014, .078], [pedal.x, underside - .007, .37], .004),
     new RoundedBoxGeometry(.094, .045, .014, 2, .006).rotateX(pedal.tilt)
       .translate(pedal.x, underside - .018, pedal.z));
-  return { top, frame: join(steel), trim: join(trim) };
+  return { top, base: join(base), middle: join(middle), frame: join(steel), trim: join(trim) };
 }
 
 function panelTexture() {
@@ -83,9 +89,7 @@ function panelTexture() {
   ctx.fillStyle = '#26282a';
   ctx.fillRect(0, 0, 512, 224);
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#f2fcff';
-  ctx.font = '600 72px Menlo, monospace';
-  ctx.fillText((ROOM.desk.height * 100).toFixed(1), 256, 78);
+
   ctx.fillStyle = '#c6c7c6';
   ctx.font = '500 24px Arial';
   ctx.fillText('D E S K E R', 256, 115);
@@ -100,15 +104,47 @@ function panelTexture() {
   }
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
-  map.anisotropy = 4;
-  return map;
+  map.generateMipmaps = false;
+  map.minFilter = LinearFilter;
+  let displayed = '';
+  return { map, update(offset: number) {
+    const number = ((ROOM.desk.height+offset)*100).toFixed(1);
+    if (number === displayed) return;
+    displayed = number;
+    ctx.fillStyle = '#26282a';
+    ctx.fillRect(0,0,512,89);
+    ctx.fillStyle = '#f2fcff';
+    ctx.font = '600 72px Menlo, monospace';
+    ctx.fillText(number, 256, 78);
+    map.needsUpdate = true;
+  } };
 }
 
 export function MotionDesk() {
   const geometry = useMemo(motionDeskGeometry, []);
   useDisposeGeometry(geometry);
   const panel = useMemo(panelTexture, []);
-  useEffect(() => () => panel.dispose(), [panel]);
+  useEffect(() => () => panel.map.dispose(), [panel]);
+  const base = useRef<Mesh>(null), middle = useRef<Mesh>(null);
+  const { scene, invalidate } = useThree();
+  const lift = deskLift(scene);
+  const { editing } = useArrangement();
+  const { hovered, handlers } = useSceneAction({
+    disabled: editing,
+    onActivate: () => {
+      toggleLift(lift,performance.now());
+      invalidate();
+    },
+  });
+  useFrame(() => {
+    if (lift.moving) {
+      advanceLift(lift,performance.now());
+      invalidate();
+    }
+    base.current!.position.y = -lift.offset;
+    middle.current!.position.y = -lift.offset / 2;
+    panel.update(lift.offset);
+  }, -2);
   const grain = useInteriorMaterial('oak');
   const color = new Color('#95785e');
   color.setRGB(color.r / oak.r, color.g / oak.g, color.b / oak.b);
@@ -118,16 +154,23 @@ export function MotionDesk() {
       <meshStandardMaterial map={grain.map} color={color}
         normalMap={grain.normalMap} normalScale={normalScale} roughness={.59} />
     </mesh>
-    <mesh name="Powder-coated telescoping columns, twin motors and T-feet" geometry={geometry.frame} castShadow receiveShadow>
+    <mesh ref={base} name="Fixed feet and lower sleeves" geometry={geometry.base} castShadow receiveShadow>
       <meshStandardMaterial color="#333334" roughness={.57} metalness={.15} vertexColors />
+    </mesh>
+    <mesh ref={middle} name="Telescoping middle sleeves" geometry={geometry.middle} castShadow receiveShadow>
+      <meshStandardMaterial color="#333334" roughness={.57} metalness={.15} vertexColors />
+    </mesh>
+    <mesh name="Powder-coated telescoping columns, twin motors and T-feet" geometry={geometry.frame} castShadow receiveShadow>
+      <meshStandardMaterial color="#333334" roughness={.57} metalness={.15} />
     </mesh>
     <mesh name="Glides, column bushings and controller" geometry={geometry.trim} castShadow receiveShadow>
       <meshStandardMaterial color="#272829" roughness={.65} />
     </mesh>
-    <mesh name="DESKER height display" rotation={[pedal.tilt, 0, 0]}
+    <mesh {...handlers} name="DESKER height display" rotation={[pedal.tilt, 0, 0]}
       position={[pedal.x, ROOM.desk.height - D.thickness - .0128, pedal.z + .0052]}>
       <planeGeometry args={[.084, .037]} />
-      <meshBasicMaterial map={panel} toneMapped={false} />
+      <meshBasicMaterial map={panel.map} toneMapped={false} />
+      {hovered && <Html center position={[0,.07,0]} style={{pointerEvents:"none",whiteSpace:"nowrap",padding:"6px 10px",borderRadius:6,background:"#202529",color:"white"}}>Desk height · Sit / Stand</Html>}
     </mesh>
   </group>;
 }

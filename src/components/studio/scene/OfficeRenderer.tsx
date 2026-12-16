@@ -1,3 +1,4 @@
+import { deskLift } from './motionDeskLayout';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { Frustum, Matrix4, Mesh, MeshPhysicalMaterial, PerspectiveCamera, SpotLight, Vector3, Vector4 } from 'three';
@@ -64,7 +65,7 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
     const table = warm && software ? scene.getObjectByName('Noguchi coffee table') : null;
     const wasVisible = table?.visible;
     if (table) table.visible = true;
-    const motion = cameraMoving();
+    const motion = cameraMoving() || deskLift(scene).moving;
     let count = 0;
     scene.updateMatrixWorld();
     // A fleeting close-up can compile a second set of shaders for the entire

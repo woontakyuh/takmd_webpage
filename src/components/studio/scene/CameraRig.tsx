@@ -1,3 +1,4 @@
+import { deskLift } from './motionDeskLayout';
 import { constrainOrbit, measureOrbitVolumes, orbitLimits, translateView } from './orbitBounds';
 import { useRenderTier, usePhone } from './Device';
 import { ACADEMIC_OFFICE } from './roomEdition';
@@ -96,9 +97,11 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   const controls = useRef<OrbitControlsImpl>(null);
   const transition = useRef<Transition | null>(null);
   const volumes = useRef<ReturnType<typeof measureOrbitVolumes> | undefined>(undefined);
+  const lift = deskLift(scene);
+  const lastLift = useRef(lift.offset);
   const correction = useMemo(() => new Vector3(), []);
   useLayoutEffect(() => {
-    if (roomReady) volumes.current = measureOrbitVolumes(scene);
+    if (roomReady) { volumes.current = measureOrbitVolumes(scene); lastLift.current = lift.offset; }
   }, [roomReady, scene, layout]);
   const savedFreePose = useRef<SavedPose | null>(null);
   const inspectionReturnPose = useRef<SavedPose | null>(null);
@@ -144,7 +147,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     return (selected === 'education' && tvTeachingPath ? TEACHING_WALL_POSE : null) || (compact && sheetPose()) || moveFocus(selected === 'ai' ? monitorReadingPose()
     : selected === 'research' ? reading ? folioReadingPose(size.width, size.height) : { position: [ROOM.folio.stowed.position[0], 1.65, ROOM.folio.stowed.position[2] - .5], target: [ROOM.folio.stowed.position[0], ROOM.folio.stowed.position[1] + .02, ROOM.folio.stowed.position[2]], zoom: 1 }
     : selected === 'surfing' ? surfboardReadingPose(size.width, size.height)
-    : (compact ? MOBILE_FOCUS : FOCUS)[selected ?? 'research'], selected ?? 'research', layout);
+    : (compact ? MOBILE_FOCUS : FOCUS)[selected ?? 'research'], selected ?? 'research', layout, lift.offset);
   }, [selected, compact, layout, size.width, size.height, reading, sheetPose, tvTeachingPath, scene, awardSubject, giReady]);
   const activeView = useRef<0 | 1 | 2 | 3 | 4>(viewCommand.view);
   const lastViewSequence = useRef(viewCommand.sequence);
@@ -752,6 +755,24 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     const orbit = controls.current;
     if (!orbit) return;
     if (editing) return;
+    if (lastLift.current !== lift.offset) {
+      const dy = lift.offset - lastLift.current;
+      for (const name of ['28 mm continuous laminate','Monitor display and ScreenBar']) {
+        const box = volumes.current?.get(name);
+        if (box) { box.min.y += dy; box.max.y += dy; }
+      }
+      if (selected && ['ai','family','research','projects'].includes(selected)) {
+        const focus = transition.current;
+        if (focus?.kind === 'focus') {
+          focus.position.y += dy;
+          focus.target.y += dy;
+        } else {
+          camera.position.y += dy;
+          orbit.target.y += dy;
+        }
+      }
+      lastLift.current = lift.offset;
+    }
     if (windowStep.current && transition.current) {
       const now = performance.now();
       delta = Math.max(delta, (now - windowStep.current) / 1000);

@@ -1,3 +1,4 @@
+import { deskLift } from './motionDeskLayout';
 import { afterOfficeFrame } from './firstOfficeFrame';
 import { ACADEMIC_OFFICE } from './roomEdition';
 import { Movable } from './Movable';
@@ -33,6 +34,7 @@ export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready,
   const bezelLight = useMemo(() => haloColor(halo.temperature), [halo.temperature]);
   const showMonitor = !tvTeachingPath && !(ACADEMIC_OFFICE && guidedSection === 2);
   const entryReader = ready && !selected && (entry === 'capture' || (!compact && entry === 'seated'));
+  const lift = useThree(state=>deskLift(state.scene));
   const camera = useThree(state => state.camera);
   const { layout } = useArrangement();
   const monitorMaterial = useRef<MeshStandardMaterial>(null);
@@ -57,7 +59,7 @@ export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready,
     if (monitorMaterial.current) monitorMaterial.current.emissiveIntensity = reducedMotion ? targetBrightness
       : MathUtils.damp(monitorMaterial.current.emissiveIntensity, targetBrightness, MOTION.object, delta);
     if (selected !== 'ai' && selected !== 'education') return;
-    const pose = moveFocus(selected === 'ai' ? monitorReadingPose() : tvTeachingPath ? TEACHING_WALL_POSE : FOCUS.education, selected, layout);
+    const pose = moveFocus(selected === 'ai' ? monitorReadingPose() : tvTeachingPath ? TEACHING_WALL_POSE : FOCUS.education, selected, layout, lift.offset);
     const next = (tvTeachingPath && focusedScreenRef.current === 'education') || isScreenFocusSettled(true, camera.position, camera.getWorldDirection(cameraDirection), pose) ? selected : null;
     if (next === focusedScreenRef.current) return;
     focusedScreenRef.current = next;

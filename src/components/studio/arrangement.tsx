@@ -77,13 +77,13 @@ export function useArrangement() {
   if (!value) throw new Error('ArrangementProvider is required');
   return value;
 }
-export function moveFocus(pose: CameraPose, id: ExhibitId, layout: Layout): CameraPose {
+export function moveFocus(pose: CameraPose, id: ExhibitId, layout: Layout, lift = 0): CameraPose {
   if (!['ai', 'research', 'projects', 'family'].includes(id)) return pose;
   const delta = layout.desk ?? ZERO;
   const center = FURNITURE.desk.center;
   const transform = (point: Point): Point => {
     const x = point[0] - center[0], z = point[2] - center[2];
-    return [center[0] + delta.x + x * Math.cos(delta.angle) + z * Math.sin(delta.angle), point[1], center[2] + delta.z - x * Math.sin(delta.angle) + z * Math.cos(delta.angle)];
+    return [center[0] + delta.x + x * Math.cos(delta.angle) + z * Math.sin(delta.angle), point[1] + lift, center[2] + delta.z - x * Math.sin(delta.angle) + z * Math.cos(delta.angle)];
   };
   return { ...pose, position: transform(pose.position), target: transform(pose.target) };
 }
