@@ -39,7 +39,7 @@ export function Garment({ coat, requested, onStatus }: Props) {
   const preview = useRef<Group>(null);
   const detail = useRef<Group>(null);
   const opacity = useRef(0);
-  const shown = useRef(false);
+  const returnTime = useRef(0);
   const invalidate = useThree(state => state.invalidate);
   useEffect(() => {
     if (status === 'failed') onStatus('failed');
@@ -47,16 +47,26 @@ export function Garment({ coat, requested, onStatus }: Props) {
   }, [status, requested, invalidate, onStatus]);
 
   useFrame(({ invalidate }, delta) => {
-    if (status !== 'ready' || !requested || shown.current || !detail.current || !preview.current) return;
-    const t = opacity.current = Math.min(1, opacity.current + Math.min(delta,.05) / .16);
+    const goal = requested ? 1 : 0;
+    if (status !== 'ready' || opacity.current === goal || !detail.current || !preview.current) return;
+    // Keep both detailed meshes during the return to the rail. Reuse the
+    // decoded pair on the next inspection without drawing it at room distance.
+    if (requested) returnTime.current = 0;
+    else if ((returnTime.current += delta) < .52) {
+      invalidate();
+      return;
+    }
+    const step = Math.min(delta, .05) / .16;
+    const t = opacity.current = requested ? Math.min(1, opacity.current + step) : Math.max(0, opacity.current - step);
+    preview.current.visible = t < 1;
     preview.current.traverse(m => {
       if (!(m instanceof Mesh)) return;
       for (const material of [m.material].flat() as Material[]) {
         material.opacity = 1 - t;
-        material.transparent = true;
+        material.transparent = t > 0 || !material.depthWrite;
       }
     });
-    detail.current.visible = true;
+    detail.current.visible = t > 0;
     detail.current.traverse(m => {
       if (!(m instanceof Mesh)) return;
       for (const material of [m.material].flat() as Material[]) {
@@ -64,11 +74,8 @@ export function Garment({ coat, requested, onStatus }: Props) {
         material.transparent = t < 1 || !material.depthWrite;
       }
     });
-    if (t === 1) {
-      preview.current.visible = false;
-      shown.current = true;
-      onStatus('ready');
-    }
+    if (t === 1) onStatus('ready');
+    if (t === 0) onStatus('loading');
     invalidate();
   });
   return <>

@@ -85,6 +85,8 @@ try {
       else await page.keyboard.press('Escape');
       await link.waitFor({ state: 'detached' });
       await page.waitForTimeout(1500);
+      assert.ok(await page.evaluate(() => ['Room coat assembly', 'Room gi assembly']
+        .every(name => window.office().scene.getObjectByName(name)?.visible)), 'Return to room meshes after inspection');
       const frames = await page.evaluate(() => { cancelAnimationFrame(window.sampleId); return window.hangerSamples; });
       await writeFile(dir + '/' + device + '-' + id + '.json', JSON.stringify({ visible, copy, frames }));
       assert.ok(frames.some(f => f[3] < -1.57));
