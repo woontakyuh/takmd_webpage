@@ -1,3 +1,4 @@
+import { folioReadingPose } from './folioFocus';
 import { deskLift } from './motionDeskLayout';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
@@ -163,7 +164,7 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
         const rearVisible = rear?.visible;
         try {
           // Cover the monitor face and bookshelf seen from the window-side orbit.
-          gl.setViewport(0, 0, 480, 300);
+          gl.setViewport(0, 0, 384, 240);
           if (rear) rear.visible = false;
           probe.position.set(.82, 1.86, -ROOM.architecture.farZ - 2.05);
           probe.lookAt(ROOM.desk.position[0], 1.31, ROOM.sofa.position[2]);
@@ -180,7 +181,7 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
           const endFov = focusFov('education', phone, size.width, size.height);
           const target = new Vector3();
           const eye = new Vector3(...tv.position), screen = new Vector3(...tv.target);
-          gl.setViewport(0, 0, 640, 400);
+          gl.setViewport(0, 0, 416, 260);
           // Warm the interior-only pass before the same corner with glass
           // scissoring active. A single pass leaves one of those paths cold.
           const turn = (t: number) => {
@@ -200,6 +201,15 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
             river.visible = true;
             turn(deskEdge);
             turn(instrumentCorner);
+            // Crossing the sofa while looking down exposes the back of the
+            // arm, the desktop and the shallow angle of the folio together.
+            const folio = folioReadingPose(size.width,size.height);
+            probe.position.fromArray(entry.position).lerp(eye.fromArray(folio.position), .60);
+            probe.lookAt(target.fromArray(entry.target).lerp(screen.fromArray(folio.target), .60));
+            probe.fov = camera.fov;
+            probe.updateProjectionMatrix();
+            probe.updateMatrixWorld();
+            gl.render(scene,probe);
           }
         } finally {
           if (table && wasVisible !== undefined) table.visible = wasVisible;

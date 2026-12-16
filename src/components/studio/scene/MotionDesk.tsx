@@ -1,6 +1,7 @@
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { Mesh } from 'three';
+import { useRenderTier } from './Device';
 import { useArrangement } from '../arrangement';
 import { useSceneAction } from './useSceneAction';
 import { useEffect, useMemo, useRef } from 'react';
@@ -8,7 +9,7 @@ import { CanvasTexture, LinearFilter, Color, CylinderGeometry, Float32BufferAttr
 import type { BufferGeometry } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { ROOM, type Point } from './config';
-import { DESKER as D, advanceLift, deskLift, toggleLift } from './motionDeskLayout';
+import { DESKER as D, advanceLift, deskLift, deskTravel, toggleLift } from './motionDeskLayout';
 import { join, useDisposeGeometry } from './SeatingGeometry';
 import { useInteriorMaterial } from './InteriorMaterials';
 
@@ -81,11 +82,12 @@ export function motionDeskGeometry(height: number = ROOM.desk.height) {
   return { top, base: join(base), middle: join(middle), frame: join(steel), trim: join(trim) };
 }
 
-function panelTexture() {
+function panelTexture(low: boolean) {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 224;
+  canvas.width = 256;
+  canvas.height = 112;
   const ctx = canvas.getContext('2d')!;
+  ctx.scale(.5,.5);
   ctx.fillStyle = '#26282a';
   ctx.fillRect(0, 0, 512, 224);
   ctx.textAlign = 'center';
@@ -102,6 +104,35 @@ function panelTexture() {
     ctx.fillStyle = '#c6c7c6';
     ctx.fillText(icon, 126 + i * 130, 195);
   }
+  const print = (number: string) => {
+    ctx.fillStyle = '#26282a';
+    ctx.fillRect(0,0,512,89);
+    ctx.fillStyle = '#f2fcff';
+    ctx.font = '600 72px Menlo, monospace';
+    ctx.fillText(number,256,78);
+  };
+  if (low) {
+    // One texture upload. Step through centimetres with UVs on slow GPUs.
+    const atlas = document.createElement('canvas');
+    const steps = Math.round(deskTravel*100);
+    const n = Math.ceil(Math.sqrt(steps+1));
+    atlas.width = n*128;
+    atlas.height = n*56;
+    const target = atlas.getContext('2d')!;
+    for (let i=0;i<=steps;i++) {
+      print(String(ROOM.desk.height*100+i));
+      target.drawImage(canvas,(i%n)*128,Math.floor(i/n)*56,128,56);
+    }
+    const map = new CanvasTexture(atlas);
+    map.colorSpace = SRGBColorSpace;
+    map.generateMipmaps = false;
+    map.minFilter = LinearFilter;
+    map.repeat.set(1/n,1/n);
+    return { map, update(offset: number) {
+      const i = Math.round(offset*100);
+      map.offset.set((i%n)/n,1-(Math.floor(i/n)+1)/n);
+    } };
+  }
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
   map.generateMipmaps = false;
@@ -111,11 +142,7 @@ function panelTexture() {
     const number = ((ROOM.desk.height+offset)*100).toFixed(1);
     if (number === displayed) return;
     displayed = number;
-    ctx.fillStyle = '#26282a';
-    ctx.fillRect(0,0,512,89);
-    ctx.fillStyle = '#f2fcff';
-    ctx.font = '600 72px Menlo, monospace';
-    ctx.fillText(number, 256, 78);
+    print(number);
     map.needsUpdate = true;
   } };
 }
@@ -123,16 +150,18 @@ function panelTexture() {
 export function MotionDesk() {
   const geometry = useMemo(motionDeskGeometry, []);
   useDisposeGeometry(geometry);
-  const panel = useMemo(panelTexture, []);
+  const low = useRenderTier() === 'low';
+  const panel = useMemo(()=>panelTexture(low), [low]);
   useEffect(() => () => panel.map.dispose(), [panel]);
   const base = useRef<Mesh>(null), middle = useRef<Mesh>(null);
-  const { scene, invalidate } = useThree();
+  const { scene, invalidate, gl } = useThree();
   const lift = deskLift(scene);
   const { editing } = useArrangement();
   const { hovered, handlers } = useSceneAction({
     disabled: editing,
     onActivate: () => {
       toggleLift(lift,performance.now());
+      gl.domElement.dispatchEvent(new Event('office:motion'));
       invalidate();
     },
   });

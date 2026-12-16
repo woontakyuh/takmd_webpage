@@ -31,12 +31,12 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
   }, [get]);
   // A settled/inspection change restarts the demand loop, not the GPU.
   // Keep the last submission fenced across that handoff.
-  const pending = useRef<WebGLSync | null>(null);
+  const pending = useRef<WebGLSync[]>([]);
   useLayoutEffect(() => {
     const context = get().gl.getContext();
     return () => {
-      if (pending.current && 'deleteSync' in context) context.deleteSync(pending.current);
-      pending.current = null;
+      if ('deleteSync' in context) for (const fence of pending.current) context.deleteSync(fence);
+      pending.current.length = 0;
     };
   }, [get, tier, active]);
   const wasActive = useRef(active);
@@ -53,6 +53,7 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
   useLayoutEffect(() => {
     if (!active) return;
     const { camera, gl, scene } = get();
+    const desk = deskLift(scene);
     const studio = gl.domElement.closest('.studio');
     const pose = camera.matrixWorld.clone();
     const projection = camera.projectionMatrix.clone();
@@ -77,8 +78,10 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
     const loop = demandFrames((delta, intervalMs) => {
       const idleFrame = ambientPending && intervalMs === 0;
       ambientPending = false;
-      if (context && pending.current) {
-        const fence = pending.current;
+      // Desk travel is predictable. Allow up to three small submissions
+      // in flight instead of waiting for a GPU round trip at every step.
+      while (context && pending.current.length >= (desk.moving ? 3 : 1)) {
+        const fence = pending.current[0];
         if (context.clientWaitSync(fence, 0, 0) === context.TIMEOUT_EXPIRED) {
           // A slow software GPU can skip a river update instead of polling at display rate.
           if (idleFrame && canAnimate()) return ambient.schedule(true);
@@ -87,7 +90,7 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
           return;
         }
         context.deleteSync(fence);
-        pending.current = null;
+        pending.current.shift();
       }
       const elapsed = intervalMs + skippedMs;
       const step = Math.min(.05, delta + skippedMs / 1000);
@@ -95,7 +98,7 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
       const state = get();
       const { width, height } = state.size;
       const dpr = state.viewport.dpr;
-      const moving = settled && gesture.moving && studio?.getAttribute('data-entry') !== 'capture';
+      const moving = settled && (gesture.moving || desk.moving) && studio?.getAttribute('data-entry') !== 'capture';
       const cap = tierDensity(tier, width * height, dpr, moving);
       const density = moving ? budget(renderedInMotion ? elapsed / 1000 : 0, width * height, cap) : cap;
       setCameraMotion(moving);
@@ -118,20 +121,27 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
       // The CPU rasterizer also needs a bounded fragment workload during desk
       // travel and while successive map layers are being composited.
       const detail = software && scene.getObjectByName('Banpo diorama')?.userData.detail;
-      const composing = software && (deskLift(scene).moving || (detail && detail.uploaded < detail.expected));
+      const composing = detail && detail.uploaded < detail.expected;
       const reduced = (moving || composing) && Math.min(density, limit) < ratio ? surface : undefined;
-      reduced?.begin(density);
+      reduced?.begin(software && desk.moving ? Math.min(.4, density) : density);
       state.advance(state.clock.elapsedTime + step);
+      // Let the software GPU consume the scene before submitting the
+      // full-size presentation quad to the same command buffer.
+      if (reduced && software) context?.flush();
       reduced?.present();
-      if (composing && detail && detail.uploaded === detail.expected) loop.wake();
-      if (context) pending.current = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      if (composing && detail.uploaded === detail.expected) loop.wake();
+      if (context) {
+        const fence = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        if (fence) pending.current.push(fence);
+        if (software) context.flush();
+      }
       const changed = pose.elements.some((value, i) => Math.abs(value - camera.matrixWorld.elements[i]) > .00001)
         || !projection.equals(camera.projectionMatrix);
       pose.copy(camera.matrixWorld);
       projection.copy(camera.projectionMatrix);
       gesture.advance(changed && settled);
       ambient.schedule(!moving && canAnimate());
-      if (moving || gesture.busy) loop.wake();
+      if (moving || gesture.busy || desk.moving) loop.wake();
       if (onTierChange && settled && !idleFrame) {
         const next = sample(elapsed, changed, gesture.busy || moving || !!studio?.querySelector(menus));
         if (next !== tier) onTierChange(next);
@@ -140,7 +150,7 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
 
     const refresh = () => loop.wake(settled ? .8 : .1);
     wake.current = seconds => {
-      if (seconds === undefined && ambient.scheduled && canAnimate()) return;
+      if (seconds === undefined && !desk.moving && ambient.scheduled && canAnimate()) return;
       loop.wake(seconds);
     };
     if (settled && onTierChange && warmed.current !== sample) {
