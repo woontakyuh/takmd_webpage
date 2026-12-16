@@ -62,6 +62,11 @@ try {
       } else assert.equal(await link.getAttribute('href'), '/jiu-jitsu');
       await page.waitForFunction(n => window.office().scene.getObjectByName(n)?.isGroup, name, { timeout: 15000 });
       await page.waitForTimeout(1500);
+      assert.equal(await page.evaluate(() => {
+        const { scene } = window.office();
+        return ['Gi silhouette', 'Coat silhouette'].every(name => scene.getObjectByName(name)?.visible === false)
+          && ['Hanging physician coat', 'Hanging Control gi'].every(name => scene.getObjectByName(name)?.isGroup);
+      }), true, 'Both garments must be detailed in the wardrobe close-up');
       await shot(id);
       const visible = await page.evaluate(n => window.officeSight(n), name);
       assert.ok(visible.samples > 0);

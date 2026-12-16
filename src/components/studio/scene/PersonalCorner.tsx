@@ -24,7 +24,10 @@ import { ACADEMIC_OFFICE } from './roomEdition';
 
 type PersonalCornerProps = Pick<StudioSceneProps, 'selected' | 'onSelect' | 'reducedMotion'>;
 
-function GarmentDisplay({ coat, x, reading = false, reducedMotion }: {
+type Status = 'loading' | 'ready' | 'failed';
+
+function GarmentDisplay({ coat, x, reading = false, reducedMotion, requested, status, neighbour, setStatus }: {
+  requested: boolean; status: Status; neighbour: Status; setStatus: (status: Status) => void;
   coat: boolean; x: number; reading?: boolean; reducedMotion: boolean;
 }) {
   const hanger = useRef<Group>(null);
@@ -34,10 +37,9 @@ function GarmentDisplay({ coat, x, reading = false, reducedMotion }: {
   const { editing } = useArrangement();
   const { inspection, setInspection, setGiReady } = useSceneInspection();
   const id = coat ? 'physician-coat' : 'control-gi';
-  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const pending = inspection?.id === id + '-pending';
   const active = inspection?.id === id;
-  const ready = status === 'ready';
+  const ready = status === 'ready' && neighbour !== 'loading';
   useEffect(() => { if (!coat) setGiReady(ready); }, [coat, ready, setGiReady]);
   const span = coat ? .52 : .62;
   useFrame(({ invalidate }, delta) => {
@@ -69,7 +71,7 @@ function GarmentDisplay({ coat, x, reading = false, reducedMotion }: {
   return <group ref={group} name={id} position={[x, garmentCenter, garmentFront]} rotation={[0, Math.PI, 0]} {...handlers}>
     <group ref={hanger} name={id + '-hanger'} position={[0, 0, garmentFront - railDepth]}>
       <group position={[0, railHeight - garmentCenter + RACK_RAIL_HALF_HEIGHT * (1 - .835), 0]} scale={.835}>
-        <Garment coat={coat} requested={pending || active || reading} onStatus={setStatus} />
+        <Garment coat={coat} requested={requested} onStatus={setStatus} />
       </group>
     </group>
     {!editing && !active && !pending && <Html center style={{ pointerEvents: 'none' }}>
@@ -90,13 +92,17 @@ function GarmentDisplay({ coat, x, reading = false, reducedMotion }: {
 
 export function PersonalCorner({ selected, onSelect, reducedMotion }: PersonalCornerProps) {
   const surfboard = useRef<Group>(null);
+  const { inspection } = useSceneInspection();
+  const [coat, setCoat] = useState<Status>('loading');
+  const [gi, setGi] = useState<Status>('loading');
+  const requested = selected === 'bjj' || !!inspection?.id.match(/^(physician-coat|control-gi)(-pending)?$/);
   return (
     <group>
       <PersonalArtworkFrame />
       <TexturedArtwork />
       <Rod from={[-1.497, railHeight, railDepth]} to={[-.438, railHeight, railDepth]} radius={RACK_RAIL_HALF_HEIGHT} color="#aaa69c" />
-      <GarmentDisplay coat x={-.683} reducedMotion={reducedMotion} />
-      <GarmentDisplay coat={false} x={giX} reducedMotion={reducedMotion} reading={selected === 'bjj'} />
+      <GarmentDisplay coat x={-.683} requested={requested} status={coat} neighbour={gi} setStatus={setCoat} reducedMotion={reducedMotion} />
+      <GarmentDisplay coat={false} x={giX} requested={requested} status={gi} neighbour={coat} setStatus={setGi} reducedMotion={reducedMotion} reading={selected === 'bjj'} />
       {!ACADEMIC_OFFICE && <Interactive id="surfing" selected={selected} onSelect={onSelect} reducedMotion={reducedMotion}
         position={ROOM.surfboard.position} rotation={ROOM.surfboard.rotation}>
         <group ref={surfboard}><Surfboard /></group>
