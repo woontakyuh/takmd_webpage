@@ -209,7 +209,11 @@ async function run(phone, hour) {
     await page.keyboard.press('Escape');
     await page.locator('.office-bookshelf-exit').waitFor({ state: 'detached' });
     await page.waitForTimeout(700);
-    await look([0, 1.24, 1.45], [0, .47, 3.06]);
+    const lp = await page.evaluate(() => {
+      const { scene, camera } = window.office();
+      return scene.getObjectByName('LP rack').getWorldPosition(camera.position.clone()).toArray();
+    });
+    await look([lp[0]+1.32, lp[1]+.57, lp[2]], lp);
     await button('Inspect LP rack').press('Enter');
     await button('Select album').waitFor();
     await page.waitForFunction(() => {

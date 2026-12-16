@@ -86,7 +86,7 @@ export const ROOM = ACADEMIC_OFFICE ? {
   chair: { ...PERSONAL_ROOM.chair, position: [0, 0.0185, deskZ - .81] as const, rotation: Math.PI },
   monitor: { ...PERSONAL_ROOM.monitor, position: [0, top, deskZ + .12] as const },
   macMini: { position: [.452, top, -.34] as const },
-  folio: { ...PERSONAL_ROOM.folio, position: [0.30, top + .007, deskZ] as const,
+  folio: { ...PERSONAL_ROOM.folio, position: [.35, top + .007, deskZ - .125] as const,
     stowed: { ...PERSONAL_ROOM.folio.stowed, position: [.51, top + .007, deskZ] as const } },
   wardrobe: RIVER_SHELL ? { ...PERSONAL_ROOM.wardrobe, position: [-2.658, .0185, -1.76] as const } : { ...PERSONAL_ROOM.wardrobe, position: [-2.858, 0.0185, -1.95] as const },
   gallery: { ...PERSONAL_ROOM.gallery, position: [0, 1.82, 3.245 + TV_WALL_SHIFT] as const },
