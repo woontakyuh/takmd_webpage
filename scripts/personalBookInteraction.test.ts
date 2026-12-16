@@ -10,8 +10,11 @@ assert.equal(bookPageAfter(0, 2, -1), -1);
 assert.equal(bookPageAfter(-1, 2, -1), -1);
 assert.equal(bookPageAfter(-1, 0, 1), -1);
 assert.equal(bookPageAfter(0, 0, -1), -1);
-assert.equal(canReadShelfBook({ x: -1.77, y: 1, z: 1.42 }), true);
-assert.equal(canReadShelfBook({ x: -1.77, y: 1, z: -1.42 }), false);
+// Books moved from the teaching models to the bay below the gold award.
+assert.equal(canReadShelfBook({ x: -1.77, y: 1, z: -1.955 }), true);
+assert.equal(canReadShelfBook({ x: -1.77, y: 1, z: 1.42 }), false);
+assert.equal(canReadShelfBook({ x: BOOK_SHELF_CENTER[0]+1.199, y: BOOK_SHELF_CENTER[1], z: BOOK_SHELF_CENTER[2] }), true);
+assert.equal(canReadShelfBook({ x: BOOK_SHELF_CENTER[0]+1.201, y: BOOK_SHELF_CENTER[1], z: BOOK_SHELF_CENTER[2] }), false);
 assert.equal(canReadShelfBook({ x: 4.5, y: 3.4, z: -6.5 }), false);
 assert.equal(canReadShelfBook({ x: BOOK_SHELF_CENTER[0], y: BOOK_SHELF_CENTER[1] + .675, z: BOOK_SHELF_CENTER[2] - .654 }), true);
 assert.equal(canReadShelfBook({ x: BOOK_SHELF_CENTER[0], y: BOOK_SHELF_CENTER[1] + .375, z: BOOK_SHELF_CENTER[2] - 2.104 }), false);
