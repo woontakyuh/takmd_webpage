@@ -3,6 +3,15 @@ import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { FOCUS, MOBILE_FOCUS, MOBILE_TOUR, TOUR } from './config';
 import { constrainOrbit } from './orbitBounds';
+import { surfboardReadingPose } from './surfboardReading';
+
+test('the surfing photo looks across the river from inside the academic room', () => {
+  for (const [width, height] of [[815, 440], [1280, 800], [393, 852]]) {
+    const pose = surfboardReadingPose(width, height);
+    assert.equal(pose, FOCUS.surfing);
+    assert.ok(pose.position[2] > -3.36 && pose.target[2] < pose.position[2]);
+  }
+});
 
 test('authored desktop and phone cutaways and Talks keep their framing', () => {
   for (const pose of [...TOUR, ...MOBILE_TOUR, ...Object.values(FOCUS), ...Object.values(MOBILE_FOCUS)]) {

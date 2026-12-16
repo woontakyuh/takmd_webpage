@@ -1,3 +1,4 @@
+import { ACADEMIC_OFFICE } from './roomEdition';
 import { FOCUS, MOBILE_FOCUS, focusFov } from './config';
 import type { CameraPose } from './config';
 
@@ -17,6 +18,8 @@ export function surfboardReadingLayout(width: number, height: number) {
 export function surfboardReadingPose(width: number, height: number): CameraPose {
   const compact = width < 760;
   const source = (compact ? MOBILE_FOCUS : FOCUS).surfing;
+  // The academic room has a photo story instead of the freestanding board.
+  if (ACADEMIC_OFFICE) return source;
   const layout = surfboardReadingLayout(width, height);
   const fov = focusFov('surfing', compact, width, height);
   const currentDistance = Math.hypot(...source.position.map((value, index) => value - source.target[index]));
