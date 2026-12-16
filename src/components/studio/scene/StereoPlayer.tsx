@@ -137,7 +137,7 @@ export function StereoPlayer({ reducedMotion }: { readonly reducedMotion: boolea
       </Html>}
     </group>
   </group>
-  <group position={[...ROOM.stereo.position]} rotation={[0, ROOM.stereo.rotation, 0]}>
+  <group position={browsing ? [...rackOrigin] : [...ROOM.stereo.position]} rotation={[0, ROOM.stereo.rotation, 0]}>
     {browsing ? <LpControls album={album} hovered={preview} selected={selected} player={player} flip={flip}
       pendingCover={atlas.uploaded ? undefined : atlas.image}
       preview={setPreview} pick={pick} select={() => pick(album)} back={() => setSelected(false)} close={close} play={play} />
