@@ -3,8 +3,8 @@ import { useOfficeTextures } from './officeTextures';
 import './organicDecoder';
 import { useEffect, useMemo } from 'react';
 import { usePhone } from './Device';
-import { Box3, Mesh, MeshStandardMaterial, PlaneGeometry, Raycaster, SRGBColorSpace, Vector3 } from 'three';
-import type { BufferGeometry, Material, Texture } from 'three';
+import { Box3, BufferGeometry, Mesh, MeshStandardMaterial, PlaneGeometry, Raycaster, SRGBColorSpace, Vector3 } from 'three';
+import type { Material, Texture } from 'three';
 import { RACK_RAIL_HALF_HEIGHT } from './GarmentRack';
 
 // The phone derivative changes only texture images, with geometry bytes checked by its build script.
@@ -39,14 +39,34 @@ type HangingGarmentProps = {
 function coatPocketEmbroidery(garment: Mesh, texture: Texture) {
   const geometry = new PlaneGeometry(0.105, 0.12, 8, 12);
   const positions = geometry.getAttribute('position');
+  // Only triangles spanning the embroidery rectangle can meet these local -X rays.
+  const surface = new BufferGeometry();
+  const vertices = garment.geometry.getAttribute('position');
+  const index = garment.geometry.index;
+  const triangles: number[] = [];
+  for (let i = 0; i < (index?.count ?? vertices.count); i += 3) {
+    const a = index ? index.getX(i) : i;
+    const b = index ? index.getX(i+1) : i+1;
+    const c = index ? index.getX(i+2) : i+2;
+    const y0 = vertices.getY(a), y1 = vertices.getY(b), y2 = vertices.getY(c);
+    const z0 = vertices.getZ(a), z1 = vertices.getZ(b), z2 = vertices.getZ(c);
+    if (Math.max(y0,y1,y2) < -.025 || Math.min(y0,y1,y2) > .095 ||
+        Math.max(z0,z1,z2) < -.1575 || Math.min(z0,z1,z2) > -.0525) continue;
+    triangles.push(a,b,c);
+  }
+  surface.setAttribute('position', vertices);
+  surface.setIndex(triangles);
+  const pocket = new Mesh(surface, garment.material);
   const ray = new Raycaster();
   for (let i = 0; i < positions.count; i++) {
     const y = 0.035 + positions.getY(i);
     const z = -0.105 - positions.getX(i);
     ray.set(new Vector3(0.2, y, z), new Vector3(-1, 0, 0));
-    const hit = ray.intersectObject(garment)[0];
-    positions.setXYZ(i, (hit?.point.x ?? 0.065) + 0.001, y, z);
+    const hit = ray.intersectObject(pocket)[0];
+    // The folded pocket rises up to 1.91 mm above the linear grid between samples.
+    positions.setXYZ(i, (hit?.point.x ?? 0.065) + .0026, y, z);
   }
+  surface.dispose();
   geometry.computeVertexNormals();
   const material = new MeshStandardMaterial({
     map: texture, transparent: true, alphaTest: 0.05,
