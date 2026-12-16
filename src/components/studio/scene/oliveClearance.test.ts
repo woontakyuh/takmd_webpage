@@ -11,7 +11,7 @@ for (const low of [false,true]) test('olive crown clears furniture and rear glaz
   const { geometry, olive } = botanicalModel(low, false);
   const crown = new Box3(), v = new Vector3();
   const positions = geometry.olive.attributes.position;
-  if (low) crown.setFromBufferAttribute(positions);
+  if (low) { geometry.olive.computeBoundingBox(); crown.copy(geometry.olive.boundingBox!); }
   else for (const item of olive) {
     for (let i = 0; i < positions.count; i++) {
       crown.expandByPoint(v.fromBufferAttribute(positions,i).applyMatrix4(item.matrix));
