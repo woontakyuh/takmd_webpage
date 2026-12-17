@@ -180,7 +180,11 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   const targetFov = useRef(desiredFov);
   const level = !readingObject && (!inspection || windowView || !!seat) && (!selected || (selected === 'research' && !reading));
   const shift = useRef(0);
-  const lens = useRef(0);
+  // The framing of an exhibit must not consume the visitor's vertical travel.
+  // Keep their previous free-view shift separate for the return journey.
+  const detailShift = useRef(0);
+  const viewShift = inspection || selected || readingObject ? detailShift : shift;
+  useLayoutEffect(() => { detailShift.current = 0; }, [inspection, selected, readingObject, reading, viewCommand.sequence]);
   const translated = useRef(false);
   const priorLens = useRef<{ shift: number; fov: number; translated: boolean } | null>(null);
   useLayoutEffect(() => { shift.current = 0; }, [viewCommand.sequence]);
@@ -338,7 +342,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     const orbit = controls.current;
     if (!orbit || previousObject.current === inspection) return;
     windowStep.current = windowView || previousObject.current?.id === 'window' ? performance.now() : 0;
-    if (seat && !priorLens.current) {
+    if ((seat || inspection?.id === 'halo-dial') && !priorLens.current) {
       priorLens.current = { shift: shift.current, fov: targetFov.current, translated: translated.current };
       shift.current = 0;
     }
@@ -445,34 +449,32 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     let down: PointerEvent | undefined;
     const dx0 = inspection.target[0] - inspection.position[0];
     const dz0 = inspection.target[2] - inspection.position[2];
-    const radius = Math.hypot(dx0, dz0);
-    const minTilt = seat === 'eames'
-      ? Math.atan2(inspection.target[1] - inspection.position[1], radius) - .015
-      : seat ? -.93 : -.58;
+    // The seat's near edge and the window sill limit how far down to look.
+    const lower = seat === 'eames' ? .12 : seat ? .57 : .36;
     const limit = seat ? Math.PI / 3 : .35 + Math.atan(.94) - Math.atan(.94 / windowZoom);
-    let start = 0, pitch = 0;
-    const aim = (yaw: number, tilt: number) => {
+    let start = 0;
+    const aim = (yaw: number) => {
       const orbit = controls.current;
       if (!orbit) return;
       const angle = MathUtils.clamp(yaw, -limit, limit);
       orbit.target.set(inspection.position[0] + dx0 * Math.cos(angle) + dz0 * Math.sin(angle),
-        inspection.position[1] + radius * Math.tan(MathUtils.clamp(tilt, minTilt, seat ? .45 : .13)),
+        inspection.target[1],
         inspection.position[2] + dz0 * Math.cos(angle) - dx0 * Math.sin(angle));
       camera.lookAt(orbit.target);
       canvas.dispatchEvent(new Event('office:motion'));
     };
-    const angles = (): [number, number] => {
+    const heading = () => {
       const target = controls.current!.target;
       const x = target.x - inspection.position[0], z = target.z - inspection.position[2];
-      return [Math.atan2(x * dz0 - z * dx0, x * dx0 + z * dz0), Math.atan2(target.y - inspection.position[1], radius)];
+      return Math.atan2(x * dz0 - z * dx0, x * dx0 + z * dz0);
     };
-    if (!transition.current && controls.current) aim(...angles());
+    if (!transition.current && controls.current) aim(heading());
     let dragged = false;
     const press = (event: PointerEvent) => {
       if (!event.isPrimary || event.button !== 0) return;
       event.stopImmediatePropagation();
       down = event;
-      [start, pitch] = angles();
+      start = heading();
       dragged = false;
       canvas.setPointerCapture(event.pointerId);
     };
@@ -485,8 +487,9 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       if (!dragged || transition.current || !orbit) return;
       const speed = seat ? 2.1 : 1 / Math.sqrt(windowZoom);
       const dy = (event.clientY - down.clientY) / size.height;
-      aim(start - dx / size.width * speed, pitch + (seat ? -dy : dy) * speed);
-      [start, pitch] = angles();
+      detailShift.current = MathUtils.clamp(detailShift.current + dy, -.36, lower);
+      aim(start - dx / size.width * speed);
+      start = heading();
       down = event;
     };
     const release = (event: PointerEvent) => {
@@ -731,7 +734,9 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   useEffect(() => {
     const canvas = gl.domElement;
     const orbit = controls.current;
-    if (!orbit || cameraLocked || !(camera instanceof PerspectiveCamera)) return;
+    // The reader owns its HTML scroll surface. A drag on exposed canvas
+    // beside it may still shift the view without orbiting the screen.
+    if (!orbit || !roomReady || editing || seat || windowView || !(camera instanceof PerspectiveCamera)) return;
     const controller = new AbortController();
     const options = { signal: controller.signal, capture: true };
     const delta = new Vector3(), vertical = new Vector3();
@@ -770,13 +775,15 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     const consume = (e: Event) => { e.stopImmediatePropagation(); e.preventDefault(); };
     canvas.addEventListener('pointerdown', e => {
       suppress = false;
-      if (level && e.isPrimary && e.button === 0 && !e.shiftKey && !e.metaKey && !e.ctrlKey) {
+      if (e.isPrimary && e.button === 0 && !e.shiftKey && !e.metaKey && !e.ctrlKey) {
         // OrbitControls still supplies damped yaw. Lock elevation at the
         // current radius so looking up/down never lifts or lowers the eye.
         const offset = delta.subVectors(camera.position, orbit.target);
         orbit.minPolarAngle = orbit.maxPolarAngle = Math.atan2(Math.hypot(offset.x, offset.z), offset.y);
         verticalDrag = { id: e.pointerId, y: e.clientY };
+        if (cameraLocked) canvas.setPointerCapture(e.pointerId);
       }
+      if (cameraLocked) return;
       if (e.pointerType === 'touch') {
         touches.set(e.pointerId,new Vector2(e.clientX,e.clientY));
         if (touches.size === 2) {
@@ -806,10 +813,15 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
         // Positive view offsets aim below the horizon, matching a downward orbit drag.
         const dy = (e.clientY - verticalDrag.y) / canvas.clientHeight;
         verticalDrag.y = e.clientY;
-        const next = MathUtils.clamp(lens.current + dy, -SHIFT_LIMIT, SHIFT_LIMIT);
-        shift.current += next - lens.current;
-        // SceneFrameLoop already wakes on this pointermove in capture.
-        lens.current = next;
+        const previous = viewShift.current;
+        viewShift.current = MathUtils.clamp(previous + dy, -SHIFT_LIMIT, SHIFT_LIMIT);
+        // Close-ups keep their designed pitch and the reader's lateral inset.
+        if (!level && viewShift.current !== previous) {
+          const view = camera.view?.enabled ? camera.view : null;
+          const height = canvas.clientHeight;
+          camera.setViewOffset(canvas.clientWidth, height, view?.offsetX ?? 0,
+            (view?.offsetY ?? 0) + (viewShift.current - previous) * height, canvas.clientWidth, height);
+        }
       }
       if (pan?.id !== e.pointerId) return;
       consume(e);
@@ -835,7 +847,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       canvas.addEventListener(type, e => { if (suppress) consume(e); }, options);
     }
     return () => { controller.abort(); cancelAnimationFrame(frame); };
-  }, [camera, cameraLocked, gl, inspection, startTranslation, level, zoomInPlace]);
+  }, [camera, cameraLocked, editing, gl, inspection, startTranslation, level, roomReady, seat, viewShift, windowView, zoomInPlace]);
 
   useFrame((_, delta) => {
     const orbit = controls.current;
@@ -939,9 +951,9 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       const eye = camera.position, aim = orbit.target;
       const depth = Math.max(.001, Math.hypot(eye.x - aim.x, eye.z - aim.z));
       const base = (eye.y - aim.y) / (2 * depth * Math.tan(camera.getEffectiveFOV() * Math.PI / 360));
-      lens.current = MathUtils.clamp(MathUtils.clamp(base, -SHIFT_LIMIT, SHIFT_LIMIT) + shift.current, -SHIFT_LIMIT, SHIFT_LIMIT);
+      const lens = MathUtils.clamp(base, -SHIFT_LIMIT, SHIFT_LIMIT) + viewShift.current;
       camera.lookAt(aim.x, eye.y, aim.z);
-      const offset = size.height * lens.current;
+      const offset = size.height * lens;
       if (!camera.view?.enabled || Math.abs(camera.view.offsetY - offset) > 1e-6 || camera.view.fullWidth !== size.width || camera.view.fullHeight !== size.height) {
         camera.setViewOffset(size.width, size.height, 0, offset, size.width, size.height);
       }
