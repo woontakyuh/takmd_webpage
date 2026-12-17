@@ -52,11 +52,11 @@ export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready,
   }, [selected, Boolean(tvTeachingPath)]);
   useFrame((_, delta) => {
     if (tvMaterial.current) {
-      const target = tvHovered || selected === 'education' ? 0.5 : 0.1;
+      const target = selected === 'education' ? 0.5 : tvHovered ? .18 : .1;
       tvMaterial.current.emissiveIntensity = reducedMotion ? target
         : MathUtils.damp(tvMaterial.current.emissiveIntensity, target, MOTION.object, delta);
     }
-    const targetBrightness = monitorHovered || selected === 'ai' ? 0.5 : 0.1;
+    const targetBrightness = selected === 'ai' ? 0.5 : monitorHovered ? .18 : .1;
     if (monitorMaterial.current) monitorMaterial.current.emissiveIntensity = reducedMotion ? targetBrightness
       : MathUtils.damp(monitorMaterial.current.emissiveIntensity, targetBrightness, MOTION.object, delta);
     if (selected !== 'ai' && selected !== 'education') return;

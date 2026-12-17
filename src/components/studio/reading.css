@@ -21,7 +21,7 @@
 .studio-panel-top { position: sticky; top: -24px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 16px; padding: 8px 0 12px; background: var(--studio-light); }
 .studio-panel-actions { display: flex; gap: 6px; }
 .studio-icon-button { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; border-radius: 4px; border: 1px solid var(--studio-line); color: var(--studio-ink); background: transparent; }
-.studio-icon-button:hover { background: var(--studio-paper); }
+.studio-icon-button[data-office-hover] { background: var(--studio-paper); }
 .studio-dialog h2 { font-family: Georgia,serif; font-size: 36px; font-weight: 400; line-height: 1.08; letter-spacing: -.05em; margin: 0 0 20px; }
 .studio-panel-intro { color: var(--studio-muted); font-size: 13px; line-height: 1.75; margin-bottom: 24px; }
 .studio-filters { display: grid; grid-template-columns: 1fr 100px; gap: 8px; margin: 24px 0 12px; }

@@ -1,3 +1,4 @@
+import { useSceneHover } from './useSceneHover';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -18,6 +19,7 @@ export function WhiskyLectureStack({ target, slides, cover, reducedMotion, onTur
   readonly onTurn: (direction: -1 | 1) => void;
   readonly onPage: (page: number) => void;
 }) {
+  const hover = useSceneHover();
   const cursor = useRef(0);
   const [page, setPage] = useState(0);
   const anisotropy = useThree(state => Math.min(8, state.gl.capabilities.getMaxAnisotropy()));
@@ -48,13 +50,13 @@ export function WhiskyLectureStack({ target, slides, cover, reducedMotion, onTur
       if (visible.includes(leaf)) return null;
       const parked = leaf < page;
       const depth = (slides.length - leaf - 1) * WHISKY_LECTURE.sheetThickness;
-      return <mesh key={leaf} name={`${parked ? 'Turned' : 'Remaining'} paper layer ${leaf + 1}`}
+      return <mesh key={leaf} {...hover} name={`${parked ? 'Turned' : 'Remaining'} paper layer ${leaf + 1}`}
         geometry={shapes[parked ? 1 : 0]} position={[0, 0, depth]} receiveShadow castShadow
         onClick={event => turn(event, parked ? -1 : 1)}>
         <meshStandardMaterial color={leaf % 2 ? PALETTE.paperLight : PALETTE.paper} side={DoubleSide} roughness={.97} />
       </mesh>;
     })}
-    {visible.map(leaf => <group key={leaf} onClick={event => turn(event, cursor.current - leaf >= .5 ? -1 : 1)}>
+    {visible.map(leaf => <group key={leaf} {...hover} onClick={event => turn(event, cursor.current - leaf >= .5 ? -1 : 1)}>
       <WhiskyLectureSheet page={leaf} count={slides.length} cursor={cursor} photo={slides[leaf]?.photo}
         texture={textures.get(leaf) ?? (leaf === 0 ? cover : undefined)} />
     </group>)}

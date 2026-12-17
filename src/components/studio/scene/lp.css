@@ -202,10 +202,10 @@
 .lp-tracks button[aria-current] { background: #dce6dd; color: #204339; }
 .lp-number { color: var(--studio-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 @media (hover: hover) {
-  .lp-rack :where(button:enabled):hover { background: #345a5012; }
-  .lp-index button:hover { background: transparent; }
-  .lp-rack .lp-close:hover { background: var(--studio-paper); }
-  .lp-rack .lp-action:hover { background: var(--studio-ink); }
+  .lp-rack :where(button:enabled)[data-office-hover] { background: #345a5012; }
+  .lp-index button[data-office-hover] { background: transparent; }
+  .lp-rack .lp-close[data-office-hover] { background: var(--studio-paper); }
+  .lp-rack .lp-action[data-office-hover] { background: var(--studio-ink); }
 }
 @media (max-width: 580px) {
   .lp-strip { padding: 5px; }

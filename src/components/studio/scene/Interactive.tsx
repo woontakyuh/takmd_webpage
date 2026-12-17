@@ -1,4 +1,3 @@
-import { HoverAccent } from './HoverAccent';
 import type { ReactNode } from 'react';
 import type { ExhibitId } from '../types';
 import type { Point } from './config';
@@ -21,14 +20,14 @@ type InteractiveProps = {
 
 export function Interactive({ id, selected, onSelect, position, rotation = 0, name, onActivate, onHoverChange, children }: InteractiveProps) {
   const { editing } = useArrangement();
-  const { hovered, handlers } = useSceneAction({
-    disabled: editing,
-    onActivate: () => { if (selected !== id || onActivate) (onActivate ?? (() => onSelect(id)))(); },
+  const { handlers } = useSceneAction({
+    disabled: editing || (selected === id && !onActivate),
+    onActivate: onActivate ?? (() => onSelect(id)),
     onHoverChange,
   });
   return (
     <group name={name ?? `Exhibit ${id}`} position={[...position]} rotation={[0, rotation, 0]} {...handlers}>
-      <HoverAccent active={hovered && selected !== id && !onHoverChange}>{children}</HoverAccent>
+      {children}
     </group>
   );
 }

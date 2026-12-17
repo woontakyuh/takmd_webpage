@@ -1,7 +1,7 @@
 import { cameraMoving } from './motionIdle';
 import { inheritBatchShadows } from './roomShadows';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useRenderTier } from './Device';
 import { Matrix4, Mesh, MeshStandardMaterial } from 'three';
 import type { BufferGeometry, Material, Object3D } from 'three';
@@ -62,6 +62,7 @@ function materialKey(mesh: Mesh, material: MeshStandardMaterial, anchor: Object3
 }
 
 export function PhoneMerge() {
+  const mouse = useMemo(() => matchMedia('(any-hover: hover)').matches, []);
   const low = useRenderTier() === 'low';
   const scene = useThree(state => state.scene);
   const shadows = useThree(state => state.gl.shadowMap);
@@ -109,14 +110,17 @@ export function PhoneMerge() {
       const material = candidateMaterial(object);
       if (!material) return;
       let anchor: Object3D = object;
+      let interactive = false;
       for (let node: Object3D | null = object; node && node !== scene; node = node.parent) {
         if (unstable.current.has(node) || (node === object && 'visible' in ((node as R3fObject).__r3f?.props ?? {}))) return;
         anchor = node;
+        // Low-tier desktops also run this pass. Keep mouse targets independently tintable.
+        if (mouse && (node as R3fObject).__r3f?.props?.onPointerOver) { interactive = true; break; }
         // Keep cutaways local. Crossing a window plane should only hide its
         // batch, without breaking up unrelated walls and uploading them again.
         if (node.userData.batchRoot) break;
       }
-      if (anchor === object || (anchor.parent !== scene && !anchor.userData.deskStage)) return;
+      if (anchor === object || (!interactive && anchor.parent !== scene && !anchor.userData.deskStage)) return;
       const key = materialKey(object, material, anchor);
       const bucket = buckets.get(key) ?? { anchor, material, meshes: [] };
       bucket.meshes.push(object);

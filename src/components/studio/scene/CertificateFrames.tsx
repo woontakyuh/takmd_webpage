@@ -1,12 +1,11 @@
+import { useSceneAction } from './useSceneAction';
 import { printDepth } from './printDepth';
-import { useCursor, useTexture } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTexture } from '@react-three/drei';
+import { useEffect, useMemo } from 'react';
 import { ExtrudeGeometry, SRGBColorSpace, Shape } from 'three';
 import type { Texture } from 'three';
 import type { StudioSceneProps } from '../types';
 import { useArrangement } from '../arrangement';
-import { scheduleSceneSingleAction } from './sceneGesture';
 import { DigitalPhotoFrame } from './DigitalPhotoFrame';
 import { CollectionInspectionExit, CollectionInspectionItem } from './CollectionInspection';
 import { CREDENTIAL_ITEMS } from './CollectionInspectionData';
@@ -182,29 +181,10 @@ export function CertificateFrames() {
 }
 
 export function AwardCeremonyPhoto({ onOpen, selected, reducedMotion }: { readonly onOpen: () => void } & Pick<StudioSceneProps, 'selected' | 'reducedMotion'>) {
-  const canvas = useThree(state => state.gl.domElement);
   const { editing } = useArrangement();
-  const pointerStart = useRef<{ readonly x: number; readonly y: number } | null>(null);
-  const [hovered, setHovered] = useState(false);
-  useCursor(hovered && !editing);
-  useEffect(() => { if (editing) setHovered(false); }, [editing]);
-  return <group name="Award photo interaction" position={[...AWARD_PHOTO.position]} rotation={[0, Math.PI, 0]}
-    onPointerEnter={event => { if (editing) return; event.stopPropagation(); setHovered(true); }}
-    onPointerLeave={() => setHovered(false)}
-    onPointerDown={event => {
-      event.stopPropagation();
-      pointerStart.current = event.button === 0 && event.isPrimary && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey
-        ? { x: event.clientX, y: event.clientY } : null;
-    }}
-    onPointerCancel={() => { pointerStart.current = null; }}
-    onClick={event => {
-      event.stopPropagation();
-      const start = pointerStart.current;
-      pointerStart.current = null;
-      if (editing || !start || event.delta >= 5 || Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 5) return;
-      scheduleSceneSingleAction(canvas, onOpen);
-    }}>
+  const { handlers } = useSceneAction({ disabled: editing || selected === 'award-photo', onActivate: onOpen });
+  return <group name="Award photo interaction" position={[...AWARD_PHOTO.position]} rotation={[0, Math.PI, 0]} {...handlers}>
     <DigitalPhotoFrame src={AWARD_PHOTO.texture} width={AWARD_PHOTO.width} height={AWARD_PHOTO.height}
-      hovered={hovered} active={selected === 'award-photo'} reducedMotion={reducedMotion} />
+      active={selected === 'award-photo'} reducedMotion={reducedMotion} />
   </group>;
 }

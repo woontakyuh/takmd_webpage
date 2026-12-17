@@ -66,9 +66,9 @@ function AlbumIndex({ album, preview, pick, layout, pendingCover }: Pick<Props, 
       return <button key={id} data-lp-id={id} type="button" aria-current={id === album || undefined}
         style={{ left: x - (pitch - 4) / 2, top: y - size / 2, width: pitch - 4, height: size }}
         aria-label={`${title} · ${artist}`} onClick={() => pick(id)}
-        onPointerEnter={event => { if (event.pointerType !== 'touch') preview(id); }}
+        onPointerEnter={event => { if (event.pointerType === 'mouse' && !event.buttons) preview(id); }}
         onPointerLeave={() => preview(null)}
-        onFocus={() => preview(id)} onBlur={() => preview(null)}>
+        onFocus={event => { if (event.currentTarget.matches(':focus-visible')) preview(id); }} onBlur={() => preview(null)}>
         {pendingCover && <PendingFace image={pendingCover} index={index} active={album === id} layout={layout} />}
         <span>
           <strong>{title.replace(/ (?:\(Deluxe Edition\)|\[Special Repackage\])$/, '')}</strong>

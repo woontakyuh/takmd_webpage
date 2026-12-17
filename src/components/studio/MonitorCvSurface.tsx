@@ -49,7 +49,7 @@ export function MonitorCvSurface({ publicationCount, presentationCount, active, 
     height: MONITOR_CV_HEIGHT,
     '--monitor-control-scale': controlScale,
   };
-  return <section className="monitor-screen-reader" data-active={active} data-hovered={hovered} aria-label="Desk monitor CV reader" style={style}
+  return <section className="monitor-screen-reader" data-engage={onEngage ? true : undefined} data-active={active} data-hovered={hovered} aria-label="Desk monitor CV reader" style={style}
     onPointerDown={event => { if (active) { event.stopPropagation(); onEngage?.(); } }}
     onWheel={event => { if (active) event.stopPropagation(); }}
     onDoubleClick={event => { if (active) event.stopPropagation(); }}>

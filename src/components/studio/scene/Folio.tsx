@@ -1,3 +1,4 @@
+import { useSceneHover } from './useSceneHover';
 import { ACADEMIC_OFFICE } from './roomEdition';
 import { ResearchBook } from './ResearchBook';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -79,6 +80,7 @@ function OriginalFolio({ selected, onSelect, onPaperStep, reducedMotion, collect
       : { pointerId: event.pointerId, x: event.clientX, y: event.clientY, direction };
   };
   const cancelPaperStep = () => { pointerStart.current = null; };
+  const hover = useSceneHover(selected !== 'research');
   const stepPaper = (direction: 1 | -1) => (event: ThreeEvent<PointerEvent>) => {
     if (selected !== 'research') return;
     event.stopPropagation();
@@ -186,17 +188,17 @@ function OriginalFolio({ selected, onSelect, onPaperStep, reducedMotion, collect
     </group>
     <FolioStack thickness={rightThickness} centerX={0} baseY={FOLIO.paperBaseY} />
     <mesh name="Folio next page" position={[0, FOLIO.paperBaseY + rightThickness + 0.001, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow
-      onPointerDown={beginPaperStep(1)} onPointerCancel={cancelPaperStep} onPointerUp={stepPaper(1)}>
+      {...(selected === 'research' ? hover : {})} onPointerDown={beginPaperStep(1)} onPointerCancel={cancelPaperStep} onPointerUp={stepPaper(1)}>
       <planeGeometry args={[0.93, 1.25]} /><meshStandardMaterial map={baseTexture} roughness={0.95} />
     </mesh>
     <group name="Folio turning leaf" ref={leaf} position={[FOLIO.rightPageX, FOLIO.paperBaseY + rightThickness, 0]}>
       <Block size={[0.97, Math.max(0.001, turningThickness), 1.29]} position={[0.485, 0, 0]} color={PALETTE.paperLight} radius={0.0004} />
       <mesh name="Folio turning next page" position={[0.485, turningThickness / 2 + 0.0005, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow
-        onPointerDown={beginPaperStep(1)} onPointerCancel={cancelPaperStep} onPointerUp={stepPaper(1)}>
+        {...(selected === 'research' ? hover : {})} onPointerDown={beginPaperStep(1)} onPointerCancel={cancelPaperStep} onPointerUp={stepPaper(1)}>
         <planeGeometry args={[0.93, 1.25]} /><meshStandardMaterial map={leafTexture} roughness={0.95} />
       </mesh>
       <mesh name="Folio turning previous page" position={[0.485, -turningThickness / 2 - 0.0005, 0]} rotation={[Math.PI / 2, 0, 0]} receiveShadow
-        onPointerDown={beginPaperStep(-1)} onPointerCancel={cancelPaperStep} onPointerUp={stepPaper(-1)}>
+        {...(selected === 'research' ? hover : {})} onPointerDown={beginPaperStep(-1)} onPointerCancel={cancelPaperStep} onPointerUp={stepPaper(-1)}>
         <planeGeometry args={[0.93, 1.25]} /><meshStandardMaterial color={PALETTE.paperLight} roughness={0.95} />
       </mesh>
     </group>
@@ -205,7 +207,7 @@ function OriginalFolio({ selected, onSelect, onPaperStep, reducedMotion, collect
       <mesh name="Folio cover print" position={[0.52, 0.0095, -0.12]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[0.7, 0.72]} /><meshStandardMaterial map={coverPrint} roughness={0.95} /></mesh>
       <FolioStack thickness={leftThickness} centerX={0.515} baseY={-FOLIO.coverLiningY} underside />
       <mesh name="Folio previous page" position={[0.515, -FOLIO.coverLiningY - leftThickness - 0.001, 0]} rotation={[Math.PI / 2, 0, 0]} receiveShadow
-        onPointerDown={beginPaperStep(-1)} onPointerCancel={cancelPaperStep} onPointerUp={stepPaper(-1)}>
+        {...(selected === 'research' ? hover : {})} onPointerDown={beginPaperStep(-1)} onPointerCancel={cancelPaperStep} onPointerUp={stepPaper(-1)}>
         <planeGeometry args={[0.97, 1.29]} /><meshStandardMaterial color={PALETTE.paperLight} roughness={0.95} />
       </mesh>
     </group>

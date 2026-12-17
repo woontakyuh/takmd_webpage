@@ -1,13 +1,11 @@
-import { useCursor } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSceneAction } from './useSceneAction';
+import { useEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { CanvasTexture, CylinderGeometry, SRGBColorSpace } from 'three';
 import type { StudioSceneProps } from '../types';
 import type { Point } from './config';
 import { ROOM } from './config';
 import { M4_MAC_MINI } from './MacMini';
-import { scheduleSceneSingleAction } from './sceneGesture';
 import { useRoomControlPanelAnchor } from './useRoomControlPanelAnchor';
 
 const DIAL = {
@@ -32,38 +30,16 @@ type HaloDialProps = {
 export function ScreenBarHalo2Dial({ position, halo, onHaloControls, roomControlPanel }: HaloDialProps) {
   const shell = useMemo(() => createSlopedDialShell(), []);
   const display = useHaloDialDisplay(halo);
-  const { gl } = useThree();
-  const pointerStart = useRef<{ readonly pointerId: number; readonly x: number; readonly y: number } | null>(null);
-  const [hovered, setHovered] = useState(false);
+  const { handlers } = useSceneAction({ disabled: false, onActivate: onHaloControls });
   const miniTop = useMemo(() => [-1, 1].flatMap(x => [-1, 1].map((z): Point => [
     ROOM.macMini.position[0] - position[0] + x * M4_MAC_MINI.size[0] / 2,
     ROOM.macMini.position[1] - position[1] + M4_MAC_MINI.size[1],
     ROOM.macMini.position[2] - position[2] + z * M4_MAC_MINI.size[2] / 2,
   ])), [position]);
   const dialGroup = useRoomControlPanelAnchor('halo', roomControlPanel, miniTop);
-  useCursor(hovered);
   useEffect(() => () => shell.dispose(), [shell]);
 
-  return <group ref={dialGroup} name="ScreenBar Halo 2 wireless dial" position={[...position]}
-    onPointerOver={event => { event.stopPropagation(); setHovered(event.pointerType !== 'touch' && event.buttons === 0); }}
-    onPointerOut={() => setHovered(false)}
-    onPointerDown={event => {
-      event.stopPropagation();
-      pointerStart.current = event.button === 0 && event.isPrimary && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey
-        ? { pointerId: event.pointerId, x: event.clientX, y: event.clientY } : null;
-    }}
-    onPointerCancel={() => { pointerStart.current = null; }}
-    onPointerUp={event => {
-      event.stopPropagation();
-      const start = pointerStart.current;
-      pointerStart.current = null;
-      if (!start || event.button !== 0 || !event.isPrimary || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey
-        || event.pointerId !== start.pointerId || event.delta >= 5
-        || Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 5) return;
-      scheduleSceneSingleAction(gl.domElement, onHaloControls);
-    }}
-    onClick={event => event.stopPropagation()}
-    onDoubleClick={event => event.stopPropagation()}>
+  return <group ref={dialGroup} name="ScreenBar Halo 2 wireless dial" position={[...position]} {...handlers}>
     <mesh name="thin dark rubber dial base" position={[0, DIAL.baseHeight / 2, 0]} castShadow receiveShadow>
       <cylinderGeometry args={[DIAL.diameter / 2, DIAL.diameter / 2, DIAL.baseHeight, 64]} />
       <meshStandardMaterial color="#181A18" roughness={0.88} metalness={0.04} />

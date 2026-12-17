@@ -1,3 +1,4 @@
+import { useSceneHover } from './useSceneHover';
 import { useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import { WALL_TV } from './config';
@@ -14,6 +15,7 @@ type Props = {
 };
 
 export function TvSlideTargets({ previews, talkId, current, count, onTalk, onSlide }: Props) {
+  const hover = useSceneHover();
   const canvas = useThree(state => state.gl.domElement);
   const start = useRef<readonly [number, number] | null>(null);
   const targets = previews.map((preview, index) => ({ ...preview, name: `TV preview ${preview.caption}`, x: 1400, y: 191 + index * 255, width: 320, height: 194 }));
@@ -26,7 +28,7 @@ export function TvSlideTargets({ previews, talkId, current, count, onTalk, onSli
     }
   }
   return <group name="TV slide previews" userData={{ sceneControl: true }}>{targets.map(preview => <mesh
-    key={preview.src} name={preview.name}
+    key={preview.src} {...hover} name={preview.name}
     position={[(preview.x / 1600 - .5) * WALL_TV.screenWidth, (.5 - preview.y / 900) * WALL_TV.screenHeight + .003, WALL_TV.depth / 2 + .002]}
     onPointerDown={event => { event.stopPropagation(); start.current = [event.clientX, event.clientY]; }}
     onPointerCancel={() => { start.current = null; }}

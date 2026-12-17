@@ -67,9 +67,7 @@ function ShelfBook({ book, shelfX, extractedBook, selected, selectedBook, pageIn
   const progress = useRef(0);
   const opening = useRef(0);
   const readingOffset = useRef(0);
-  const hoverOffset = useRef(0);
   const previousPage = useRef(pageIndex);
-  const [hovered, setHovered] = useState(false);
   const [detailsRequested, setDetailsRequested] = useState(active);
   const loadCover = useIdleDetail(active);
   const visiblePageIndex = active ? pageIndex : previousPage.current;
@@ -97,12 +95,11 @@ function ShelfBook({ book, shelfX, extractedBook, selected, selectedBook, pageIn
     opening.current = MathUtils.smoothstep(progress.current, .72, 1);
     const offsetTarget = page ? (book.id === 'csrs' && !page.left ? book.width * .43 : 0) : book.width / 2;
     readingOffset.current = reducedMotion ? offsetTarget : MathUtils.damp(readingOffset.current, offsetTarget, 8, delta);
-    hoverOffset.current = reducedMotion ? Number(hovered) : MathUtils.damp(hoverOffset.current, Number(hovered), 8, delta);
     const readingX = BOOK_READING_CENTER[0] + readingOffset.current;
     object.position.set(
       MathUtils.lerp(shelfX, readingX, turn),
       MathUtils.lerp(shelfY, BOOK_READING_CENTER[1], turn),
-      MathUtils.lerp(shelfZ - hoverOffset.current * .007, BOOK_READING_CENTER[2], pull),
+      MathUtils.lerp(shelfZ, BOOK_READING_CENTER[2], pull),
     );
     object.rotation.set(MathUtils.lerp(tilt, .65, turn), MathUtils.lerp(yaw, -Math.PI, turn), 0);
   });
@@ -111,7 +108,7 @@ function ShelfBook({ book, shelfX, extractedBook, selected, selectedBook, pageIn
     rotation={[tilt, yaw, 0]} name={`shelf-book-${book.id}`}>
     <Interactive id="books" selected={selected} onSelect={selectBook}
       onActivate={active ? undefined : selectBook} position={[0, 0, 0]} reducedMotion={reducedMotion}
-      onHoverChange={setHovered} name={`Read ${book.title}`}>
+      name={`Read ${book.title}`}>
       <PhysicalBook book={book} display={display} spineDetail={selected === 'bookshelf' || selected === 'books'} showDetails={detailsRequested} page={page}
         openAmount={opening} reducedMotion={reducedMotion} active={active} onPageStep={onBookStep} />
     </Interactive>

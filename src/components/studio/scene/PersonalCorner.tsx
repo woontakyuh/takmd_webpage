@@ -64,7 +64,7 @@ function GarmentDisplay({ coat, x, reading = false, reducedMotion, requested, st
     setInspection({ id, ...archivePose(group.current, { width, height }, span, .87, true) });
   }, [id, width, height, setInspection, span, ready, x]);
   const close = useCallback(() => setInspection(null), [setInspection]);
-  const { handlers } = useCabinetAction({ disabled: editing || active || pending, onActivate: approach, visualAccent: true });
+  const { handlers } = useCabinetAction({ disabled: editing || active || pending, onActivate: approach });
   useEffect(() => { if (active || (pending && ready)) approach(); }, [active, pending, ready, approach]);
   const gi = personalInterests.bjj;
   const copy = coat ? workplace : { label: gi.eyebrow, title: gi.object, description: gi.description, action: gi.action, href: gi.route };

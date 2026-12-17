@@ -67,7 +67,7 @@ export function WhiskyCabinetDoor({ open, wood, pivot, worktop, interior, childr
   readonly worktop: RefObject<Group | null>;
   readonly interior: RefObject<Group | null>;
 }) {
-  const { hovered, handlers } = useCabinetAction(action);
+  const { handlers } = useCabinetAction({ ...action, hoverOwner: pivot });
   const target = open && !action.disabled ? -ISIDORO_OPEN_ANGLE : 0;
   return <group ref={pivot} name="Isidoro book-opening mobile half"
     position={[ISIDORO_DIMENSIONS.width / 2, 0, 0]}
@@ -81,7 +81,7 @@ export function WhiskyCabinetDoor({ open, wood, pivot, worktop, interior, childr
       </mesh>
     </group>}
     {[0.23, 0.94].map(y => <Rod key={y} from={[0, y, -0.015]} to={[0, y, 0.015]}
-      radius={0.006} color={hovered ? PALETTE.aluminiumEdge : PALETTE.steel} metalness={0.9} />)}
+      radius={0.006} color={PALETTE.steel} metalness={0.9} />)}
   </group>;
 }
 

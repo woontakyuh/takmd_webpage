@@ -28,19 +28,19 @@ const fragmentShader = `
   }
 `;
 
-export function GoldAwardGlow({ hovered, focused, reducedMotion }: {
-  readonly hovered: boolean; readonly focused: boolean; readonly reducedMotion: boolean;
+export function GoldAwardGlow({ focused, reducedMotion }: {
+  readonly focused: boolean; readonly reducedMotion: boolean;
 }) {
   const { editing } = useArrangement();
-  const visible = !editing && (hovered || focused);
+  const visible = !editing && focused;
   const material = useRef<ShaderMaterial>(null);
   const uniforms = useMemo(() => ({ strength: { value: 0 }, phase: { value: 0 }, moving: { value: 1 } }), []);
   useFrame((_, delta) => {
     if (!material.current) return;
     const active = material.current.uniforms;
-    active.strength.value = visible ? hovered ? 1 : 0.55 : 0;
+    active.strength.value = visible ? 0.55 : 0;
     active.moving.value = reducedMotion ? 0 : 1;
-    active.phase.value = visible && !reducedMotion ? (active.phase.value + delta / (hovered ? 1.8 : 4.8)) % 1 : 0;
+    active.phase.value = visible && !reducedMotion ? (active.phase.value + delta / 4.8) % 1 : 0;
   });
   return <mesh name="Gold award hover glow" position={[-0.001, 0.076, 0.008]} raycast={() => {}}>
     <planeGeometry args={[0.122, 0.107]} />

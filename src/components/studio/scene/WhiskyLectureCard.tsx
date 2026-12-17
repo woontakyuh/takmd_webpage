@@ -51,7 +51,8 @@ export function WhiskyLectureCard({ open, disabled, onApproach, onReturn }: {
     setShownPage(0);
     setInspection({ id: WHISKY_LECTURE.inspection, ...whiskyLecturePose(card.current, size) });
   }, [disabled, onApproach, open, setInspection, size]);
-  const { hovered, handlers } = useCabinetAction({ disabled: disabled || open || active, onActivate: approach });
+  const [hovered, setHovered] = useState(false);
+  const { handlers } = useCabinetAction({ onHoverChange: setHovered, disabled: disabled || open || active, onActivate: approach });
   useEffect(() => {
     if (!active || !card.current) return;
     setInspection({ id: WHISKY_LECTURE.inspection, ...whiskyLecturePose(card.current, size) });

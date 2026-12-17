@@ -1,3 +1,4 @@
+import { useSceneHover } from './useSceneHover';
 import { useEffect, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
@@ -6,6 +7,7 @@ import type { BookPagePress } from '../personalBookInteraction';
 import { cancelSceneSingleAction, scheduleSceneSingleAction } from './sceneGesture';
 
 export function useBookPageTurn(active: boolean, onStep: (direction: 1 | -1) => void) {
+  const hover = useSceneHover(!active);
   const canvas = useThree(state => state.gl.domElement);
   const press = useRef<BookPagePress | null>(null);
   useEffect(() => {
@@ -26,20 +28,19 @@ export function useBookPageTurn(active: boolean, onStep: (direction: 1 | -1) => 
     };
   }, [active, canvas]);
 
-  return (direction: 1 | -1) => ({
+  return (direction: 1 | -1) => !active ? {} : ({
+    ...hover,
     onPointerDown: (event: ThreeEvent<PointerEvent>) => {
-      if (!active) return;
       event.stopPropagation();
       press.current = beginBookPagePress(event, direction);
     },
     onPointerUp: (event: ThreeEvent<PointerEvent>) => {
-      if (!active) return;
       event.stopPropagation();
       const clicked = finishBookPagePress(press.current, event, direction);
       press.current = null;
       if (clicked) scheduleSceneSingleAction(canvas, () => onStep(direction));
     },
     onPointerCancel: () => { press.current = null; },
-    onClick: (event: ThreeEvent<MouseEvent>) => { if (active) event.stopPropagation(); },
+    onClick: (event: ThreeEvent<MouseEvent>) => { event.stopPropagation(); },
   });
 }

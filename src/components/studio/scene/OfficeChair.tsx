@@ -1,6 +1,5 @@
-import { useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
-import { CylinderGeometry, type Group } from 'three';
+import { useMemo } from 'react';
+import { CylinderGeometry } from 'three';
 import { chocolate, leatherRim } from './sofaFinish';
 import { useDisposeGeometry, block, cushion, join, rail, seam, starBase } from './SeatingGeometry';
 
@@ -28,19 +27,11 @@ export function officeChairGeometry() {
   return { pads: join(pads), chrome: join(chrome), rubber: join(rubber) };
 }
 
-export function OfficeChair({ reducedMotion, night }: { readonly night: boolean; readonly reducedMotion: boolean }) {
-  const swivel = useRef<Group>(null);
-  const elapsed = useRef(2);
-  useFrame((_, delta) => {
-    if (!swivel.current) return;
-    elapsed.current = Math.min(2, elapsed.current + delta);
-    const t = elapsed.current;
-    swivel.current.rotation.y = reducedMotion || t >= 2 ? 0 : Math.sin(t * 8) * Math.exp(-t * 3) * 0.105;
-  });
+export function OfficeChair({ night }: { readonly night: boolean; readonly reducedMotion: boolean }) {
   const model = useMemo(officeChairGeometry, []);
   useDisposeGeometry(model);
   return (
-    <group ref={swivel} name="Desk chair" onPointerOver={() => { if (!reducedMotion && elapsed.current >= 1.5) elapsed.current = 0; }}>
+    <group name="Desk chair">
       <group name="Eames Soft Pad Executive chair">
         <mesh geometry={model.pads} castShadow receiveShadow><meshStandardMaterial {...chocolate} onBeforeCompile={leatherRim} emissiveIntensity={night ? .43 : 0} /></mesh>
         <mesh geometry={model.chrome} castShadow receiveShadow><meshStandardMaterial color="#eaecef" metalness={1} roughness={.18} /></mesh>

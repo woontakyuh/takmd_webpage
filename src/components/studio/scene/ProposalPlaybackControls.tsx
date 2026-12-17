@@ -28,8 +28,8 @@ export function ProposalPlaybackControls({ playback }: { readonly playback: Retu
     </div>
     <div className="proposal-playback-actions">
       <button type="button" onClick={playback.toggle} aria-label={state.playing ? 'Pause recording' : 'Play recording'} title={state.playing ? 'Pause' : 'Play'}><OfficeIcon name={state.playing ? 'pause' : 'play'} /></button>
-      <div ref={volumeControl} className="proposal-volume" onMouseEnter={() => setVolumeOpen(true)}
-        onMouseLeave={() => { if (!volumeControl.current?.contains(document.activeElement)) setVolumeOpen(false); }}
+      <div ref={volumeControl} className="proposal-volume" onPointerEnter={event => { if (event.pointerType === 'mouse' && !event.buttons) setVolumeOpen(true); }}
+        onPointerLeave={event => { if (event.pointerType === 'mouse' && !volumeControl.current?.contains(document.activeElement)) setVolumeOpen(false); }}
         onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setVolumeOpen(false); }}
         onKeyDown={event => { if (event.key === 'Escape' && volumeOpen) { event.stopPropagation(); setVolumeOpen(false); volumeControl.current?.querySelector('button')?.focus(); } }}>
         <button type="button" aria-label="Recording sound controls" title="Volume" aria-expanded={volumeOpen} aria-controls={volumeId}

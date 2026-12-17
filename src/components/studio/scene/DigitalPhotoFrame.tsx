@@ -10,7 +10,6 @@ const FRAME = { tilt: -0.16, radius: 0.0025, depth: 0.018, width: 0.246, height:
 
 type DigitalPhotoFrameProps = {
   readonly src: string;
-  readonly hovered: boolean;
   readonly active: boolean;
   readonly reducedMotion: boolean;
   readonly width?: number;
@@ -44,7 +43,7 @@ function VideoScreen({ texture, width, height }: { texture: VideoTexture | null;
   </mesh>;
 }
 
-function Photograph({ src, hovered, active, reducedMotion, width, height, screenTexture, screenInset }: DigitalPhotoFrameProps & Required<Pick<DigitalPhotoFrameProps, 'width' | 'height' | 'screenInset'>>) {
+function Photograph({ src, active, reducedMotion, width, height, screenTexture, screenInset }: DigitalPhotoFrameProps & Required<Pick<DigitalPhotoFrameProps, 'width' | 'height' | 'screenInset'>>) {
   const source = useOfficeTextures([src], active)[0];
   const material = useRef<MeshStandardMaterial>(null);
   const texture = useMemo(() => {
@@ -64,7 +63,7 @@ function Photograph({ src, hovered, active, reducedMotion, width, height, screen
     const target = Number(active);
     const step = delta / .25;
     focus.current = reducedMotion ? target : focus.current + MathUtils.clamp(target - focus.current, -step, step);
-    material.current.emissiveIntensity = MathUtils.lerp(hovered ? .24 : .1, 1.05, MathUtils.smoothstep(focus.current, 0, 1));
+    material.current.emissiveIntensity = MathUtils.lerp(.1, 1.05, MathUtils.smoothstep(focus.current, 0, 1));
     if (focus.current !== target) invalidate();
   });
   return <>
@@ -77,7 +76,7 @@ function Photograph({ src, hovered, active, reducedMotion, width, height, screen
   </>;
 }
 
-export function DigitalPhotoFrame({ src, hovered, active, reducedMotion, width = FRAME.width, height = FRAME.height, screenTexture, screenInset = [0.018, 0.022] }: DigitalPhotoFrameProps) {
+export function DigitalPhotoFrame({ src, active, reducedMotion, width = FRAME.width, height = FRAME.height, screenTexture, screenInset = [0.018, 0.022] }: DigitalPhotoFrameProps) {
   const support = useMemo(() => {
     const centerY = (height / 2 - FRAME.radius) * Math.cos(FRAME.tilt)
       + (FRAME.depth / 2 - FRAME.radius) * Math.abs(Math.sin(FRAME.tilt)) + FRAME.radius;
@@ -96,7 +95,7 @@ export function DigitalPhotoFrame({ src, hovered, active, reducedMotion, width =
       <Block size={[width, height, FRAME.depth]} color="#30332F" radius={FRAME.radius} roughness={0.48} />
       <Block size={[width - 0.016, height - 0.016, 0.001]} position={[0, 0, 0.0095]}
         color="#151815" radius={0.0004} />
-      <Photograph src={src} hovered={hovered} active={active} reducedMotion={reducedMotion} width={width} height={height}
+      <Photograph src={src} active={active} reducedMotion={reducedMotion} width={width} height={height}
         screenTexture={screenTexture} screenInset={screenInset} />
     </group>
     <group name="photo-frame-hinged-easel">

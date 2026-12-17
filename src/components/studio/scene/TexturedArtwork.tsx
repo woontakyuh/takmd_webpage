@@ -41,7 +41,7 @@ export function TexturedArtwork() {
     setInspection({ id: 'szq-textured-artwork', position: pose.position, target: pose.target });
   }, [viewportWidth, viewportHeight, setInspection]);
   const close = useCallback(() => setInspection(null), [setInspection]);
-  const { handlers } = useCabinetAction({ disabled: editing || active, onActivate: approach, visualAccent: true });
+  const { handlers } = useCabinetAction({ disabled: editing || active, onActivate: approach });
   useEffect(() => { if (active) approach(); }, [active, approach]);
   return <group ref={group} name="SZQ Gallery textured canvas, 2020"
     position={mount.position} scale={artDisplay === 'shelf' ? .75 : 1} rotation={[mount.tilt, Math.PI, 0, 'YXZ']} {...handlers}>

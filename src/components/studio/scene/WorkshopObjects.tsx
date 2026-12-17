@@ -1,5 +1,4 @@
 import type { ExhibitId } from '../types';
-import { HoverAccent } from './HoverAccent';
 import { useGuidedView } from './GuidedView';
 import { requestOfficePath } from '../officeNavigation';
 import type { ReactNode } from 'react';
@@ -27,12 +26,12 @@ type WorkshopLinkProps = {
 
 function WorkshopLink({ focused, onApproach, position, route, children }: WorkshopLinkProps) {
   const direct = useGuidedView() === 2;
-  const { hovered, handlers } = useSceneAction({
+  const { handlers } = useSceneAction({
     disabled: false,
     onActivate: () => ACADEMIC_OFFICE || focused === 'spine' || direct ? requestOfficePath(route) : onApproach(),
   });
   return <group name={`Workshop ${route}`} position={[...position]} {...handlers}>
-    <HoverAccent active={hovered}>{children}</HoverAccent>
+    {children}
   </group>;
 }
 

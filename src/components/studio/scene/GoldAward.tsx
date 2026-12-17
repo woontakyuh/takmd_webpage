@@ -76,7 +76,7 @@ export const GOLD_AWARD_TEXTURES = [
 ];
 
 export function GoldAward({ channelUrl, focused, reducedMotion, onSelect, position = [0, 0, 0], rotation = 0 }: GoldAwardProps) {
-  const { material, bodyMaterial, edgeMaterial, handlers, hovered } = useAwardInteraction({ channelUrl, focused, reducedMotion, onSelect });
+  const { bodyMaterial, edgeMaterial, handlers } = useAwardInteraction({ channelUrl, focused, reducedMotion, onSelect });
   const [inkSource, logoSource, grainSource] = useOfficeTextures(GOLD_AWARD_TEXTURES, focused);
   const textures = useMemo(() => {
     const ink = inkSource.clone(), logo = logoSource.clone(), grain = grainSource.clone();
@@ -125,7 +125,7 @@ export function GoldAward({ channelUrl, focused, reducedMotion, onSelect, positi
             envMapIntensity={1} emissive={GOLD_AWARD.edge} emissiveIntensity={0} />
         </mesh>
         <mesh name={AWARD_INSET_NAME} geometry={geometry.well} position={[0, 0, 0.003]} receiveShadow>
-          <meshPhysicalMaterial ref={material} color={GOLD_AWARD.mirror} metalness={0.7} roughness={0.22} envMapIntensity={1.7}
+          <meshPhysicalMaterial color={GOLD_AWARD.mirror} metalness={0.7} roughness={0.22} envMapIntensity={1.7}
             emissive={GOLD_AWARD.mirror} emissiveIntensity={0}
             clearcoat={0.5} clearcoatRoughness={0.12} />
         </mesh>
@@ -135,7 +135,7 @@ export function GoldAward({ channelUrl, focused, reducedMotion, onSelect, positi
         <PhotoDecal texture={textures.logo} position={[-0.00065, 0.07565, 0.005]}
           size={[296 / 1536 * ARTWORK.width, 356 / 2304 * ARTWORK.height]} />
         <PhotoDecal texture={textures.ink} position={[0, 0, 0.00765]} size={[ARTWORK.width, ARTWORK.height]} ink />
-        <GoldAwardGlow hovered={hovered} focused={focused} reducedMotion={reducedMotion} />
+        <GoldAwardGlow focused={focused} reducedMotion={reducedMotion} />
         <BackPlate grain={grain} />
       </group>
     </group>

@@ -1,3 +1,4 @@
+import { officeControlHover } from './officeControlHover';
 import { tvTeachingTopic } from './tvTeaching';
 import { ACADEMIC_OFFICE } from './scene/roomEdition';
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -50,6 +51,7 @@ export function StudioExperience(content: StudioContent) {
   return <ArrangementProvider><SceneInspectionProvider><OfficeExperience {...content} /></SceneInspectionProvider></ArrangementProvider>;
 }
 function OfficeExperience(content: StudioContent) {
+  useEffect(officeControlHover, []);
   const arrangement = useArrangement();
   const { inspection, setInspection, windowZoom, setWindowZoom } = useSceneInspection();
   const progress = useRef(0);

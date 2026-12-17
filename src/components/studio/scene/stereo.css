@@ -79,9 +79,9 @@ html[data-tier="low"] .stereo-panel::after {
   height: 44px;
   pointer-events: auto;
   touch-action: none;
-  cursor: ns-resize;
+  cursor: pointer;
 }
-.receiver-targets > [data-dial="loudness"] { width: 65%; cursor: pointer; }
+.receiver-targets > [data-dial="loudness"] { width: 65%; }
 .receiver-targets span {
   position: absolute;
   left: 50%;

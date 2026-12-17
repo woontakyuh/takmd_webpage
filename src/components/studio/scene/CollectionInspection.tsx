@@ -1,5 +1,6 @@
-import { HoverAccent } from './HoverAccent';
-import { Html, useCursor } from '@react-three/drei';
+import { useSceneHover } from './useSceneHover';
+import { readingObject } from './HoverAccent';
+import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -37,11 +38,17 @@ export function CollectionInspectionItem({ item, children }: {
   const latestInspection = useRef(inspection);
   const group = useRef<Group>(null);
   const gesture = useRef<Gesture | null>(null);
-  const [hovered, setHovered] = useState(false);
+  const hover = useSceneHover(editing);
   const focused = inspection?.id === item.id;
   latestInspection.current = inspection;
-  useCursor(hovered && !editing);
-  useEffect(() => { if (editing) setHovered(false); }, [editing]);
+  useLayoutEffect(() => {
+    if (!focused || editing || !group.current) return;
+    const target = group.current;
+    readingObject.set(gl.domElement, target);
+    return () => {
+      if (readingObject.get(gl.domElement) === target) readingObject.delete(gl.domElement);
+    };
+  }, [focused, editing, gl]);
 
   const modified = (event: ThreeEvent<PointerEvent>) => event.shiftKey || event.ctrlKey || event.metaKey || event.altKey;
   const onPointerUp = (event: ThreeEvent<PointerEvent>) => {
@@ -67,18 +74,16 @@ export function CollectionInspectionItem({ item, children }: {
   };
 
   return <group ref={group} userData={{ collection: item.collection }} name={`${item.id} inspection target`}
-    onPointerOver={event => { if (!editing && event.pointerType !== 'touch' && event.buttons === 0) { event.stopPropagation(); setHovered(true); } }}
-    onPointerOut={() => setHovered(false)}
+    {...hover}
     onPointerDown={event => {
       if (editing) return;
-      setHovered(false);
       event.stopPropagation();
       gesture.current = event.button === 0 && event.isPrimary && !modified(event)
         ? { pointerId: event.pointerId, x: event.clientX, y: event.clientY } : null;
     }}
     onPointerCancel={() => { gesture.current = null; }} onPointerUp={onPointerUp}
     onClick={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
-    <HoverAccent active={(hovered || focused) && !editing} reading={focused}>{children}</HoverAccent>
+    {children}
     {focused && <CollectionDescription item={item} target={group} />}
   </group>;
 }

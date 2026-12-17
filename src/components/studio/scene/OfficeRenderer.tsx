@@ -13,6 +13,8 @@ import { DistantGlass } from './DistantGlass';
 import { prepareAreaLightMaterial } from './AreaLightCulling';
 import { usePhone, useRenderTier } from './Device';
 import { cameraMoving } from './motionIdle';
+import { createAccentPass, readingObject } from './HoverAccent';
+import { hoveredObject } from './useSceneHover';
 import { diffusePass } from './diffusePass';
 import { shadowCasterCount, updateSpotShadow } from './roomShadows';
 
@@ -27,6 +29,7 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
   const ready = useRoomReady();
   const low = tier === 'low';
   const phone = usePhone();
+  const accent = useMemo(createAccentPass, []);
   const diffuse = useMemo(diffusePass, []);
   useLayoutEffect(() => () => diffuse.dispose(), [diffuse]);
   const gl = useThree(state => state.gl);
@@ -249,11 +252,16 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
           gl.setViewport(viewport);
         }
       }
+      const reading = readingObject.get(gl.domElement);
+      const hovered = hoveredObject(gl.domElement);
+      if (reading) accent.apply(reading, true);
+      if (hovered) accent.apply(hovered);
       if (!travel?.render(scene, camera, deskLift(scene).moving)) gl.render(scene, camera);
     }
     finally {
       if (table && wasVisible !== undefined) table.visible = wasVisible;
       scene.matrixWorldAutoUpdate = autoUpdate;
+      accent.restore();
       if (low) diffuse.restore();
       if (warm) for (const mesh of warm) mesh.frustumCulled = true;
     }

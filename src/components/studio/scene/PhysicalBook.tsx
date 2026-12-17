@@ -40,7 +40,7 @@ export function PhysicalBook({ display, book, spineDetail, showDetails, page, op
     const timer = window.setTimeout(() => setExposed(true), Math.max(0, 10300-performance.now()));
     return () => clearTimeout(timer);
   }, [display]);
-  const pageTurn = useBookPageTurn(active, onPageStep);
+  const pageTurn = useBookPageTurn(active && book.pages.length > 0, onPageStep);
   const cover = useRef<Group>(null);
   const bend = useRef(0);
   const { width: w, height: h, thickness: t } = book;
@@ -69,17 +69,17 @@ export function PhysicalBook({ display, book, spineDetail, showDetails, page, op
     {showDetails && <Suspense fallback={null}>
       <BookSurfaceMesh surface={book.back} width={w} height={h} name={`book-back-${book.id}`}
         position={[w / 2, 0, -t / 2 - .00003]} rotation={[0, Math.PI, 0]} />
-      {page?.right && <group name={`book-next-page-${book.id}`} {...pageTurn(1)}>
+      {page?.right && <group name={`book-next-page-${book.id}`} {...(page !== book.pages.at(-1) ? pageTurn(1) : {})}>
         <BookSurfaceMesh surface={page.right} width={pageWidth} height={pageHeight} bend={bend}
           name={`book-right-page-${book.id}`} position={[w / 2, 0, splitZ + .00005]} />
       </group>}
     </Suspense>}
-    <group name="hinged-front-cover" ref={cover} position={[0, 0, splitZ]} {...pageTurn(-1)}>
+    <group name="hinged-front-cover" ref={cover} position={[0, 0, splitZ]} {...(page ? pageTurn(-1) : {})}>
       {leftDepth > 0 && <group position={[.001, 0, 0]}>
         <BookPaperPacket width={pageWidth} height={pageHeight} depth={leftDepth}
           direction={-1} bend={bend} name="left-bound-paper-packet" />
       </group>}
-      <group name={`book-next-cover-${book.id}`} {...pageTurn(1)}>
+      <group name={`book-next-cover-${book.id}`} {...(!page ? pageTurn(1) : {})}>
         <Solid name="front-cover-board" size={[w, h, board]}
           position={[w / 2, 0, leftDepth + board / 2]} color={book.binding} />
         {(showDetails || (display && (exposed || spineDetail))) && <Suspense fallback={null}>

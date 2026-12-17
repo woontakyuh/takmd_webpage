@@ -105,7 +105,7 @@ export function StereoPlayer({ reducedMotion }: { readonly reducedMotion: boolea
     window.addEventListener('keydown', key, browsing || equalizing);
     return () => window.removeEventListener('keydown', key, browsing || equalizing);
   }, [focused, browsing, selected, flip, close, equalizing, inspect]);
-  const action = useSceneAction({ disabled: editing, visualAccent: !focused, onActivate: focused ? player.toggle : () => inspect(false) });
+  const action = useSceneAction({ disabled: editing, onActivate: focused ? player.toggle : () => inspect(false) });
   const rack = useSceneAction({ disabled: editing || browsing, onActivate: browse });
   return <><group position={[...ROOM.stereo.position]} rotation={[0, ROOM.stereo.rotation, 0]} name="Vintage stereo">
     {ACADEMIC_OFFICE && <group name="Proposal on console" position={[-.756, 0, .03]} scale={1.90}>

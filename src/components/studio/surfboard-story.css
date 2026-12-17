@@ -21,7 +21,7 @@
   width: 44px; height: 44px; padding: 0; border: 0; color: inherit; background: transparent;
 }
 .surfboard-story-close svg { width: 18px; height: 18px; }
-.surfboard-story-close:hover { opacity: .65; }
+.surfboard-story-close[data-office-hover] { opacity: .65; }
 .surfboard-story-memory { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 20px; margin-top: 20px; }
 .surfboard-story-memory > p { margin: 0; }
 .surfboard-purchase-photo { margin: 0; }

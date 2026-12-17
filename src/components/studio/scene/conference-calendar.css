@@ -19,7 +19,7 @@
 .conference-calendar-event-strip > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .conference-calendar-event-strip[data-continues-before='true'] { --calendar-start-cut: 4px; border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .conference-calendar-event-strip[data-continues-after='true'] { --calendar-end-cut: 4px; border-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.conference-calendar-event:hover .conference-calendar-event-strip { background: color-mix(in srgb, var(--conference-accent) 25%, #f6f1e6); }
+.conference-calendar-event[data-office-hover] .conference-calendar-event-strip { background: color-mix(in srgb, var(--conference-accent) 25%, #f6f1e6); }
 .conference-calendar-more { position: relative; grid-column: 7; grid-row: 1; justify-self: end; min-width: 24px; padding: 0 3px; border: 0; background: #f6f1e6; color: var(--conference-action); font: 600 9px/1 var(--studio-sans); cursor: pointer; }
 .conference-calendar-more[data-visible-lanes='1'] { display: none; }
 .conference-calendar-event:focus-visible, .conference-calendar-more:focus-visible { z-index: 2; outline: 2px solid var(--conference-action); outline-offset: -2px; }
@@ -35,8 +35,8 @@
 .conference-calendar-edge span { font: 400 30px/1 var(--studio-editorial); }
 .conference-calendar-edge-left { left: 0; transform: translateY(-50%); }
 .conference-calendar-edge-right { right: 0; transform: translateY(-50%); }
-.conference-calendar-edge:hover, .conference-calendar-close:hover { color: var(--conference-action); transform: translateY(-50%) scale(1.08); }
-.conference-calendar-close:hover { transform: scale(1.08); }
+.conference-calendar-edge[data-office-hover], .conference-calendar-close[data-office-hover] { color: var(--conference-action); transform: translateY(-50%) scale(1.08); }
+.conference-calendar-close[data-office-hover] { transform: scale(1.08); }
 .conference-calendar-edge:focus-visible, .conference-calendar-close:focus-visible { outline: 2px solid var(--conference-action); outline-offset: 3px; }
 .conference-calendar-close { position: absolute; z-index: 3; top: calc(var(--calendar-top) + 10px); right: calc(var(--calendar-right) + 10px); width: 44px; height: 44px; }
 .calendar-clock-trigger { width: 0.752px; height: 0.432px; padding: 0; opacity: 0; border: 0; }

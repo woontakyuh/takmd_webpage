@@ -4,7 +4,7 @@ import type { Mesh } from 'three';
 import { useRenderTier } from './Device';
 import { useArrangement } from '../arrangement';
 import { useSceneAction } from './useSceneAction';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CanvasTexture, LinearFilter, Color, CylinderGeometry, Float32BufferAttribute, SRGBColorSpace, Vector2 } from 'three';
 import type { BufferGeometry } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -157,7 +157,9 @@ export function MotionDesk() {
   const { scene, invalidate, gl } = useThree();
   const lift = deskLift(scene);
   const { editing } = useArrangement();
-  const { hovered, handlers } = useSceneAction({
+  const [hovered, setHovered] = useState(false);
+  const { handlers } = useSceneAction({
+    onHoverChange: setHovered,
     disabled: editing,
     onActivate: () => {
       toggleLift(lift,performance.now());

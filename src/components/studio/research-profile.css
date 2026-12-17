@@ -61,7 +61,7 @@
   text-decoration-color: var(--research-line);
   text-underline-offset: 4px;
 }
-.research-profile .research-profile__links a:hover { text-decoration-color: currentColor; }
+.research-profile .research-profile__links a[data-office-hover] { text-decoration-color: currentColor; }
 .research-profile .research-profile__links a:focus-visible { outline: 2px solid var(--research-accent); outline-offset: 4px; }
 
 .research-profile[data-compact='true'] { display: grid; grid-template-columns: 1fr auto; align-items: center; margin: 0; }

@@ -34,7 +34,7 @@ export function PersonalArtworkFrame() {
     setInspection({ id: 'personal-artwork', position: pose.position, target: pose.target });
   }, [viewportWidth, viewportHeight, setInspection]);
   const close = useCallback(() => setInspection(null), [setInspection]);
-  const { handlers } = useCabinetAction({ disabled: editing || active, onActivate: approach, visualAccent: true });
+  const { handlers } = useCabinetAction({ disabled: editing || active, onActivate: approach });
   useEffect(() => { if (active) approach(); }, [active, approach]);
   return <group ref={group} name="Personal painting on library shelf"
     position={mount.position} rotation={[mount.tilt, Math.PI, 0, 'YXZ']} {...handlers}>

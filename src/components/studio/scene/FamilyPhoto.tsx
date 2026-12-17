@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import { Box3 } from 'three';
 import type { Group } from 'three';
 import type { StudioSceneProps } from '../types';
@@ -9,7 +9,6 @@ import { FAMILY_PHOTO } from './config';
 import { positionCollectionCopy, projectCollectionBounds } from './CollectionInspectionLayout';
 
 export function FamilyPhoto(props: Pick<StudioSceneProps, 'familyPhotoSrc' | 'selected' | 'onSelect' | 'reducedMotion'>) {
-  const [hovered, setHovered] = useState(false);
   const frame = useRef<Group>(null);
   const bounds = useMemo(() => new Box3(), []);
   useFrame(({ camera, size }) => {
@@ -27,9 +26,9 @@ export function FamilyPhoto(props: Pick<StudioSceneProps, 'familyPhotoSrc' | 'se
   });
   // Mirrored to the desk's other side: the folio sits at one back corner, so the frame balances it at the other.
   return <Interactive id="family" {...props} position={FAMILY_PHOTO.position}
-    rotation={FAMILY_PHOTO.rotation} onHoverChange={setHovered}>
+    rotation={FAMILY_PHOTO.rotation}>
     <group ref={frame}>
-    <DigitalPhotoFrame src={props.familyPhotoSrc} hovered={hovered} active={props.selected === 'family'} reducedMotion={props.reducedMotion} />
+    <DigitalPhotoFrame src={props.familyPhotoSrc} active={props.selected === 'family'} reducedMotion={props.reducedMotion} />
     </group>
   </Interactive>;
 }

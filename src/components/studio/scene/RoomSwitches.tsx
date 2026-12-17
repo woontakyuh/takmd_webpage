@@ -1,6 +1,6 @@
-import { useCursor } from '@react-three/drei';
+import { useSceneHover } from './useSceneHover';
 import { useThree } from '@react-three/fiber';
-import { useRef, useState, type RefObject } from 'react';
+import { useRef, type RefObject } from 'react';
 import type { RoomControl } from '../OfficeRoomControls';
 import { Block, Rod } from './Primitives';
 import type { Point } from './config';
@@ -33,11 +33,10 @@ function WallButton({ position, rotation, label, active, control, panel, double 
   const { editing } = useArrangement();
   const { gl } = useThree();
   const switchGroup = useRoomControlPanelAnchor(control, panel);
-  const [hovered, setHovered] = useState(false);
+  const hover = useSceneHover(editing);
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
-  useCursor(hovered && !editing);
   return <group ref={switchGroup} name={`${label} wall switch`} position={[...position]} rotation={[0, rotation, 0]}
-    onPointerOver={event => { event.stopPropagation(); setHovered(event.pointerType !== 'touch' && event.buttons === 0); }} onPointerOut={() => setHovered(false)}
+    {...hover}
     onPointerDown={event => {
       event.stopPropagation();
       start.current = !editing && event.button === 0 && !event.shiftKey
@@ -57,7 +56,7 @@ function WallButton({ position, rotation, label, active, control, panel, double 
     {(double ? [-.019, .019] : [0]).map(x => <group key={x} position={[x, 0, 0.008]}>
       <Block size={[double ? .033 : .056, 0.105, 0.004]} color="#65645c" radius={0.004} roughness={0.76} />
       {[-1, 1].map(side => <group key={side} position={[0, side * 0.027, 0.003]}>
-        <Block size={[double ? .031 : .052, 0.049, 0.004]} color={hovered && !editing ? '#c7bfb0' : '#958b7e'} radius={0.002} roughness={0.76} />
+        <Block size={[double ? .031 : .052, 0.049, 0.004]} color="#958b7e" radius={0.002} roughness={0.76} />
         <Rod from={[-0.007, -side * 0.003, 0.003]} to={[0, side * 0.003, 0.003]} radius={0.0007} color="#45473f" />
         <Rod from={[0, side * 0.003, 0.003]} to={[0.007, -side * 0.003, 0.003]} radius={0.0007} color="#45473f" />
       </group>)}

@@ -1,6 +1,7 @@
+import { useSceneHover } from './useSceneHover';
 import { useThree } from '@react-three/fiber';
-import { Html, useCursor } from '@react-three/drei';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Html } from '@react-three/drei';
+import { useCallback, useEffect, useRef } from 'react';
 import type { Group } from 'three';
 import type { Point } from './config';
 import { OfficeIcon } from '../OfficeIcon';
@@ -26,7 +27,6 @@ export function ProposalMemoryFrame({ position = [.14, .410, .045], posterSrc, v
   const gesture = useRef<Gesture | null>(null);
   const wasSelected = useRef(false);
   const returnInspection = useRef<SceneInspection | null>(null);
-  const [hovered, setHovered] = useState(false);
   const { width, height } = useThree(state => state.size);
   const canvas = useThree(state => state.gl.domElement);
   const { inspection, setInspection } = useSceneInspection();
@@ -36,12 +36,12 @@ export function ProposalMemoryFrame({ position = [.14, .410, .045], posterSrc, v
   const available = typeof posterSrc === 'string' && posterSrc.length > 0;
   const selected = inspection?.id === 'proposal-memory';
   const enabled = available && !editing;
-  useCursor(hovered && enabled);
   const approach = useCallback(() => {
     if (!frame.current) return;
     const pose = archivePose(frame.current, { width, height }, FRAME.width, FRAME.height, true);
     setInspection({ id: 'proposal-memory', position: pose.position, target: pose.target });
   }, [setInspection, width, height]);
+  const hover = useSceneHover(!enabled || selected);
   const activate = useCallback(() => {
     if (!enabled || selected) return;
     cancelSceneSingleAction(canvas);
@@ -58,7 +58,7 @@ export function ProposalMemoryFrame({ position = [.14, .410, .045], posterSrc, v
     if (editing && selected) setInspection(null);
   }, [editing, inspection, reset, selected, setInspection]);
   useEffect(() => {
-    const cancel = () => { gesture.current = null; setHovered(false); };
+    const cancel = () => { gesture.current = null; };
     const move = (event: PointerEvent) => {
       const start = gesture.current;
       if (start && (event.pointerId !== start.id || Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 5)) cancel();
@@ -76,8 +76,7 @@ export function ProposalMemoryFrame({ position = [.14, .410, .045], posterSrc, v
   }, []);
   if (!available) return null;
   return <group name="proposal memory frame" position={[...position]}
-    onPointerOver={event => { event.stopPropagation(); setHovered(enabled && event.pointerType !== 'touch' && event.buttons === 0); }}
-    onPointerOut={() => setHovered(false)}
+    {...hover}
     onPointerDown={event => {
       event.stopPropagation();
       gesture.current = enabled && event.button === 0 && event.isPrimary && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey
@@ -93,7 +92,7 @@ export function ProposalMemoryFrame({ position = [.14, .410, .045], posterSrc, v
     }}
     onClick={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
     <DigitalPhotoFrame src={posterSrc} width={FRAME.width} height={FRAME.height} screenInset={[FRAME.inset, FRAME.inset]}
-      screenTexture={selected ? playback.texture : null} hovered={hovered} active={selected} reducedMotion={reducedMotion} />
+      screenTexture={selected ? playback.texture : null} active={selected} reducedMotion={reducedMotion} />
     <group ref={frame} position={[0, CENTER_Y, 0]} rotation={[FRAME.tilt, 0, 0]}>
       {selected && videoSrc && <Html position={[FRAME.width / 2 - FRAME.inset, -FRAME.height / 2 + FRAME.inset, .015]} zIndexRange={[40, 36]}>
         <button className="proposal-screen-fullscreen" type="button" aria-label="Watch recording fullscreen" title="Fullscreen"

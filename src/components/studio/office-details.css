@@ -12,7 +12,7 @@
 .office-detail-controls { display: flex; gap: 8px; margin: 20px 0; }
 .office-detail-controls button { min-height: 44px; padding: 8px 16px; border: 1px solid var(--studio-line); border-radius: 4px; color: var(--studio-muted); background: transparent; font-size: 12px; }
 .office-detail-controls button[aria-pressed='true'] { background: var(--studio-paper); border-color: var(--studio-teal); color: var(--studio-teal); }
-.office-detail-controls button:hover { color: var(--studio-teal); }
+.office-detail-controls button[data-office-hover] { color: var(--studio-teal); }
 .office-personal-profile { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 20px; margin: 24px 0; }
 .office-personal-profile img { width: 96px; height: 160px; object-fit: contain; }
 .office-personal-profile strong { font-size: 16px; }

@@ -1,0 +1,233 @@
+// node scripts/test-office-hover.mjs [public build] [evidence directory]
+import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { chromium } from 'playwright-core';
+import { observeScene } from './office-test-scene.mjs';
+import { startPublicPreview } from './preview-public-build.mjs';
+
+const out = process.argv[3] ?? '.omo/evidence/hover-lane';
+await mkdir(out, { recursive: true });
+const server = await startPublicPreview(process.argv[2] ?? 'dist', 4397);
+const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage({ viewport: {width: 1280, height: 800}, timezoneId: 'Asia/Seoul' });
+const errors = [];
+page.on('pageerror', error => errors.push(error.message));
+await page.route('**/api/visits*', r => r.fulfill({ status: 204 }));
+await page.addInitScript(observeScene);
+const capture = name => page.screenshot({ path: out + '/' + name + '.png' });
+const report = { errors, sweeps: [], panels: [] };
+const save = () => writeFile(out + '/sweep.json', JSON.stringify(report, null, 2));
+
+// Independently enumerate tap handlers. Exercise the registered R3F callbacks even
+// for tiny/occluded targets, then inspect the actual low-tier draw materials.
+async function sweep(mode) {
+  // Idle detail replaces the blank board after the approach. Start the
+  // identity assertion only when the photographic cover/page is present.
+  if (mode !== 'front') {
+    const id = mode.includes('CSRS') ? 'csrs' : mode.includes('Sanchaekgire') ? 'woodpecker' : 'rhoton';
+    const name = (mode.endsWith('cover') ? 'book-cover-' : 'book-right-page-') + id;
+    await page.waitForFunction(n => !!office().scene.getObjectByName(n), name);
+    await page.waitForTimeout(500);
+  }
+  const result = await page.evaluate(async mode => {
+    const { gl, scene, internal, invalidate, raycaster, camera } = office();
+    const canvas = gl.domElement;
+    const programs = () => gl.info.programs.map(p => p.id).sort((a, b) => a - b).join(',');
+    const lights = () => {
+      const list = [];
+      scene.traverse(o => { if (o.isLight) list.push([o.id, o.visible]); });
+      return JSON.stringify(list);
+    };
+    const programsBefore = programs(), lightsBefore = lights();
+    const ctx = gl.getContext(), link = ctx.linkProgram, compile = ctx.compileShader;
+    let links = 0, compiles = 0;
+    ctx.compileShader = function(...args) { compiles++; return compile.apply(this, args); };
+    ctx.linkProgram = function(...args) { links++; return link.apply(this, args); };
+    const handlers = o => o.__r3f.handlers;
+    const pick = o => handlers(o).onClick || handlers(o).onPointerUp;
+    const pages = o => /^(hinged-front-cover|book-next-)/.test(o.name);
+    const objects = [...internal.interaction].filter(o => mode === 'front' || pages(o));
+    const actions = objects.filter(pick);
+    const extra = objects.filter(o => !pick(o) && (handlers(o).onPointerOver || handlers(o).onPointerEnter)).map(o => o.name);
+    const rows = [];
+    const render = gl.render;
+    function materials(o) {
+      const list = [];
+      o.traverseVisible(m => {
+        if (m.isMesh) for (const f of [m.material].flat()) {
+          if (f.visible && f.colorWrite) list.push([m.id, f.id, f.color?.toArray(), f.emissive?.toArray(), f.emissiveIntensity, f.opacity]);
+        }
+      });
+      return list;
+    }
+    function frame(o) {
+      return new Promise(resolve => {
+        gl.render = function(...args) {
+          if (args[0] !== scene) return render.apply(this, args);
+          gl.render = render;
+          const list = materials(o);
+          render.apply(this, args);
+          resolve(list);
+        };
+        invalidate();
+      });
+    }
+    try {
+      for (const o of actions) {
+        const h = handlers(o);
+        const name = o.name === 'hinged-front-cover' ? o.name + '/' + o.parent.name : o.name;
+        const event = { ray: raycaster.ray, camera, distance: 0, eventObject: o, object: o, stopPropagation() {}, buttons: 0, pointerType: 'mouse' };
+        const cursor = () => getComputedStyle(canvas).cursor === 'pointer';
+        h.onPointerOver?.({...event, pointerType:'touch'});
+        const touch = cursor();
+        h.onPointerOut?.(event);
+        h.onPointerMove?.({...event, buttons:1});
+        const drag = cursor();
+        h.onPointerOut?.(event);
+        const before = await frame(o);
+        h.onPointerOver?.(event);
+        h.onPointerMove?.(event);
+        const during = await frame(o);
+        const pointer = cursor();
+        h.onPointerOut?.(event);
+        const after = await frame(o);
+        const identity = arr => JSON.stringify(arr.map(x => x.slice(0,2)));
+        const changed = during.filter((v,i) => JSON.stringify(v) !== JSON.stringify(before[i])).length;
+        rows.push({ name, pointer, touch, drag, stuck: cursor(), changed, meshes: before.length,
+          stable: identity(before) === identity(during) && identity(before) === identity(after),
+          programsStable: programs() === programsBefore, lightsStable: lights() === lightsBefore });
+      }
+    } finally { gl.render = render; ctx.linkProgram = link; ctx.compileShader = compile; }
+    return { mode, clicks: actions.length, hovers: rows.filter(r => r.pointer && r.changed).length,
+      programsBefore, programsAfter: programs(), links, compiles, extra, rows };
+  }, mode);
+  report.sweeps.push(result);
+  await save();
+  console.log(mode, result.clicks, result.hovers, 'links', result.links, 'extra', result.extra,
+    result.rows.filter(r => !r.pointer || !r.changed || !r.stable || !r.programsStable || !r.lightsStable));
+}
+
+async function panel(mode) {
+  const rows = await page.evaluate(() => {
+    const targets = document.querySelectorAll(':is(.studio,.slide-viewer,.tv-teaching-expanded,.room-photo-viewer,.office-music-portal) :is(button:enabled, a[href], input:enabled, select:enabled, summary, [data-dial], [role=slider], [data-engage])');
+    return Array.from(targets).filter(o => !o.closest('[inert],.office-secret-trigger,.whisky-lecture-trigger,[aria-disabled=true]') && o.getClientRects().length && getComputedStyle(o).pointerEvents !== 'none'
+      && o.checkVisibility({ visibilityProperty: true, opacityProperty: true })).map(o => {
+      const name = o.dataset.dial || o.getAttribute('aria-label') || o.title || o.innerText?.trim().slice(0,60) || o.className;
+      const send = (type, pointerType) => o.dispatchEvent(new PointerEvent(type, {bubbles:true, pointerType}));
+      send('pointerover','touch');
+      const touch = o.hasAttribute('data-office-hover');
+      send('pointerout','touch');
+      send('pointerover','mouse');
+      const s = getComputedStyle(o);
+      const pointer = s.cursor === 'pointer', accent = o.hasAttribute('data-office-hover') && (s.filter !== 'none' || s.outlineStyle !== 'none');
+      send('pointerout','mouse');
+      return { name, pointer, accent, touch, track:o.dataset.track, stuck:o.hasAttribute('data-office-hover') };
+    });
+  });
+  report.panels.push({ mode, rows });
+  console.log(mode, rows.length, rows.filter(r => !r.pointer || !r.accent || r.touch || r.stuck));
+  await save();
+}
+
+try {
+  await page.goto(server.origin);
+  await page.waitForFunction(() => window.office()?.controls && performance.getEntriesByName('han-detail-complete').length, null, { timeout: 90000 });
+  await page.waitForTimeout(3500);
+  await capture('front');
+  await sweep('front');
+  report.mouse = [];
+  for (const [name,x,y,expected] of [
+    ['floor',220,710,false], ['window',210,368,true], ['lamp',57,350,false], ['monitor',420,442,true],
+    ['chair',350,451,false], ['sofa',608,592,false],
+  ]) {
+    await page.mouse.move(x,y);
+    await page.waitForTimeout(400);
+    const pointer = await page.evaluate(() => getComputedStyle(office().gl.domElement).cursor === 'pointer');
+    report.mouse.push({name, x, y, expected, pointer});
+    console.log(name, pointer);
+    if (expected) await capture(name);
+  }
+  await page.mouse.move(0,0);
+  await panel('front');
+  for (const exhibit of ['ai', 'education', 'research', 'projects', 'family', 'award-photo']) {
+    await page.evaluate(id => {
+      history.pushState(null, '', '/?exhibit=' + id);
+      dispatchEvent(new PopStateEvent('popstate'));
+    }, exhibit);
+    await page.waitForFunction(id => document.querySelector('.studio').dataset.selected === id, exhibit);
+    await page.waitForTimeout(2500);
+    await panel(exhibit);
+    await page.evaluate(() => { history.pushState(null, '', '/'); dispatchEvent(new PopStateEvent('popstate')); });
+    await page.waitForTimeout(1200);
+  }
+  await page.evaluate(() => { history.pushState(null, '', '/?exhibit=books'); dispatchEvent(new PopStateEvent('popstate')); });
+  await page.waitForTimeout(3000);
+  await panel('books');
+  await sweep('cover');
+  await page.locator('.office-book-pages button').nth(1).click();
+  await page.waitForTimeout(2500);
+  await sweep('spread');
+  await capture('books');
+  for (const title of ['CSRS 50th', 'Sanchaekgire', 'Benzel’s Spine Surgery · Volume 1']) {
+    await page.locator('.office-book-catalog summary').click();
+    await page.locator('.office-book-catalog button').filter({hasText:title}).click();
+    await page.waitForTimeout(2000);
+    if (title.startsWith('Benzel')) {
+      assert.equal(await page.evaluate(() => office().internal.interaction.filter(o => /^(hinged-front-cover|book-next-)/.test(o.name)).length),0);
+      break;
+    }
+    await sweep(title + ' cover');
+    await page.locator('.office-book-pages button').nth(1).click();
+    await page.waitForTimeout(1800);
+    await sweep(title + ' spread');
+  }
+  await page.evaluate(() => { history.pushState(null, '', '/'); dispatchEvent(new PopStateEvent('popstate')); });
+  await page.waitForTimeout(2000);
+  const open = async name => {
+    await page.getByRole('button', { name, exact: true }).press('Enter');
+    await page.waitForTimeout(2500);
+  };
+  await open('Inspect vintage stereo');
+  await panel('receiver');
+  await page.locator('[data-dial="volume"]').hover({timeout:5000});
+  await capture('receiver');
+  await page.getByRole('button', {name:'Receiver EQ',exact:true}).click();
+  await page.locator('.receiver-eq').waitFor();
+  await panel('EQ');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(1000);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(1600);
+  await open('Inspect LP rack');
+  await panel('LP');
+  await page.locator('[data-lp-id="3"]').hover({timeout:5000});
+  await capture('lp');
+  const albums = await page.locator('[data-lp-id]').evaluateAll(nodes => nodes.map(o => o.dataset.lpId));
+  for (const id of albums) {
+    await page.locator('[data-lp-id="' + id + '"]').click();
+    await page.locator('.lp-tracks').waitFor({timeout:5000});
+    await page.waitForFunction(() => document.querySelector('.lp-tracks')?.checkVisibility({opacityProperty:true}));
+    await panel('tracks ' + id);
+    assert.equal(report.panels.at(-1).rows.filter(r => r.track).length, await page.locator('.lp-tracks button:enabled').count());
+    await page.locator('.lp-back').click();
+  }
+  for (const m of report.mouse) assert.equal(m.pointer,m.expected,m.name);
+  assert(report.sweeps[0].clicks >= 49);
+  assert.equal(albums.length, 10);
+  for (const s of report.sweeps) {
+    assert(s.clicks > 0);
+    assert(s.rows.every(r => r.meshes > 0));
+    assert.equal(s.clicks, s.hovers);
+    assert.deepEqual(s.extra, []);
+    assert.equal(s.programsBefore, s.programsAfter);
+    assert.equal(s.links, 0);
+    assert.equal(s.compiles, 0);
+    for (const r of s.rows) assert(r.stable && r.programsStable && r.lightsStable && !r.stuck && !r.touch && !r.drag, r.name);
+  }
+  for (const {rows} of report.panels) for (const r of rows) assert(r.pointer && r.accent && !r.stuck && !r.touch, r.name);
+  assert.deepEqual(errors, []);
+} finally {
+  await save();
+  await browser.close();
+  await server.close();
+}
