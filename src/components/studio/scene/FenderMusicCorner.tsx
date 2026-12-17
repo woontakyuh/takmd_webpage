@@ -1,13 +1,14 @@
 import { ACADEMIC_OFFICE } from './roomEdition';
 import { Html } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Vector3 } from 'three';
 import type { Group } from 'three';
 import { OfficeIcon } from '../OfficeIcon';
 import { useArrangement } from '../arrangement';
 import { focusFov } from './config';
-import { Cable } from './Cable';
+import { guitarHardware } from './guitarLead';
+import { useDisposeGeometry } from './SeatingGeometry';
 import { AMP_LOCAL } from './shelfLayout';
 import { DeluxeReverb } from './DeluxeReverb';
 import { FenderStrat } from './FenderStrat';
@@ -21,13 +22,20 @@ export const FENDER_MUSIC_CORNER_BOUNDS = {
   max: [AMP_LOCAL[0] + .38, 1.112, .20],
 } as const;
 
-const [ampX, , ampZ] = AMP_LOCAL;
-const guitarLead = [
-  [.075, .225, -.018], [.101, .207, .035], [.116, .129, .123], [.119, .030, .156],
-  [.167, .005, .185], [.232, .005, .15], [.237, .005, .075],
-  [ampX - .26, .006, ampZ + .30], [ampX - .26, .026, ampZ + .24],
-  [ampX - .26, .22, ampZ + .218], [ampX - .26, .33, ampZ + .196], [ampX - .26, .342, ampZ + .142],
-] as const;
+const [ampX] = AMP_LOCAL;
+
+function InstrumentLead() {
+  const hardware = useMemo(guitarHardware, []);
+  useDisposeGeometry(hardware);
+  return <>
+    <mesh name="Stratocaster jack plug" geometry={hardware.plug} castShadow receiveShadow>
+      <meshStandardMaterial color="#e8e6de" metalness={.79} roughness={.22} />
+    </mesh>
+    <mesh name="Guitar instrument lead" geometry={hardware.cable} castShadow receiveShadow>
+      <meshStandardMaterial color="#191918" roughness={.78} />
+    </mesh>
+  </>;
+}
 
 export function FenderMusicCorner({ reducedMotion = false }: { readonly reducedMotion?: boolean }) {
   const corner = useRef<Group>(null);
@@ -76,9 +84,7 @@ export function FenderMusicCorner({ reducedMotion = false }: { readonly reducedM
           onClick={event => { event.stopPropagation(); if (event.detail === 0) approach(); }} />
       </Html>}
     </group>
-    {ACADEMIC_OFFICE && <>
-      <Cable radius={.0038} segments={56} points={guitarLead} />
-    </>}
+    {ACADEMIC_OFFICE && <InstrumentLead />}
     {selected && <Html fullscreen zIndexRange={[35, 30]} style={{ pointerEvents: 'none' }}
       calculatePosition={(_object, _camera, viewport) => [viewport.width / 2, viewport.height / 2]}>
       <button ref={close} className="whisky-lecture-close" type="button" aria-label="Close music corner"

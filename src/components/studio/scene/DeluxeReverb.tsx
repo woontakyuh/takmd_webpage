@@ -1,10 +1,48 @@
 import { useEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
-import { CanvasTexture, SRGBColorSpace } from 'three';
+import { CanvasTexture, CylinderGeometry, Float32BufferAttribute, PlaneGeometry, SRGBColorSpace } from 'three';
 import { Block, Rod } from './Primitives';
 import { FenderBadge } from './FenderBadge';
+import { inputHardware, inputX } from './guitarLead';
+import { ACADEMIC_OFFICE } from './roomEdition';
+import { block, join, useDisposeGeometry } from './SeatingGeometry';
 
 export const DELUXE_REVERB_DIMENSIONS = { width: 0.622, height: 0.445, depth: 0.241 } as const;
+
+const knobs = [-.197,-.158,-.119,-.006,.036,.078,.12,.162,.204];
+const labels = ['VOLUME','TREBLE','BASS','VOLUME','TREBLE','BASS','REVERB','SPEED','INTENSITY'];
+
+// Reserve the upper quarter of the existing grille canvas for the silk screen.
+function faceplate(c: CanvasRenderingContext2D) {
+  c.globalAlpha = 1;
+  c.globalCompositeOperation = 'multiply';
+  c.fillStyle = '#b4b2a8';
+  c.fillRect(0,0,768,512);
+  c.globalCompositeOperation = 'source-over';
+  c.fillStyle = '#171817';
+  c.fillRect(0,0,768,128);
+  c.fillStyle = '#f3eee3';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.font = 'bold 12px Arial';
+  const px = (x: number) => 384 + x * 768 / .568;
+  for (const [i,x] of inputX.entries()) {
+    if (i % 2 === 0) {
+      const center = px((x + inputX[i+1]) / 2);
+      c.fillText(i ? 'VIBRATO' : 'NORMAL', center, 14);
+      c.fillText('INPUTS', center, 103);
+    }
+    c.fillText(i % 2 ? '2' : '1', px(x), 40);
+  }
+  for (const [i,x] of knobs.entries()) {
+    c.fillText(labels[i], px(x), 106, 48);
+    for (let j=0; j<10; j++) {
+      const angle = (j/9 - .5) * 4.6;
+      c.fillRect(px(x)+Math.sin(angle)*22-1, 67-Math.cos(angle)*30, 2, 3);
+    }
+  }
+  c.fillText('PILOT',px(.252),106);
+}
 
 function useGrilleTexture(): CanvasTexture {
   const anisotropy = useThree(state => Math.min(8, Math.max(1, state.gl.capabilities.getMaxAnisotropy())));
@@ -28,6 +66,7 @@ function useGrilleTexture(): CanvasTexture {
         context.strokeStyle = '#3d3e3b';
         context.beginPath(); context.moveTo(x, 0); context.lineTo(x - 512, 512); context.stroke();
       }
+      faceplate(context);
     }
     const result = new CanvasTexture(canvas);
     result.colorSpace = SRGBColorSpace;
@@ -38,31 +77,49 @@ function useGrilleTexture(): CanvasTexture {
   return texture;
 }
 
+function panelGeometry() {
+  const linen = block([.584,.25,.012], [0,.171,.126], .004);
+  const plate = new PlaneGeometry(.568,.069).translate(0,.344,.13215);
+  for (const part of [linen, plate]) {
+    const uv = part.attributes.uv;
+    for (let i=0; i<uv.count; i++) {
+      uv.setY(i, part === linen ? .008 + .734 * uv.getY(i) : .758 + .234 * uv.getY(i));
+    }
+  }
+  const controls = knobs.flatMap(x => {
+    const knob = new CylinderGeometry(.012,.012,.012,16).rotateX(Math.PI/2).translate(x,.342,.1382);
+    knob.setAttribute('color', new Float32BufferAttribute(new Float32Array(knob.attributes.position.count * 3).fill(.009),3));
+    const pointer = block([.0018,.007,.0008],[x,.3495,.1446]);
+    return [knob,pointer];
+  });
+  return { face: join([linen,plate]), controls: join(controls), inputs: inputHardware(ACADEMIC_OFFICE) };
+}
+
 function ControlPanel() {
-  return <group position={[0, 0.344, 0.126]}>
-    <Block size={[0.574, 0.075, 0.012]} color="#171817" radius={0.004} roughness={0.38} metalness={0.18} />
-    {[-0.26, -0.235, -0.205, -0.18, -0.13, -0.092, -0.052, -0.005, 0.035, 0.078, 0.12, 0.164, 0.206].map((x, index) =>
-      <group key={x} position={[x, -0.002, 0.012]}>
-        <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
-          <cylinderGeometry args={[index < 4 ? 0.009 : 0.012, index < 4 ? 0.009 : 0.012, 0.012, 20]} />
-          <meshStandardMaterial color={index < 4 ? '#242522' : '#171817'} roughness={0.48} />
-        </mesh>
-        {index >= 4 && <mesh position={[0, 0.008, 0.019]} rotation={[Math.PI / 2, 0, 0]}>
-          <boxGeometry args={[0.0018, 0.007, 0.0018]} /><meshStandardMaterial color="#efeee7" roughness={0.72} />
-        </mesh>}
-      </group>)}
-    <mesh position={[0.252, 0.004, 0.014]}>
+  const grille = useGrilleTexture();
+  const parts = useMemo(panelGeometry, []);
+  useDisposeGeometry(parts);
+  return <group>
+    <Block size={[.574,.075,.012]} position={[0,.344,.126]} color="#171817" radius={.004} roughness={.38} metalness={.18} />
+    <mesh geometry={parts.face} castShadow receiveShadow>
+      <meshStandardMaterial map={grille} roughness={.86} />
+    </mesh>
+    <mesh name="Deluxe Reverb input jacks" geometry={parts.inputs} castShadow receiveShadow>
+      <meshStandardMaterial color="#e8e6de" metalness={.79} roughness={.22} />
+    </mesh>
+    <mesh geometry={parts.controls} castShadow receiveShadow>
+      <meshStandardMaterial vertexColors roughness={.48} />
+    </mesh>
+    <mesh position={[.252,.348,.14]}>
       <sphereGeometry args={[0.008, 18, 10]} /><meshStandardMaterial color="#a71912" emissive="#7e0d09" emissiveIntensity={0.22} roughness={0.3} />
     </mesh>
   </group>;
 }
 
 export function DeluxeReverb() {
-  const grille = useGrilleTexture();
   return <group name="Fender 65 Deluxe Reverb amplifier">
     <Block size={[0.622, 0.39, 0.241]} position={[0, 0.215, 0]} color="#171816" radius={0.018} roughness={0.88}
       material={{ bumpScale: 0.002 }} />
-    <Block size={[0.584, 0.25, 0.012]} position={[0, 0.171, 0.126]} color="#b4b2a8" radius={0.004} texture={grille} roughness={0.86} />
     <Block size={[0.606, 0.016, 0.014]} position={[0, 0.302, 0.128]} color="#171817" radius={0.003} roughness={0.76} />
     <ControlPanel />
     <group position={[-0.185, 0.247, 0.134]}><FenderBadge /></group>
