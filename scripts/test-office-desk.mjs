@@ -46,12 +46,16 @@ async function run(profile){
         const top = bounds('28 mm continuous laminate'), keyboard = bounds('Wireless keyboard');
         const lcd = bounds('Desk monitor screen'), body = bounds('Monitor display and ScreenBar');
         const mini = bounds('Exhibit projects'), clamp = bounds('Rear edge clamp');
+        const dial = bounds('ScreenBar Halo 2 wireless dial'), mat = bounds('Desk mat');
+        const dialClearance = { mini: mini.min.x - dial.max.x, lower: mini.max.y - dial.max.y,
+          freeDepth: dial.min.z - top.min.z, mat: dial.min.z - mat.max.z,
+          clamp: clamp.min.x - dial.max.x, base: dial.min.y - top.max.y };
         const seat = scene.getObjectByName('Desk chair').getWorldPosition(camera.position.clone());
         const eye = seat.clone().add(camera.position.clone().set(0,state==='sit'?1.20:1.58,.22));
         const screen = panel.getWorldPosition(camera.position.clone());
         const sight = window.deskSight(eye.toArray());
         const normal = panel.getWorldDirection(camera.position.clone());
-        return {state, normal:normal.toArray(), seat:seat.toArray(), eye:eye.toArray(), screen:screen.toArray(),
+        return {state, dialClearance, normal:normal.toArray(), seat:seat.toArray(), eye:eye.toArray(), screen:screen.toArray(),
           miniCenterX:(mini.max.x+mini.min.x)/2, clampGap:clamp.min.x-mini.max.x,
           miniToKeys:mini.min.z-keyboard.max.z, miniRearInset:top.max.z-mini.max.z,
           eyeDistance:eye.distanceTo(screen), rearInset:top.max.z-body.min.z, clearDepth:body.min.z-top.min.z,
@@ -61,6 +65,10 @@ async function run(profile){
       await writeFile(out+'/'+profile+'-'+state+'-fit.json',JSON.stringify(data,null,2));
       // 운탁씨 요청 “현재 방에 모니터는 더 높이고” replaces the previous eye-height limit.
       const seatedTop = data.screenTop - (state === 'stand' ? .35 : 0);
+      const gap = data.dialClearance;
+      if (gap.mini < .02 || gap.mini > .03 || gap.lower <= 0 || gap.freeDepth < .55 ||
+          gap.mat <= 0 || gap.clamp <= 0 || Math.abs(gap.base) > .001)
+        errors.push(state + ' Halo dial clearance ' + JSON.stringify(gap));
       if (Math.abs(data.miniCenterX)>.001 || data.clampGap<.02 || data.clampGap>.04 ||
           data.miniRearInset<0 || data.miniRearInset>.04 || data.miniToKeys<.30 ||
           Math.abs(data.seat[2]+2.59)>.001 || data.rearInset>.12 || data.clearDepth<.55 ||

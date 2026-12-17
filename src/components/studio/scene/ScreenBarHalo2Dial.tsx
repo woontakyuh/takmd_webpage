@@ -1,22 +1,15 @@
 import { useSceneAction } from './useSceneAction';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useLayoutEffect, useMemo } from 'react';
+import { useThree } from '@react-three/fiber';
+import { useArrangement } from '../arrangement';
 import type { ReactNode } from 'react';
 import { CanvasTexture, CylinderGeometry, SRGBColorSpace } from 'three';
 import type { StudioSceneProps } from '../types';
 import type { Point } from './config';
-import { ROOM } from './config';
-import { M4_MAC_MINI } from './MacMini';
+import { HALO_DIAL as DIAL, haloDialFocus, haloDialId, haloPanelBounds } from './haloDialLayout';
+import { useSceneInspection } from './SceneInspection';
+import { deskLift } from './motionDeskLayout';
 import { useRoomControlPanelAnchor } from './useRoomControlPanelAnchor';
-
-const DIAL = {
-  diameter: 0.074,
-  maxHeight: 0.0395,
-  baseHeight: 0.0022,
-  metalRadius: 0.037,
-  rotatingRingRadius: 0.0355,
-  glassRadius: 0.034,
-  topTilt: Math.PI / 18,
-} as const;
 
 const TILT_TANGENT = Math.tan(DIAL.topTilt);
 const TOP_CENTER_HEIGHT = DIAL.maxHeight - DIAL.metalRadius * TILT_TANGENT;
@@ -25,18 +18,49 @@ const SURFACE_ROTATION = -Math.PI / 2 + DIAL.topTilt;
 
 type HaloDialProps = {
   readonly position: Point;
+  readonly preserveView: boolean;
 } & Pick<StudioSceneProps, 'halo' | 'onHaloControls' | 'roomControlPanel'>;
 
-export function ScreenBarHalo2Dial({ position, halo, onHaloControls, roomControlPanel }: HaloDialProps) {
+export function ScreenBarHalo2Dial({ position, preserveView, halo, onHaloControls, roomControlPanel }: HaloDialProps) {
   const shell = useMemo(() => createSlopedDialShell(), []);
   const display = useHaloDialDisplay(halo);
-  const { handlers } = useSceneAction({ disabled: false, onActivate: onHaloControls });
-  const miniTop = useMemo(() => [-1, 1].flatMap(x => [-1, 1].map((z): Point => [
-    ROOM.macMini.position[0] - position[0] + x * M4_MAC_MINI.size[0] / 2,
-    ROOM.macMini.position[1] - position[1] + M4_MAC_MINI.size[1],
-    ROOM.macMini.position[2] - position[2] + z * M4_MAC_MINI.size[2] / 2,
-  ])), [position]);
-  const dialGroup = useRoomControlPanelAnchor('halo', roomControlPanel, miniTop);
+  const { scene, size } = useThree();
+  const { editing } = useArrangement();
+  const { inspection, setInspection } = useSceneInspection();
+  const dialGroup = useRoomControlPanelAnchor('halo', roomControlPanel, haloPanelBounds);
+  const { handlers } = useSceneAction({
+    disabled: editing,
+    onActivate: () => {
+      onHaloControls();
+      const panel = roomControlPanel?.current;
+      if (!panel || !dialGroup.current || preserveView || inspection || deskLift(scene).moving) return;
+      setInspection(haloDialFocus(dialGroup.current, size.width, size.height, panel.offsetHeight || 380));
+    },
+  });
+
+  useLayoutEffect(() => {
+    const panel = roomControlPanel?.current;
+    if (!panel || inspection?.id !== haloDialId) return;
+    // The popover owns its close button, light dismiss and Escape. Only undo
+    // a camera move made by this dial, never another exhibit's inspection.
+    const sync = (event?: Event) => {
+      if (!panel.matches(':popover-open') || panel.dataset.device !== 'halo') {
+        if (event?.type === 'toggle') setInspection(null);
+        return;
+      }
+      if (!dialGroup.current) return;
+      const pose = haloDialFocus(dialGroup.current, size.width, size.height, panel.offsetHeight);
+      if (pose.offsetX !== inspection.offsetX || pose.offsetY !== inspection.offsetY ||
+          pose.position.some((v, i) => Math.abs(v - inspection.position[i]) > 1e-5)) setInspection(pose);
+    };
+    const resize = new ResizeObserver(() => sync());
+    resize.observe(panel);
+    panel.addEventListener('toggle', sync);
+    return () => {
+      resize.disconnect();
+      panel.removeEventListener('toggle', sync);
+    };
+  }, [inspection, setInspection, dialGroup, roomControlPanel, size.width, size.height]);
   useEffect(() => () => shell.dispose(), [shell]);
 
   return <group ref={dialGroup} name="ScreenBar Halo 2 wireless dial" position={[...position]} {...handlers}>

@@ -9,6 +9,8 @@ import { ACADEMIC_OFFICE } from '../src/components/studio/scene/roomEdition';
 import { MONITOR_SCREEN } from '../src/components/studio/scene/monitorReading';
 import { MonitorArm } from '../src/components/studio/scene/MonitorArm';
 import { Block } from '../src/components/studio/scene/Primitives';
+import { HALO_DIAL, haloDialFocus, haloDialPosition, haloPanelBounds } from '../src/components/studio/scene/haloDialLayout';
+import { getRoomControlPanelPosition } from '../src/components/studio/roomControlPanelPosition';
 import { M4_MAC_MINI } from '../src/components/studio/scene/MacMini';
 
 const elevation = pose => {
@@ -63,9 +65,11 @@ function blockedTopPoints(pose) {
   }
   for (let x = -4; x <= 4; x++) for (let z = -4; z <= 4; z++) {
     if (x * x + z * z > 16) continue;
-    sightline(deskPoint(0.546 + x * 0.034 / 4,
-      0.0185 + ROOM.desk.height + 0.033 - z * 0.034 / 4 * Math.tan(Math.PI / 18),
-      0.112 + z * 0.034 / 4), `dial ${x},${z}`);
+    const [dx, dy, dz] = haloDialPosition;
+    const offset = z * HALO_DIAL.glassRadius / 4;
+    sightline(deskPoint(dx + x * HALO_DIAL.glassRadius / 4,
+      dy + HALO_DIAL.maxHeight - (HALO_DIAL.metalRadius + offset) * Math.tan(HALO_DIAL.topTilt),
+      dz + offset), `dial ${x},${z}`);
   }
   return blocked;
 }
@@ -75,7 +79,11 @@ describe('object reading camera composition', () => {
     let meshes = 0;
     scene.traverse(object => { if (object.isMesh) meshes += 1; });
     expect(meshes).toBeGreaterThan(30);
-    expect(blockedTopPoints({ position: [0, .94, ROOM.monitor.position[2]+.22] }).length).toBeGreaterThan(0);
+    // At the new rear position a 94 cm eye can see underneath the raised
+    // monitor. Aim past the back of the display from above its top instead.
+    const blocked = blockedTopPoints({ position: [0, 1.45, ROOM.monitor.position[2] + .22] });
+    expect(blocked.some(point => point.startsWith('dial '))).toBe(true);
+    expect(blocked.some(point => point.startsWith('mini '))).toBe(true);
   });
   for (const [name, pose] of [['desktop', FOCUS.projects], ['mobile', MOBILE_FOCUS.projects]]) {
     test(`Given the production monitor and arm, when viewing the Mac mini on ${name}, then its full top and Halo remain visible from the front`, () => {
@@ -84,6 +92,36 @@ describe('object reading camera composition', () => {
       const toEye = new Vector3(...pose.position).sub(new Vector3(...ROOM.monitor.position));
       expect(toEye.dot(screenNormal)).toBeGreaterThan(0.1);
       expect(blockedTopPoints(pose)).toEqual([]);
+    });
+  }
+  for (const [width, height] of [[1280, 800], [815, 440], [768, 1024], [393, 852], [375, 667]]) {
+    test(`Halo and Mac mini clear the monitor and the controls at ${width}×${height}`, () => {
+      const dial = new Group();
+      dial.rotation.y = ROOM.desk.rotation;
+      dial.position.copy(deskPoint(...haloDialPosition));
+      const panel = { width: 280, height: 380 };
+      const pose = haloDialFocus(dial, width, height, panel.height);
+      expect(blockedTopPoints(pose)).toEqual([]);
+      const camera = new PerspectiveCamera(focusFov(null, width < 760, width, height), width / height, .015, 60);
+      camera.position.set(...pose.position);
+      camera.lookAt(...pose.target);
+      camera.setViewOffset(width, height, pose.offsetX, pose.offsetY, width, height);
+      camera.updateMatrixWorld(true);
+      const project = point => {
+        const q = dial.localToWorld(new Vector3(...point)).project(camera);
+        return { x: (1 + q.x) * width / 2, y: (1 - q.y) * height / 2 };
+      };
+      const corners = haloPanelBounds.map(project);
+      const bounds = { left: Math.min(...corners.map(p => p.x)), right: Math.max(...corners.map(p => p.x)),
+        top: Math.min(...corners.map(p => p.y)), bottom: Math.max(...corners.map(p => p.y)) };
+      expect(bounds.left).toBeGreaterThan(8);
+      expect(bounds.right).toBeLessThan(width - 8);
+      expect(bounds.top).toBeGreaterThan(8);
+      expect(bounds.bottom).toBeLessThan(height - 8);
+      const { left, top } = width < 760 ? { left: width - panel.width - 8, top: height - panel.height - 8 }
+        : getRoomControlPanelPosition(project([0, 0, 0]), panel, { width, height }, bounds);
+      expect(bounds.bottom < top || bounds.top > top + panel.height ||
+        bounds.right < left || bounds.left > left + panel.width).toBe(true);
     });
   }
   test('Given the approved large folio, when entering desktop research, then its camera becomes more top-down at the same distance', () => {

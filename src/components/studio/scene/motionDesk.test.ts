@@ -6,7 +6,8 @@ import { MONITOR_ARM } from './MonitorArm';
 import { MONITOR_SCREEN, monitorReadingPose } from './monitorReading';
 import { M4_MAC_MINI } from './MacMini';
 import { DESKER, advanceLift, createLift, deskTravel, toggleLift } from './motionDeskLayout';
-import { FAMILY_PHOTO, FOCUS, MOBILE_FOCUS, MONITOR, ROOM } from './config';
+import { HALO_DIAL, haloDialPosition } from './haloDialLayout';
+import { deskPad, FAMILY_PHOTO, FOCUS, MOBILE_FOCUS, MONITOR, ROOM } from './config';
 
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, a + ' vs ' + b);
 
@@ -108,6 +109,22 @@ test('the Mac mini sits beside the rear clamp on axis and both project cameras a
     near(target[0], ROOM.desk.position[0] - x);
     near(target[2], ROOM.desk.position[2] - z);
     near(Math.atan2(position[1]-target[1], target[2]-position[2]) * 180 / Math.PI, 44);
+  }
+});
+
+test('the Halo dial is to the right of the Mini and clear of the clamp and work area at both heights', () => {
+  const [x, y, z] = haloDialPosition;
+  const radius = HALO_DIAL.diameter / 2;
+  const [mx, my, mz] = ROOM.macMini.position;
+  near(x - radius - mx - M4_MAC_MINI.size[0] / 2, .025);
+  near(z - mz, .058);
+  assert.ok(MONITOR_ARM.deskEdgeContact[0] + .116 / 2 < mx - M4_MAC_MINI.size[0] / 2);
+  assert.ok(z - radius > DESKER.centerZ - DESKER.depth / 2);
+  assert.ok(DESKER.centerZ + DESKER.depth / 2 - z - radius >= .55);
+  assert.ok(z + radius < deskPad.z - deskPad.depth / 2);
+  for (const lift of [0, deskTravel]) {
+    near(y + lift, DESKER.floor + ROOM.desk.height + lift);
+    near(my + lift + M4_MAC_MINI.size[1] - (y + lift + HALO_DIAL.maxHeight), .0105);
   }
 });
 

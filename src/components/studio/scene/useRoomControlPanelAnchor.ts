@@ -19,7 +19,8 @@ export function useRoomControlPanelAnchor(control: RoomControl, panel?: RefObjec
     if (localObstacle) {
       let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
       for (const corner of localObstacle) {
-        group.current.localToWorld(projected.set(...corner)).project(camera);
+        // getWorldPosition above has already updated the entire transform chain.
+        projected.set(...corner).applyMatrix4(group.current.matrixWorld).project(camera);
         const screenX = canvas.left + (projected.x + 1) * canvas.width / 2, screenY = canvas.top + (1 - projected.y) * canvas.height / 2;
         left = Math.min(left, screenX); right = Math.max(right, screenX);
         top = Math.min(top, screenY); bottom = Math.max(bottom, screenY);
