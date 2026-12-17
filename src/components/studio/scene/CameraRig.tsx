@@ -1,4 +1,4 @@
-import { riverSeat } from './OfficeSeat';
+import { riverSeatView } from './OfficeSeat';
 import { deskLift } from './motionDeskLayout';
 import { constrainOrbit, measureOrbitVolumes, orbitLimits, translateView } from './orbitBounds';
 import { useRenderTier, usePhone } from './Device';
@@ -167,7 +167,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   const previousAward = useRef(awardSubject);
   const previousTeaching = useRef(Boolean(tvTeachingPath));
   const userMoved = useRef(false);
-  const desiredFov = seat ? (seat === 'sofa' ? 70 : compact ? riverSeat.phoneFov : riverSeat.fov) : windowView ? 2 * Math.atan(Math.min(Math.tan(91 * Math.PI / 360), .94 * size.height / size.width) / windowZoom) * 180 / Math.PI
+  const desiredFov = seat ? (seat === 'sofa' ? 70 : riverSeatView(size.width / size.height).fov) : windowView ? 2 * Math.atan(Math.min(Math.tan(91 * Math.PI / 360), .94 * size.height / size.width) / windowZoom) * 180 / Math.PI
     : (inspection?.collection || (ACADEMIC_OFFICE && selected === 'award-photo')) ? focusFov(null, compact, size.width, size.height)
     : ((selected === 'education' && tvTeachingPath) || (ACADEMIC_OFFICE && !selected && viewCommand.view === 2)) ? teachingWallFov(size.width, size.height)
       : selected === 'ai' ? monitorReadingFov(size.width, size.height)
@@ -446,7 +446,9 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     const dx0 = inspection.target[0] - inspection.position[0];
     const dz0 = inspection.target[2] - inspection.position[2];
     const radius = Math.hypot(dx0, dz0);
-    const minTilt = seat === 'eames' ? riverSeat.downLimit : seat ? -.93 : -.58;
+    const minTilt = seat === 'eames'
+      ? Math.atan2(inspection.target[1] - inspection.position[1], radius) - .015
+      : seat ? -.93 : -.58;
     const limit = seat ? Math.PI / 3 : .35 + Math.atan(.94) - Math.atan(.94 / windowZoom);
     let start = 0, pitch = 0;
     const aim = (yaw: number, tilt: number) => {

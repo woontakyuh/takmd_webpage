@@ -12,7 +12,8 @@ const check = (condition, note) => {
   if (!condition) failures.push(note);
 };
 const distance = (a, b) => Math.hypot(...a.map((n, i) => n - b[i]));
-const profiles = mode === 'all' ? ['desktop', 'phone', 'low'] : mode === 'framing' ? ['desktop', 'phone'] : [mode];
+const profiles =
+  mode === 'all' ? ['desktop', 'phone', 'low'] : mode === 'framing' ? ['desktop', 'wide', 'phone'] : [mode];
 function instrumentation() {
   window.readSeat = () => {
     const { camera, controls, gl } = window.office();
@@ -37,6 +38,21 @@ function instrumentation() {
       calls: gl.info.render.calls,
       programs: gl.info.programs?.length,
     };
+  };
+  window.riverFraming = () => {
+    const { camera } = window.office();
+    const eye = camera.position;
+    const xFraction = (v) => (1 + v.project(camera).x) / 2;
+    // Project all corners of the side bay upright, including its 88 mm depth.
+    const rightEdge = Math.max(
+      ...[2.681, 2.769].flatMap((x) => [-0.693, -0.651].map((z) => xFraction(eye.clone().set(x, eye.y, z)))),
+    );
+    // Relative to the rear glazing, from the mapped island and bridge sites.
+    const landmarks = [47.2, 50, 54.6, 47.6].map((degrees) => {
+      const angle = (degrees * Math.PI) / 180;
+      return xFraction(eye.clone().add(eye.clone().set(Math.sin(angle), 0, -Math.cos(angle))));
+    });
+    return { rightEdge, landmarks };
   };
   // Sample the real mesh, never dispatch synthetic scene events.
   window.seatPoint = (name) => {
@@ -104,7 +120,11 @@ async function exercise(browser, profile, hour) {
     ...(phone
       ? { ...devices['iPhone 15'], viewport: { width: 393, height: 852 }, deviceScaleFactor: 3 }
       : {
-          viewport: low ? { width: 815, height: 440 } : { width: 1280, height: 800 },
+          viewport: low
+            ? { width: 815, height: 440 }
+            : profile === 'wide'
+              ? { width: 1920, height: 1080 }
+              : { width: 1280, height: 800 },
           deviceScaleFactor: low ? 1.25 : 1,
         }),
     timezoneId: 'Asia/Seoul',
@@ -299,10 +319,18 @@ async function exercise(browser, profile, hour) {
         label + ' occupied seat hidden',
       );
       check(
-        distance(seated.position, seat === 'sofa' ? [0, 1.0685, 3.04 - Math.sqrt(3) * 1.485] : [1.65, 1.0185, 0.41]) <
+        distance(seated.position, seat === 'sofa' ? [0, 1.0685, 3.04 - Math.sqrt(3) * 1.485] : [1.785, 1.0185, 0.571]) <
           0.004,
         label + ' eye',
       );
+      if (seat === 'eames') {
+        row.framing = await page.evaluate(() => window.riverFraming());
+        check(row.framing.rightEdge <= 0.12, label + ' mullion overlaps river');
+        check(
+          row.framing.landmarks.every((x) => x >= 0.12 && x <= 0.94),
+          label + ' island or bridge clipped',
+        );
+      }
       await snap(seat + '-seated');
       await page.keyboard.down('w');
       await page.waitForTimeout(250);
@@ -354,7 +382,8 @@ async function exercise(browser, profile, hour) {
             (row.down.position[1] - row.down.target[1]) /
               Math.hypot(row.down.position[0] - row.down.target[0], row.down.position[2] - row.down.target[2]),
           );
-          check(Math.abs(drop - 0.05) < 0.001, label + ' lower stop ' + drop);
+          const initial = Math.atan(seated.position[1] - seated.target[1]);
+          check(Math.abs(drop - initial - 0.015) < 0.001, label + ' lower stop ' + drop);
         }
         await snap(seat + '-down');
         await drag(0.14, 0.52, 0.9, 0.54);
@@ -424,7 +453,7 @@ try {
       ],
     });
     try {
-      for (const hour of low || mode === 'moved' || mode === 'framing' ? ['14'] : ['14', '21']) {
+      for (const hour of low || mode === 'moved' ? ['14'] : ['14', '21']) {
         await exercise(browser, profile, hour);
         await writeFile(join(folder, 'results-' + mode + '.json'), JSON.stringify({ rows, failures }, null, 2));
       }

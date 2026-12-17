@@ -1,4 +1,4 @@
-import { riverSeat } from './OfficeSeat';
+import { riverSeatView } from './OfficeSeat';
 import { compileShaders, shadersPending } from './compileShaders';
 import { deskTravelPass } from './deskTravelPass';
 import { folioReadingPose } from './folioFocus';
@@ -241,13 +241,14 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
           // SwiftShader specializes the side glazing at the first clipped
           // draw. Prepare the standing and seated views under the poster.
           if (scene.getObjectByName('Sit eames')) {
-            const [x, floor, z] = ROOM.lounge.position;
-            const { yaw } = riverSeat;
+            const { x, z, yaw, fov, drop } = riverSeatView(size.width / size.height);
+            const floor = ROOM.lounge.position[1];
             for (const rise of [.48, .28, 0]) {
               probe.position.set(x, floor + 1 + rise, z);
               probe.lookAt(x + Math.sin(yaw),probe.position.y,z + Math.cos(yaw));
-              probe.fov = MathUtils.lerp(riverSeat.fov, 60, rise * 2);
-              probe.setViewOffset(size.width, size.height, 0, .08 * size.height, size.width, size.height);
+              probe.fov = MathUtils.lerp(fov, 60, rise * 2);
+              const shift = drop / (2 * Math.tan(MathUtils.degToRad(probe.fov / 2)));
+              probe.setViewOffset(size.width, size.height, 0, shift * size.height, size.width, size.height);
               probe.updateMatrixWorld();
               gl.render(scene,probe);
             }
