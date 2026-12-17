@@ -29,7 +29,7 @@ function rumble() {
   return wav;
 }
 
-const preview = await startPublicPreview(process.argv[2] ?? 'dist', 4396);
+const preview = await startPublicPreview(process.argv[2] ?? 'dist', 4398);
 const browser = await chromium.launch({ channel: 'chrome', args: ['--mute-audio', '--enable-gpu', '--ignore-gpu-blocklist'] });
 try {
   for (const phone of [false, true]) {
@@ -68,23 +68,64 @@ try {
     if (!phone) {
       await page.evaluate(() => {
         const { camera, controls, invalidate, gl, scene } = window.office();
-        camera.position.set(0, 1.1, -1.7);
-        controls.target.set(0, 1, 3.04);
-        controls.update();
-        invalidate();
         const grille = scene.getObjectByName('AR-3a left linen grille');
-        window.excursion = () => gl.properties.get(grille.material).uniforms.uExcursion.value;
+        window.lookAtSpeakers = front => {
+          camera.position.set(0, 1.1, -1.7);
+          controls.target.set(0, 1, front ? 3.04 : -3.04);
+          controls.update();
+          invalidate();
+        };
+        window.lookAtSpeakers(true);
+        window.cloth = () => {
+          const uniforms = gl.properties.get(grille.material).uniforms;
+          const [normal,lift,bass,treble] = ['uExcursion','uClothLift','uBass','uTreble']
+            .map(name => uniforms[name].value.toArray());
+          const project = (y,z) => grille.localToWorld(camera.position.clone().set(0,-.13+y,z)).project(camera);
+          const delta = project(lift[0],normal[0]).sub(project(0,0));
+          const px = Math.hypot(delta.x * gl.domElement.clientWidth, delta.y * gl.domElement.clientHeight) / 2;
+          return { normal, lift, bass, treble, px };
+        };
+        window.still = () => {
+          const { normal, lift, bass, treble } = window.cloth();
+          return [...normal, ...lift, ...bass, ...treble].every(level => level === 0);
+        };
       });
       await page.waitForTimeout(1800);
       const settled = await programs();
+      assert.ok(await page.evaluate(() => window.still()));
       await page.getByRole('button', { name: 'Play music', exact: true }).click();
-      await page.waitForFunction(() => window.excursion().x > .000001);
-      const [left, right] = await page.evaluate(() => window.excursion().toArray());
-      assert.ok(left > 0 && left <= .0008);
-      assert.equal(right, 0);
+      const vibrating = () => page.waitForFunction(() => window.cloth().bass[0] > .05);
+      const stopped = () => page.waitForFunction(() => window.still());
+      await vibrating();
+      const reading = await page.evaluate(() => window.cloth());
+      const { normal, lift, bass, treble, px } = reading;
+      assert.ok(normal[0] > 0 && normal[0] <= .003 && lift[0] > 0);
+      assert.ok(bass[0] > 0 && bass[0] <= 1 && treble[0] > 0 && treble[0] <= 1);
+      assert.deepEqual([normal[1], lift[1], bass[1], treble[1]], [0, 0, 0, 0]);
+      // The test rumble can be quiet. Compare the projected peak at unit
+      // envelope, and also report the actual sub-peak measurement.
+      const peak = px/bass[0];
+      assert.ok(peak >= 1.5 && peak <= 2.5, JSON.stringify(reading));
+      console.log('Left channel', { ...reading, peak });
       assert.deepEqual(await programs(), settled);
+      const mute = value => page.evaluate(value => {
+        document.querySelector('audio[data-office-music]').muted = value;
+      }, value);
+      await mute(true);
+      await stopped();
+      await mute(false);
+      await vibrating();
+      await page.emulateMedia({ reducedMotion:'reduce' });
+      await stopped();
+      await page.emulateMedia({ reducedMotion:'no-preference' });
+      await vibrating();
+      assert.deepEqual(await programs(), settled);
+      await page.evaluate(() => window.lookAtSpeakers(false));
+      await stopped();
+      await page.evaluate(() => window.lookAtSpeakers(true));
+      await vibrating();
       await page.getByRole('button', { name: 'Pause music', exact: true }).click();
-      await page.waitForFunction(() => window.excursion().lengthSq() === 0);
+      await stopped();
       assert.deepEqual(await programs(), settled);
     }
     console.log(phone ? 'iPhone tap' : 'Desktop click and stereo', 'passed');
