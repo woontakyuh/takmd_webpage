@@ -342,7 +342,9 @@ export function BanpoDiorama({ sky, night, ambient, phone, glassOpen }: Props) {
     uniforms.waterDetail.value = close ? (reduced ? .4 : 1) : 0;
     const detail = group.current?.userData.detail;
     const streaming = detail && detail.uploaded < detail.expected;
-    traffic.simplify(low && !close && (cameraMoving() || streaming));
+    // Even a narrow sliver of glass submits every car. Keep both ends and
+    // every lane, but skip roof bevels when they project to subpixels.
+    traffic.simplify(low && !close && (cameraMoving() || streaming || group.current?.userData.narrowGlazing));
     setDioramaMotion(geometry, cameraMoving() && (phone || tier !== 'high'), close);
   }, .5);
   return <group ref={group} name="Banpo diorama">
@@ -353,7 +355,7 @@ export function BanpoDiorama({ sky, night, ambient, phone, glassOpen }: Props) {
     <primitive {...bounds} object={lights} name="Banpo bridge lights" frustumCulled={false} raycast={() => undefined} />
     <primitive {...bounds} object={trees} name="Han riverside walk trees" frustumCulled={false} raycast={() => undefined} />
     {Object.entries(geometry).map(([name, batch]) =>
-      <mesh {...bounds} key={name} name={name} geometry={batch} material={material}
+      <mesh {...bounds} key={name} name={name} userData={{ playbackStage: name === 'Han water' }} geometry={batch} material={material}
         frustumCulled={false} raycast={() => undefined} />)}
   </group>;
 }

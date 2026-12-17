@@ -107,7 +107,7 @@ export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready,
                 emissive={bezelLight} emissiveIntensity={halo.power * (low ? .19 : .12)} />
             </mesh>
             <Block size={[0.3, 0.26, 0.035]} position={[0, 0, -0.025]} color={PALETTE.ink} radius={0.028} />
-            <mesh visible={focusedScreen !== 'ai' && !entryReader} name="Desk monitor screen" position={MONITOR_SCREEN.surface}><planeGeometry args={[MONITOR.screenWidth, MONITOR.screenHeight]} /><meshStandardMaterial ref={monitorMaterial} map={monitor} emissiveMap={monitor} emissive={PALETTE.white} emissiveIntensity={0.1} roughness={0.4} /></mesh>
+            <mesh visible={focusedScreen !== 'ai' && !entryReader} name="Desk monitor screen" userData={{ playbackStage: true }} position={MONITOR_SCREEN.surface}><planeGeometry args={[MONITOR.screenWidth, MONITOR.screenHeight]} /><meshStandardMaterial ref={monitorMaterial} map={monitor} emissiveMap={monitor} emissive={PALETTE.white} emissiveIntensity={0.1} roughness={0.4} /></mesh>
             {(focusedScreen === 'ai' || entryReader) && ready && <MonitorScreenReader active entry={entryReader} onEngage={entryReader ? () => onSelect('ai') : undefined} hovered={monitorHovered} scrollState={monitorScroll} publicationCount={collection.paperCount} presentationCount={presentations.length} onClose={onClose} />}
             <mesh position={[0.332, -0.203, 0.015]}><sphereGeometry args={[0.002, 8, 6]} /><meshBasicMaterial color={PALETTE.tealLight} /></mesh>
             <ScreenBarHalo2 power={halo.power} temperature={halo.temperature} />
@@ -118,7 +118,7 @@ export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready,
         fixed onHoverChange={setWallTvHovered}>
         <group name={WALL_TV.model}>
           <Block size={[WALL_TV.width, WALL_TV.height, WALL_TV.depth]} color={PALETTE.graphite} radius={0.005} roughness={0.32} metalness={0.5} />
-          <mesh visible={focusedScreen !== 'education'} name="Wall TV screen" position={[0, 0.003, WALL_TV.depth / 2 + 0.001]}>
+          <mesh visible={focusedScreen !== 'education'} name="Wall TV screen" userData={{ playbackStage: true }} position={[0, 0.003, WALL_TV.depth / 2 + 0.001]}>
             <planeGeometry args={[WALL_TV.screenWidth, WALL_TV.screenHeight]} />
             {/* Keep the shallow screen clear of its chassis at distant, oblique camera angles. */}
             <meshStandardMaterial ref={tvMaterial} map={screenTexture} emissiveMap={screenTexture} emissive={PALETTE.white} emissiveIntensity={0.1} roughness={0.82}

@@ -103,7 +103,8 @@ export function useGrille(map: Texture, read: ReadBass | undefined) {
       invalidate();
     };
   }, [cadence, invalidate, read]);
-  useFrame(({ camera, size }) => {
+  useFrame(({ camera, size, scene }) => {
+    if (low) scene.userData.grillePlaying = false;
     const { excursion, lift, bass, treble, frustum, matrix, bounds, eye, meshes, last, stroke } = pair;
     if (!read && !last[0] && !last[1]) return;
     let mask = 0;
@@ -141,6 +142,7 @@ export function useGrille(map: Texture, read: ReadBass | undefined) {
       excursion.setComponent(i, stroke.x * bass.getComponent(i));
       lift.setComponent(i, stroke.y * bass.getComponent(i));
     }
+    if (low) scene.userData.grillePlaying = mask !== 0;
     cadence.schedule(mask !== 0);
   }, .6);
   return { geometry: pair.geometry, meshes: pair.meshes, material };

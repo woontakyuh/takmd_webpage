@@ -82,6 +82,7 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
     const wasVisible = table?.visible;
     if (table) table.visible = true;
     const motion = cameraMoving() || deskLift(scene).moving;
+    let animating = false;
     let count = 0;
     scene.updateMatrixWorld();
     // A fleeting close-up can compile a second set of shaders for the entire
@@ -94,7 +95,7 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
     if (!low && !moving) frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     glass.beginFrame();
     scene.traverseVisible(object => {
-      if (object.userData.animating === true) invalidate();
+      if (object.userData.animating === true) { animating = true; invalidate(); }
       if (object instanceof SpotLight && object.castShadow && updateSpotShadow(object)) gl.shadowMap.needsUpdate = true;
       if (!(object instanceof Mesh)) return;
       if (warm && object.frustumCulled) {
@@ -273,7 +274,10 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
       const hovered = hoveredObject(gl.domElement);
       if (reading) accent.apply(reading, true);
       if (hovered) accent.apply(hovered);
-      if (!travel?.render(scene, camera, deskLift(scene).moving)) gl.render(scene, camera);
+      const lift = deskLift(scene).moving;
+      const ambient = !!(travel && ready && !lift && !moving && !animating && !hovered && !reading
+        && scene.userData.roomSettled && (scene.userData.grillePlaying || scene.getObjectByName('Banpo diorama')?.visible));
+      if (!travel?.render(scene, camera, ambient ? 'ambient' : lift)) gl.render(scene, camera);
     }
     finally {
       if (table && wasVisible !== undefined) table.visible = wasVisible;

@@ -1,9 +1,9 @@
 import { Matrix4, Mesh, Vector4 } from 'three';
 import type { Camera, Object3D, Scene, WebGLRenderer } from 'three';
 
-// On a fixed view the only changing depth during the lift belongs to the
-// desk. Cache the other surfaces in GPU memory, preserving occlusion by
-// the chair and nearby furniture. Never read pixels back to the CPU.
+// Reuse the fixed room's color and depth on a software rasterizer. Desk
+// travel and ambient animation each have a different live layer. Never reuse
+// an image across modes or read any pixels back to the CPU.
 export function deskTravelPass(renderer: WebGLRenderer) {
   const context = renderer.getContext();
   if (
@@ -20,6 +20,7 @@ export function deskTravelPass(renderer: WebGLRenderer) {
   const hidden: Mesh[] = [];
   type Surface = { buffer: WebGLFramebuffer; color: WebGLRenderbuffer; depth: WebGLRenderbuffer };
   let still: Surface | null = null;
+  let ambient = false, cachedWidth = 0, cachedHeight = 0;
   let width = 0,
     height = 0,
     cached = false;
@@ -59,35 +60,47 @@ export function deskTravelPass(renderer: WebGLRenderer) {
   }
   // A stencil-enabled drawing buffer gives the same packed depth format as
   // the cache. Rendering stays on the original canvas throughout the lift.
-  function copy(buffer: WebGLFramebuffer, binding: number) {
+  function copy(buffer: WebGLFramebuffer, binding: number, w: number, h: number) {
     gl.bindFramebuffer(binding, buffer);
-    gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
     gl.bindFramebuffer(binding, null);
   }
   function prepare(w: number, h: number) {
-    if (still && w === width && h === height) return;
-    dispose();
-    width = w;
-    height = h;
-    still = allocate();
+    // The warmed stationary surface also fits every smaller desk viewport.
+    // Preserve its allocation across play, pause and desk movement.
+    if (still && (w > width || h > height)) dispose();
+    if (!still) {
+      width = gl.drawingBufferWidth || w;
+      height = gl.drawingBufferHeight || h;
+      still = allocate();
+    }
   }
 
   // Do not hide lights or change the material program while filtering meshes.
-  function partition(node: Object3D, drawDesk: boolean, onDesk = false) {
+  function partition(node: Object3D, foreground: boolean, parentLive = false) {
     if (!node.visible) return;
-    const desk = onDesk || node.userData.deskStage === true;
-    if (node instanceof Mesh && desk !== drawDesk) {
+    let live = parentLive || (ambient ? node.userData.playbackStage : node.userData.deskStage) === true;
+    if (ambient && node instanceof Mesh) {
+      // Glass and light decals must composite over the changing geometry.
+      const m = node.material;
+      live ||= Array.isArray(m) ? m.some(item => item.transparent) : m.transparent;
+    }
+    if (node instanceof Mesh && live !== foreground) {
       node.visible = false;
       hidden.push(node);
       return;
     }
-    for (const child of node.children) partition(child, drawDesk, desk);
+    for (const child of node.children) partition(child, foreground, live);
   }
   function restore() {
     for (const mesh of hidden) mesh.visible = true;
     hidden.length = 0;
   }
-  function render(scene: Scene, camera: Camera, active: boolean) {
+  function render(scene: Scene, camera: Camera, active: boolean | 'ambient') {
+    if (ambient !== (active === 'ambient')) {
+      ambient = active === 'ambient';
+      invalidate();
+    }
     if (!active || renderer.getRenderTarget() || renderer.getScissorTest() || gl.isContextLost()) {
       invalidate();
       return false;
@@ -95,6 +108,7 @@ export function deskTravelPass(renderer: WebGLRenderer) {
     renderer.getViewport(viewport);
     const w = Math.round(viewport.z * renderer.getPixelRatio()),
       h = Math.round(viewport.w * renderer.getPixelRatio());
+    if (w !== cachedWidth || h !== cachedHeight) invalidate();
     prepare(w, h);
     if (!still) return false;
     view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -109,14 +123,16 @@ export function deskTravelPass(renderer: WebGLRenderer) {
         partition(scene, false);
         renderer.render(scene, camera);
         restore();
-        copy(still.buffer, gl.DRAW_FRAMEBUFFER);
+        copy(still.buffer, gl.DRAW_FRAMEBUFFER, w, h);
         last.copy(view);
+        cachedWidth = w;
+        cachedHeight = h;
         cached = true;
       } else {
         // Clear the browser-owned drawing buffer before the copy. A lazy
         // first-draw clear would erase the newly restored room.
         renderer.clear();
-        copy(still.buffer, gl.READ_FRAMEBUFFER);
+        copy(still.buffer, gl.READ_FRAMEBUFFER, w, h);
       }
       // Submit the room copy before SwiftShader builds the foreground routines.
       gl.flush();
@@ -126,6 +142,9 @@ export function deskTravelPass(renderer: WebGLRenderer) {
       renderer.render(scene, camera);
       gl.flush();
       return true;
+    } catch (error) {
+      invalidate();
+      throw error;
     } finally {
       restore();
       renderer.autoClear = clear;

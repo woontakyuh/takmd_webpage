@@ -156,6 +156,7 @@ export function createBanpoTraffic(uniforms: TrafficUniforms) {
     mesh.setColorAt(i, paint.setHex(colors[Math.floor(random() * colors.length)]).convertLinearToSRGB());
   }
   mesh.name = 'Banpo traffic';
+  mesh.userData.playbackStage = true;
   mesh.userData.routes = metadata;
   mesh.frustumCulled = false;
   mesh.raycast = () => undefined;

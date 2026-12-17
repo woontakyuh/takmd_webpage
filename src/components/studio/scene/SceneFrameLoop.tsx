@@ -78,6 +78,7 @@ export function SceneFrameLoop({ active, settled, riverVisible, minimumTier, sof
     const context = tier === 'low' && 'fenceSync' in webgl ? webgl : null;
     let surface = motion.current;
     let skippedMs = 0;
+    let lastInput = performance.now();
     let renderedInMotion = false;
     const loop = demandFrames((delta, intervalMs) => {
       if (shadersPending(scene)) return;
@@ -112,7 +113,8 @@ export function SceneFrameLoop({ active, settled, riverVisible, minimumTier, sof
       const state = get();
       const { width, height } = state.size;
       const dpr = state.viewport.dpr;
-      const moving = settled && (gesture.moving || desk.moving) && studio?.getAttribute('data-entry') !== 'capture';
+      const dragging = gesture.moving || (software && gesture.movedWhileHeld);
+      const moving = settled && (dragging || desk.moving) && studio?.getAttribute('data-entry') !== 'capture';
       const cap = tierDensity(tier, width * height, dpr, moving);
       const density = moving ? budget(renderedInMotion ? elapsed / 1000 : 0, width * height, cap) : cap;
       setCameraMotion(moving);
@@ -134,8 +136,16 @@ export function SceneFrameLoop({ active, settled, riverVisible, minimumTier, sof
       }
       // The CPU rasterizer also needs a bounded fragment workload during desk
       // travel and while successive map layers are being composited.
-      const detail = software && scene.getObjectByName('Banpo diorama')?.userData.detail;
+      const landscape = software ? scene.getObjectByName('Banpo diorama') : undefined;
+      const detail = landscape?.userData.detail;
       const composing = detail && detail.uploaded < detail.expected;
+      if (software) {
+        // Do not reuse a background during a fade, an inspection, a shade
+        // movement or while either map stream is replacing its geometry.
+        scene.userData.roomSettled = settled && !composing && !moving && !gesture.busy
+          && throughWindow.current && !landscape?.userData.closeDetail?.active
+          && performance.now() - lastInput > 800;
+      }
       const reduced = (moving || composing) && Math.min(density, limit) < ratio ? surface : undefined;
       reduced?.begin(software && desk.moving ? Math.min(.4, density) : density);
       // OrbitControls applies damping per update. After release, account for
@@ -144,7 +154,9 @@ export function SceneFrameLoop({ active, settled, riverVisible, minimumTier, sof
       if (software && moving && !gesture.held && controls && 'dampingFactor' in controls
         && typeof controls.dampingFactor === 'number') {
         const base = controls.dampingFactor;
-        controls.dampingFactor = 1 - (1 - base) ** (step * 60);
+        // Physics is capped at 50 ms. Orbit damping instead needs the
+        // actual elapsed time, including every skipped 60 Hz slot.
+        controls.dampingFactor = 1 - (1 - base) ** (Math.max(step, elapsed / 1000) * 60);
         try { state.advance(state.clock.elapsedTime + step); }
         finally { controls.dampingFactor = base; }
       } else state.advance(state.clock.elapsedTime + step);
@@ -171,7 +183,11 @@ export function SceneFrameLoop({ active, settled, riverVisible, minimumTier, sof
       }
     }, window);
 
-    const refresh = () => loop.wake(settled ? .8 : .1);
+    const refresh = (event: Event) => {
+      // Loading or seeking audio changes only the live stereo.
+      if (!(event.target instanceof HTMLAudioElement)) lastInput = performance.now();
+      loop.wake(settled ? .8 : .1);
+    };
     wake.current = seconds => {
       if (seconds === undefined && !desk.moving && ambient.scheduled && canAnimate()) return;
       loop.wake(seconds);
@@ -182,6 +198,9 @@ export function SceneFrameLoop({ active, settled, riverVisible, minimumTier, sof
     }
     const input = (event: Event) => {
       if (event.type === 'blur' && event.target !== window) return;
+      // Crossing empty space need not evict a settled room. A real hover
+      // already bypasses the cache in OfficeRenderer.
+      if (event.type !== 'pointermove' || gesture.held) lastInput = performance.now();
       if (event.target instanceof Element && event.target.closest('[data-dial]')) return;
       if (event.type === 'wheel' && event.target instanceof Element &&
           event.target.closest('.monitor-screen-reader, .tv-screen-reader, [role="dialog"]')) return;

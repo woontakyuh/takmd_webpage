@@ -105,6 +105,25 @@ test('focus, damping and wheel use elapsed time, independent of the animation de
   expect(input.moving).toBe(false);
 });
 
+test('a late fence confirms a held camera is still before restoring full detail', () => {
+  let now = 0;
+  const input = gestureWindow(() => now);
+  input.input('pointerdown', 1, true);
+  input.advance(false);
+  now += 250;
+  expect(input.movedWhileHeld).toBe(false);
+  input.input('pointermove', 1, true);
+  input.advance(true);
+  now += 350;
+  expect(input.moving).toBe(false);
+  expect(input.movedWhileHeld).toBe(true);
+  input.advance(false);
+  expect(input.movedWhileHeld).toBe(false);
+  input.advance(true);
+  input.input('pointerup', 1, false);
+  expect(input.movedWhileHeld).toBe(false);
+});
+
 test('release damping waits for the last scene pointer and clears on blur', () => {
   const input = gestureWindow(() => 0);
   input.input('pointerdown', 1, false);

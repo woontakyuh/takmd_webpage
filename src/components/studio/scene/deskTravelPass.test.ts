@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Color, Group, Mesh, PerspectiveCamera, PointLight, Scene, Vector4, type WebGLRenderer } from 'three';
+import { Color, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, PointLight, Scene, Vector4, type WebGLRenderer } from 'three';
 import { deskTravelPass } from './deskTravelPass';
 
 test('a fixed view reuses both depth and color, and never holds on to a moving camera', () => {
@@ -65,6 +65,24 @@ test('a fixed view reuses both depth and color, and never holds on to a moving c
   assert.equal(pass.render(scene, camera, true), false);
   assert.equal(pass.render(scene, camera, true), true);
   assert.deepEqual(calls.slice(3), ['background', 'desk']);
+  const glass = new Mesh(undefined, new MeshBasicMaterial({ transparent: true }));
+  scene.add(glass);
+  desk.userData.playbackStage = true;
+  const draw = renderer.render;
+  renderer.render = () => {
+    assert.equal(glass.visible, top.visible);
+    draw.call(renderer);
+  };
+  const before = calls.length;
+  assert.ok(pass.render(scene, camera, 'ambient'));
+  assert.ok(pass.render(scene, camera, 'ambient'));
+  pass.invalidate();
+  assert.ok(pass.render(scene, camera, 'ambient'));
+  assert.deepEqual(calls.slice(before), ['background', 'desk', 'desk', 'background', 'desk']);
+  camera.zoom = 2;
+  camera.updateProjectionMatrix();
+  assert.equal(pass.render(scene, camera, 'ambient'), false);
+  renderer.render = draw;
   fail = true;
   assert.throws(() => pass.render(scene, camera, true), /drawing failed/);
   assert.ok(chair.visible && top.visible && renderer.autoClear && scene.background);

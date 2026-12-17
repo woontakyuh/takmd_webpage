@@ -270,6 +270,11 @@ export function VintageStereo({ player, focused, album, reducedMotion }: StereoP
       c.fillText('AR', 48, 56);
     }),
   }), []);
+  const renderer = useThree(state => state.gl);
+  // The first needle drop should only switch between resident dial maps.
+  useLayoutEffect(() => {
+    if (low) renderer.initTexture(assets.lit);
+  }, [renderer, assets, low]);
   useEffect(() => () => Object.values(assets).forEach(asset => asset.dispose()), [assets]);
   useLayoutEffect(() => {
     const state = motion.current;
@@ -325,7 +330,7 @@ export function VintageStereo({ player, focused, album, reducedMotion }: StereoP
       needleDown(cue.id);
     }
   });
-  return <group name="Fisher and Acoustic Research components" scale={.001}>
+  return <group name="Fisher and Acoustic Research components" scale={.001} userData={{ playbackStage: true }}>
     <group name="Fisher 500-TX" position={[-250, 0, 0]}>
       <mesh position={[0, 65, -3]} castShadow receiveShadow>
         <boxGeometry args={[429, 114, 362]} />

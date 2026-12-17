@@ -141,7 +141,7 @@ export function AR3aPair({ readBass }: { readBass?: ReadBass }) {
           <meshStandardMaterial color="#fff1d9" map={surfaces.wood} roughness={.33} emissive="#301906" emissiveIntensity={.36} />
         </mesh>
         <mesh name={`AR-3a ${speaker.channel} linen grille`} ref={mesh => { grille.meshes[index] = mesh; }}
-          userData={{ batchRoot: true }} position={[0, 0, front + .004]} castShadow receiveShadow
+          userData={{ batchRoot: true, playbackStage: true }} position={[0, 0, front + .004]} castShadow receiveShadow
           geometry={grille.geometry[index]} material={grille.material} />
         <mesh name="AR 3a brass badge" position={[-.121, .267, front + .0046]}>
           <planeGeometry args={[.042, .021]} />

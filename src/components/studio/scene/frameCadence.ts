@@ -51,6 +51,7 @@ export function motionBudget(phone: boolean) {
 // including skipped GPU frames and a finger that is still touching the screen without moving.
 export function gestureWindow(now = () => performance.now()) {
   const pointers = new Set<number>();
+  let movedWhileHeld = false;
   let motionUntil = 0;
   let busyUntil = 0;
   function moved() {
@@ -61,13 +62,18 @@ export function gestureWindow(now = () => performance.now()) {
       if (type === 'pointerdown' && scene) pointers.add(id);
       if (type === 'pointerup' || type === 'pointercancel') pointers.delete(id);
       if (type === 'blur') pointers.clear();
+      if (!pointers.size) movedWhileHeld = false;
       if (type === 'pointermove' && !pointers.has(id)) return;
       if (scene && (type === 'pointerdown' || type === 'wheel' || type === 'pointermove' || type === 'office:motion')) moved();
       else busyUntil = now() + 180;
     },
     advance(changed: boolean) {
+      movedWhileHeld = changed && pointers.size > 0;
       if (changed) moved();
     },
+    // When a software GPU fence takes longer than the motion timeout,
+    // confirm that the held pose has actually settled before switching LOD.
+    get movedWhileHeld() { return movedWhileHeld; },
     get held() { return pointers.size > 0; },
     get busy() { return now() < busyUntil; },
     get moving() { return now() < motionUntil; },

@@ -6,7 +6,8 @@ import type { Group } from 'three';
 import { useArrangement } from '../arrangement';
 import { formatLocalDate, localZone } from '../localTime';
 import { CLOCK, ROOM, type Point } from './config';
-import { FlipCard } from './FlipCard';
+import { FlipCard, useClockDigits } from './FlipCard';
+import { useRenderTier } from './Device';
 import { useSceneInspection } from './SceneInspection';
 import { useCabinetAction } from './WhiskyCabinetDoor';
 
@@ -50,6 +51,7 @@ export function CalendarClock({ reducedMotion }: { readonly reducedMotion: boole
   const { editing } = useArrangement();
   const { inspection, setInspection } = useSceneInspection();
   const active = inspection?.id === 'conference-calendar';
+  const digits = useClockDigits(useRenderTier() === 'low' && !active);
   // Sample the wall clock on rendered frames. Only its close-up needs live
   // seconds when the rest of the room is asleep.
   const [date, setDate] = useState(() => formatLocalDate(new Date(), localZone()));
@@ -105,9 +107,9 @@ export function CalendarClock({ reducedMotion }: { readonly reducedMotion: boole
     <FlipCard value={date.month} size={[0.14, 0.115]} position={[-0.073, 0.102, CLOCK_FRONT_LAYERS.card]} reducedMotion={!active || reducedMotion} />
     <FlipCard value={date.day} size={[0.12, 0.115]} position={[0.09, 0.102, CLOCK_FRONT_LAYERS.card]} reducedMotion={!active || reducedMotion} />
     <FlipCard value={date.weekday} size={[0.13, 0.115]} position={[0.25, 0.102, CLOCK_FRONT_LAYERS.card]} reducedMotion={!active || reducedMotion} />
-    <FlipCard value={date.hours} size={[0.195, 0.175]} position={[-0.23, -0.093, CLOCK_FRONT_LAYERS.card]} reducedMotion={!active || reducedMotion} />
-    <FlipCard value={date.minutes} size={[0.195, 0.175]} position={[0, -0.093, CLOCK_FRONT_LAYERS.card]} reducedMotion={!active || reducedMotion} />
-    <FlipCard value={date.seconds} size={[0.195, 0.175]} position={[0.23, -0.093, CLOCK_FRONT_LAYERS.card]} reducedMotion={!active || reducedMotion} />
+    <FlipCard digits={digits} value={date.hours} size={[0.195, 0.175]} position={[-0.23, -0.093, CLOCK_FRONT_LAYERS.card]} reducedMotion={!active || reducedMotion} />
+    <FlipCard digits={digits} value={date.minutes} size={[0.195, 0.175]} position={[0, -0.093, CLOCK_FRONT_LAYERS.card]} reducedMotion={!active || reducedMotion} />
+    <FlipCard digits={digits} value={date.seconds} size={[0.195, 0.175]} position={[0.23, -0.093, CLOCK_FRONT_LAYERS.card]} reducedMotion={!active || reducedMotion} />
     {[-0.115, 0.115].flatMap(x => [-0.018, 0.018].map(y => <mesh key={`${x}:${y}`} position={[x, y - 0.093, CLOCK_FRONT_LAYERS.indicator]}>
       <circleGeometry args={[0.0042, 16]} /><meshStandardMaterial color={CLOCK.numeral} emissive={CLOCK.numeral} emissiveIntensity={0.42} roughness={0.85} />
     </mesh>))}
