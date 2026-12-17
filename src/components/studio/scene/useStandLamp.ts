@@ -4,8 +4,9 @@ import { useSceneAction } from './useSceneAction';
 
 // Local intent survives the sun clock. The next explicit whole-room command
 // hands control back to the room, even if its numerical power hasn't changed.
-export function useStandLamp(power: number, apply: (level: number) => void, command = 0) {
+export function useStandLamp(power: number, apply: (level: number) => void, command = 0, gain = 1) {
   const invalidate = useThree(state => state.invalidate);
+  const multiplier = useRef(1);
   const fade = useRef({ command, local: false, level: power, from: power, to: power, start: 0 });
   const action = useSceneAction({ disabled: false, onActivate() {
     const f = fade.current;
@@ -15,23 +16,30 @@ export function useStandLamp(power: number, apply: (level: number) => void, comm
     f.start = performance.now();
     invalidate();
   } });
-  useFrame(() => {
+  useFrame((_, delta) => {
     const f = fade.current;
+    const previous = f.level;
+    const lastGain = multiplier.current;
     if (f.command !== command) {
       f.command = command;
       f.local = false;
     }
     if (!f.local) {
       f.to = power;
-      if (f.level === power) return;
       f.level = power;
-    } else {
-      if (f.level === f.to) return;
+    } else if (f.level !== f.to) {
       const t = Math.min(1, (performance.now() - f.start) / 250);
       f.level = t === 1 ? f.to : f.from + (f.to - f.from) * t * t * (3 - 2 * t);
       if (t < 1) invalidate();
     }
-    apply(f.level);
+    // Attenuate the resolved level, including a manually enabled lamp.
+    // Playback never changes the user's on/off target or master command.
+    if (lastGain !== gain) {
+      const step = Math.min(Math.abs(gain - lastGain), delta);
+      multiplier.current = lastGain + Math.sign(gain - lastGain) * step;
+      if (multiplier.current !== gain) invalidate();
+    }
+    if (previous !== f.level || lastGain !== multiplier.current) apply(f.level * multiplier.current);
   });
   return action.handlers;
 }

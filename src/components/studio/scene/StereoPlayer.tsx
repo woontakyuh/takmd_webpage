@@ -23,7 +23,8 @@ export function StereoPlayer({ reducedMotion }: { readonly reducedMotion: boolea
   const { width, height } = useThree(state => state.size);
   const canvas = useThree(state => state.gl.domElement);
   const { editing } = useArrangement();
-  const { inspection, setInspection } = useSceneInspection();
+  const { inspection, setInspection, setListening } = useSceneInspection();
+  const fromSeat = useRef<typeof inspection>(null);
   const equalizing = inspection?.id === 'receiver-eq';
   const focused = equalizing || inspection?.id === 'vintage-stereo';
   const player = useStereo();
@@ -66,12 +67,22 @@ export function StereoPlayer({ reducedMotion }: { readonly reducedMotion: boolea
     setInspection({ id: 'vintage-stereo', collection: true, offsetY: 24,
       position: [x, y + .31 + distance * .5, z - distance], target: [x, y + .31, z] });
   }, [editing, height, width, setInspection]);
-  const browse = () => {
+  const browse = useCallback(() => {
     setPreview(null);
     setAlbum(playingAlbum);
     setSelected(false);
     inspect(true);
-  };
+  }, [inspect, playingAlbum]);
+  useEffect(() => {
+    if (inspection?.seat === 'sofa') fromSeat.current = inspection;
+    else if (!browsing && !focused) fromSeat.current = null;
+    setListening(!!fromSeat.current && player.status === 'playing');
+  }, [inspection, browsing, focused, player.status, setListening]);
+  useEffect(() => {
+    if (inspection?.seat !== 'sofa') return;
+    canvas.addEventListener('office:seated-lp', browse);
+    return () => canvas.removeEventListener('office:seated-lp', browse);
+  }, [canvas, inspection, browse]);
   const play = (index: number) => {
     player.play(index, true);
     setSelected(false);
@@ -79,7 +90,7 @@ export function StereoPlayer({ reducedMotion }: { readonly reducedMotion: boolea
   };
   const close = useCallback(() => {
     cancelSceneSingleAction(canvas);
-    setInspection(null);
+    setInspection(fromSeat.current);
   }, [canvas, setInspection]);
   const previousFraming = useRef(inspect);
   useEffect(() => {
@@ -121,7 +132,7 @@ export function StereoPlayer({ reducedMotion }: { readonly reducedMotion: boolea
   </group>
   <group position={[...ROOM.stereo.position]} rotation={[0, ROOM.stereo.rotation, 0]}>
     <group name="Inspect LP rack" {...rack.handlers}>
-      <mesh visible={false} position={[...RACK_CENTER]}>
+      <mesh name="LP rack tap surface" visible={false} position={[...RACK_CENTER]}>
         <boxGeometry args={[.46, .32, .36]} />
       </mesh>
       <LpRack atlas={atlas} album={preview ?? album} focused={browsing} selected={browsing && selected} reducedMotion={reducedMotion} />

@@ -1,10 +1,11 @@
+import { riverSeat } from './OfficeSeat';
 import { compileShaders, shadersPending } from './compileShaders';
 import { deskTravelPass } from './deskTravelPass';
 import { folioReadingPose } from './folioFocus';
 import { deskLift } from './motionDeskLayout';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Frustum, Matrix4, Mesh, MeshPhysicalMaterial, PerspectiveCamera, SpotLight, Vector3, Vector4 } from 'three';
+import { MathUtils, Frustum, Matrix4, Mesh, MeshPhysicalMaterial, PerspectiveCamera, SpotLight, Vector3, Vector4 } from 'three';
 import type { BufferGeometry } from 'three';
 import type { StudioSceneProps } from '../types';
 import { FOCUS, focusFov, MOBILE_TOUR, ROOM, TOUR } from './config';
@@ -236,6 +237,21 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
             probe.updateProjectionMatrix();
             probe.updateMatrixWorld();
             gl.render(scene,probe);
+          }
+          // SwiftShader specializes the side glazing at the first clipped
+          // draw. Prepare the standing and seated views under the poster.
+          if (scene.getObjectByName('Sit eames')) {
+            const [x, floor, z] = ROOM.lounge.position;
+            const { yaw } = riverSeat;
+            for (const rise of [.48, .28, 0]) {
+              probe.position.set(x, floor + 1 + rise, z);
+              probe.lookAt(x + Math.sin(yaw),probe.position.y,z + Math.cos(yaw));
+              probe.fov = MathUtils.lerp(riverSeat.fov, 60, rise * 2);
+              probe.setViewOffset(size.width, size.height, 0, .08 * size.height, size.width, size.height);
+              probe.updateMatrixWorld();
+              gl.render(scene,probe);
+            }
+            probe.clearViewOffset();
           }
           if (travel) {
             gl.setViewport(0, 0, Math.ceil(size.width * .4), Math.ceil(size.height * .4));

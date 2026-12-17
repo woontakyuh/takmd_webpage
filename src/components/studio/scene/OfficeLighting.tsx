@@ -1,3 +1,4 @@
+import { useSceneInspection } from './SceneInspection';
 import { lampX, lampZ } from './officePlan';
 import { CanvasTexture, Color, DoubleSide, Group, MathUtils, Mesh, SRGBColorSpace } from 'three';
 import { Movable } from './Movable';
@@ -61,6 +62,7 @@ function painted(w:number, h:number, draw:(c:CanvasRenderingContext2D)=>void) {
 const rimOff = new Color('#c6b299'), rimOn = new Color('#ffe2b2');
 
 function Lamp({ x, power, color, command }: { x: number; power: number; color: string; command?: number }) {
+  const { listening } = useSceneInspection();
   const initial = useRef(power).current;
   const initialRim = useMemo(() => new Color().lerpColors(rimOff, rimOn, initial), [initial]);
   const bulb = useRef<PointLight>(null);
@@ -70,7 +72,7 @@ function Lamp({ x, power, color, command }: { x: number; power: number; color: s
     if (bulb.current) bulb.current.intensity = level * 3.8;
     if (linen.current) linen.current.emissiveIntensity = level * 2.28;
     for (const rim of rims.current) rim?.color.lerpColors(rimOff, rimOn, level);
-  }, command);
+  }, command, listening ? .78 : 1);
   const shade=useMemo(()=>painted(256,128,c=>{
     const g=c.createLinearGradient(0,0,0,128);
     g.addColorStop(0,'#ad9374');g.addColorStop(.47,'#efe3cf');g.addColorStop(1,'#bea584');

@@ -1,3 +1,4 @@
+import { riverSeat } from './OfficeSeat';
 import { deskLift } from './motionDeskLayout';
 import { constrainOrbit, measureOrbitVolumes, orbitLimits, translateView } from './orbitBounds';
 import { useRenderTier, usePhone } from './Device';
@@ -33,6 +34,8 @@ type SavedPose = {
 type TransitionKind = 'focus' | 'guide' | 'return' | 'inspect' | 'restore-inspection' | 'object' | 'restore-object' | 'intro';
 type Transition = {
   readonly kind: TransitionKind;
+  readonly translated?: boolean;
+  lift?: { start: number; progress: number };
   readonly position: Vector3;
   readonly target: Vector3;
 };
@@ -93,10 +96,12 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   const { inspection, setInspection, awardSubject, setAwardSubject, windowZoom, giReady } = useSceneInspection();
   const screenFocused = selected === 'education' || selected === 'ai';
   const windowView = inspection?.id === 'window';
-  const cameraLocked = windowView || !roomReady || editing || (reading && (selected === 'ai' || selected === 'research')) || Boolean(readingObject);
+  const seat = inspection?.seat;
+  const cameraLocked = !!seat || windowView || !roomReady || editing || (reading && (selected === 'ai' || selected === 'research')) || Boolean(readingObject);
   const { camera, size, gl, raycaster, scene } = useThree();
   const phone = usePhone();
-  const shortWindow = useRenderTier() === 'low' && !phone && size.height < 720;
+  const low = useRenderTier() === 'low';
+  const shortWindow = low && !phone && size.height < 720;
   const controls = useRef<OrbitControlsImpl>(null);
   const transition = useRef<Transition | null>(null);
   const volumes = useRef<ReturnType<typeof measureOrbitVolumes> | undefined>(undefined);
@@ -162,7 +167,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   const previousAward = useRef(awardSubject);
   const previousTeaching = useRef(Boolean(tvTeachingPath));
   const userMoved = useRef(false);
-  const desiredFov = windowView ? 2 * Math.atan(Math.min(Math.tan(91 * Math.PI / 360), .94 * size.height / size.width) / windowZoom) * 180 / Math.PI
+  const desiredFov = seat ? (seat === 'sofa' ? 70 : compact ? riverSeat.phoneFov : riverSeat.fov) : windowView ? 2 * Math.atan(Math.min(Math.tan(91 * Math.PI / 360), .94 * size.height / size.width) / windowZoom) * 180 / Math.PI
     : (inspection?.collection || (ACADEMIC_OFFICE && selected === 'award-photo')) ? focusFov(null, compact, size.width, size.height)
     : ((selected === 'education' && tvTeachingPath) || (ACADEMIC_OFFICE && !selected && viewCommand.view === 2)) ? teachingWallFov(size.width, size.height)
       : selected === 'ai' ? monitorReadingFov(size.width, size.height)
@@ -173,9 +178,11 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
         ? (compact ? 68 : 60)
         : focusFov(selected, compact, size.width, size.height);
   const targetFov = useRef(desiredFov);
-  const level = !readingObject && (!inspection || windowView) && (!selected || (selected === 'research' && !reading));
+  const level = !readingObject && (!inspection || windowView || !!seat) && (!selected || (selected === 'research' && !reading));
   const shift = useRef(0);
   const lens = useRef(0);
+  const translated = useRef(false);
+  const priorLens = useRef<{ shift: number; fov: number; translated: boolean } | null>(null);
   useLayoutEffect(() => { shift.current = 0; }, [viewCommand.sequence]);
   const initialPose = useRef(entry === 'seated' || entry === 'capture'
     ? compact ? MOBILE_ENTRY : DESKTOP_ENTRY : (compact ? MOBILE_TOUR : TOUR)[viewCommand.view]);
@@ -331,17 +338,51 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     const orbit = controls.current;
     if (!orbit || previousObject.current === inspection) return;
     windowStep.current = windowView || previousObject.current?.id === 'window' ? performance.now() : 0;
+    if (seat && !priorLens.current) {
+      priorLens.current = { shift: shift.current, fov: targetFov.current, translated: translated.current };
+      shift.current = 0;
+    }
     previousObject.current = inspection;
     inspectionReturnPose.current = null;
     if (inspection) {
       if (!objectReturnPose.current) objectReturnPose.current = { position: camera.position.clone(), target: orbit.target.clone() };
       clearOrbitMomentum(camera, orbit);
       transition.current = { kind: 'object', position: new Vector3(...inspection.position), target: new Vector3(...inspection.target) };
+      if (low && seat && !reducedMotion) {
+        // On slower devices start at the seat and settle onto the
+        // cushion. A long flight across the room can stall the CPU rasterizer.
+        transition.current.lift = { start: performance.now(), progress: 0 };
+        camera.position.copy(transition.current.position);
+        orbit.target.copy(transition.current.target);
+        camera.position.y += .50;
+        orbit.target.y += .50;
+        camera.lookAt(orbit.target);
+      }
     } else if (objectReturnPose.current) {
       clearOrbitMomentum(camera, orbit);
-      transition.current = { kind: 'restore-object', position: objectReturnPose.current.position.clone(), target: objectReturnPose.current.target.clone() };
+      transition.current = {
+        kind: 'restore-object', translated: priorLens.current?.translated,
+        position: objectReturnPose.current.position.clone(), target: objectReturnPose.current.target.clone(),
+      };
+      if (low && priorLens.current && !reducedMotion) {
+        // Rise into the saved framing without crossing the room a second time.
+        const pose = transition.current;
+        pose.lift = { start: performance.now(), progress: 0 };
+        // Restore the lens with the cut. Sweeping from the river's narrow
+        // FOV through the room triggers a cold clipped draw on SwiftShader.
+        if (camera instanceof PerspectiveCamera) {
+          camera.fov = priorLens.current.fov;
+          camera.updateProjectionMatrix();
+        }
+        const rise = pose.position.y > 1 ? .16 : -.16;
+        camera.position.copy(pose.position);
+        orbit.target.copy(pose.target);
+        camera.position.y -= rise;
+        orbit.target.y -= rise;
+        camera.lookAt(orbit.target);
+      }
     }
-  }, [camera, inspection]);
+  }, [camera, inspection, low, seat, reducedMotion]);
 
   useEffect(() => {
     if (!selected && !editing) return;
@@ -399,20 +440,21 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   }, [compact, selected, viewCommand]);
 
   useEffect(() => {
-    if (!windowView || !inspection) return;
+    if ((!windowView && !seat) || !inspection) return;
     const canvas = gl.domElement;
     let down: PointerEvent | undefined;
     const dx0 = inspection.target[0] - inspection.position[0];
     const dz0 = inspection.target[2] - inspection.position[2];
     const radius = Math.hypot(dx0, dz0);
-    const limit = .35 + Math.atan(.94) - Math.atan(.94 / windowZoom);
+    const minTilt = seat === 'eames' ? riverSeat.downLimit : seat ? -.93 : -.58;
+    const limit = seat ? Math.PI / 3 : .35 + Math.atan(.94) - Math.atan(.94 / windowZoom);
     let start = 0, pitch = 0;
     const aim = (yaw: number, tilt: number) => {
       const orbit = controls.current;
       if (!orbit) return;
       const angle = MathUtils.clamp(yaw, -limit, limit);
       orbit.target.set(inspection.position[0] + dx0 * Math.cos(angle) + dz0 * Math.sin(angle),
-        inspection.position[1] + radius * Math.tan(MathUtils.clamp(tilt, -.58, .13)),
+        inspection.position[1] + radius * Math.tan(MathUtils.clamp(tilt, minTilt, seat ? .45 : .13)),
         inspection.position[2] + dz0 * Math.cos(angle) - dx0 * Math.sin(angle));
       camera.lookAt(orbit.target);
       canvas.dispatchEvent(new Event('office:motion'));
@@ -439,8 +481,9 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       dragged ||= Math.hypot(dx, event.clientY - down.clientY) >= 5;
       const orbit = controls.current;
       if (!dragged || transition.current || !orbit) return;
-      const speed = 1 / Math.sqrt(windowZoom);
-      aim(start - dx / size.width * speed, pitch + (event.clientY - down.clientY) / size.height * speed);
+      const speed = seat ? 2.1 : 1 / Math.sqrt(windowZoom);
+      const dy = (event.clientY - down.clientY) / size.height;
+      aim(start - dx / size.width * speed, pitch + (seat ? -dy : dy) * speed);
       [start, pitch] = angles();
       down = event;
     };
@@ -448,7 +491,18 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       if (!down || down.pointerId !== event.pointerId) return;
       event.stopImmediatePropagation();
       down = undefined;
-      if (!dragged && event.type === 'pointerup') setInspection(null);
+      if (dragged || event.type !== 'pointerup') return;
+      if (seat === 'sofa') {
+        // Hit the existing cube, including its invisible tap target. All other
+        // canvas taps stand up rather than activating an exhibit behind it.
+        aimAt(event.clientX, event.clientY);
+        const cube = scene.getObjectByName('LP rack tap surface');
+        if (cube && raycaster.intersectObject(cube, false).length) {
+          canvas.dispatchEvent(new Event('office:seated-lp'));
+          return;
+        }
+      }
+      setInspection(null);
     };
     canvas.addEventListener('pointerdown', press, true);
     canvas.addEventListener('pointermove', move, true);
@@ -460,7 +514,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       canvas.removeEventListener('pointerup', release, true);
       canvas.removeEventListener('pointercancel', release, true);
     };
-  }, [camera, gl, inspection, setInspection, size.width, size.height, windowView, windowZoom]);
+  }, [camera, gl, inspection, setInspection, size.width, size.height, windowView, windowZoom, seat, scene, aimAt, raycaster]);
 
   const sheetReturnPose = useRef<SavedPose | null>(null);
   useEffect(() => {
@@ -520,6 +574,13 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   useEffect(() => {
     if (!(camera instanceof PerspectiveCamera)) return;
     targetFov.current = desiredFov;
+    if (priorLens.current && !inspection) {
+      if (!selected && transition.current?.kind === 'restore-object') {
+        targetFov.current = priorLens.current.fov;
+        shift.current = priorLens.current.shift;
+      }
+      priorLens.current = null;
+    }
     if (inspection?.offsetY || inspection?.offsetX) {
       camera.setViewOffset(size.width, size.height, inspection.offsetX ?? 0, inspection.offsetY ?? 0, size.width, size.height);
       return () => camera.clearViewOffset();
@@ -616,7 +677,6 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     return () => keyTarget.removeEventListener('keydown', handleKeyDown);
   }, [camera, gl, zoomInPlace, interrupt]);
 
-  const translated = useRef(false);
   const walk = useMemo(() => ({
     keys: new Set<string>(), fast: false, time: 0, velocity: new Vector3(), step: new Vector3(),
   }), []);
@@ -806,8 +866,17 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       delta = Math.max(delta, (now - windowStep.current) / 1000);
       windowStep.current = now;
     } else windowStep.current = 0;
-    const damping = reducedMotion ? 1 : 1 - Math.exp(windowStep.current
+    let damping = reducedMotion ? 1 : 1 - Math.exp(windowStep.current
       ? -6 * Math.min(delta, .25) : -MOTION.camera * Math.min(delta, .1));
+    // A local sit or rise has a known endpoint. Follow wall time rather
+    // than extending the last few millimetres across skipped GPU frames.
+    const seatLift = transition.current?.lift;
+    if (seatLift && !reducedMotion) {
+      const elapsed = performance.now() - seatLift.start;
+      const progress = MathUtils.smoothstep(elapsed, 0, 560);
+      damping = progress === 1 ? 1 : (progress - seatLift.progress) / (1 - seatLift.progress);
+      seatLift.progress = progress;
+    }
     if (camera instanceof PerspectiveCamera) {
       const difference = targetFov.current - camera.fov;
       if (difference) {
@@ -819,16 +888,28 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       orbit.rotateSpeed = (shortWindow ? size.height / 720 : 1) * Math.min(1, camera.fov / desiredFov);
     }
     const active = transition.current;
-    if (active) translated.current = false;
+    // A walk or pan can put the orbit pivot beyond a wall while the eye
+    // stays indoors. Preserve that freedom on the first frame back as well.
+    if (active) translated.current = !!active.translated;
     // Remove the last collision translation before resolving this frame.
     // OrbitControls keeps its distance and angular momentum at the boundary.
     camera.position.sub(correction);
     orbit.target.sub(correction);
     correction.set(0,0,0);
     if (active) {
-      constrainOrbit(active.position, active.target, inspection?.collection, volumes.current);
+      constrainOrbit(active.position, active.target, inspection?.collection, volumes.current, !!seat || translated.current);
+      // Clear the high back on the way to the window. Lower the eye once
+      // above the cushion instead of flying through the chair upholstery.
+      const height = camera.position.y;
       camera.position.lerp(active.position, damping);
       orbit.target.lerp(active.target, damping);
+      if (seat === 'eames' && active.kind === 'object') {
+        const distance = Math.hypot(camera.position.x - active.position.x, camera.position.z - active.position.z);
+        const lift = .56 * MathUtils.smoothstep(distance, .04, .48);
+        const raised = MathUtils.lerp(height, active.position.y + lift, damping);
+        orbit.target.y += raised - camera.position.y;
+        camera.position.y = raised;
+      }
       camera.lookAt(orbit.target);
       scratch.position.copy(camera.position).sub(active.position);
       scratch.target.copy(orbit.target).sub(active.target);
@@ -848,7 +929,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       else { walk.time = 0; walk.velocity.setScalar(0); }
     }
     correction.copy(camera.position);
-    constrainOrbit(camera.position, orbit.target, inspection?.collection, volumes.current, translated.current || !!active);
+    constrainOrbit(camera.position, orbit.target, inspection?.collection, volumes.current, translated.current || !!active || !!seat);
     correction.subVectors(camera.position, correction);
     if (level && camera instanceof PerspectiveCamera) {
       // Project the aimed height with lens shift. A level optical axis

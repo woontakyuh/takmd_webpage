@@ -6,6 +6,7 @@ import { LoungeSofa } from './LoungeSofa';
 import { EamesLounge } from './EamesLounge';
 import { NoguchiTable } from './NoguchiTable';
 import { StereoPlayer } from './StereoPlayer';
+import { OfficeSeat } from './OfficeSeat';
 import { ROOM } from './config';
 
 export function preloadLounge() {
@@ -14,9 +15,9 @@ export function preloadLounge() {
 
 export function OfficeLounge({ reducedMotion, night }: { readonly night: boolean; readonly reducedMotion: boolean }) {
   return <group name="Office lounge">
-    <Movable id="sofa"><LoungeSofa /></Movable>
+    <Movable id="sofa"><OfficeSeat seat="sofa"><LoungeSofa /></OfficeSeat></Movable>
     <Movable id="table"><NoguchiTable position={[...ROOM.table.position]} /></Movable>
-    <Movable id="lounge"><EamesLounge night={night} /></Movable>
+    <Movable id="lounge"><OfficeSeat seat="eames"><EamesLounge night={night} /></OfficeSeat></Movable>
     <Movable id="music"><group position={[...ROOM.music.position]} rotation={[0, ROOM.music.rotation, 0]}>
       <FenderMusicCorner reducedMotion={reducedMotion} />
     </group></Movable>

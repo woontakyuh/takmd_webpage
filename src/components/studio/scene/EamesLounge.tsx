@@ -1,4 +1,6 @@
 import { finishOption, loungeLeather } from './officeFinishes';
+import { useSceneInspection } from './SceneInspection';
+import { windowChair } from './OfficeSeat';
 import { ROOM } from './config';
 import { useGLTF } from '@react-three/drei';
 import { useEffect, useLayoutEffect, useMemo } from 'react';
@@ -38,6 +40,8 @@ export function eamesFinish(ottoman: boolean) {
 }
 
 export function EamesLounge({ night }: { readonly night: boolean }) {
+  const { inspection } = useSceneInspection();
+  const swivel = inspection?.seat === 'eames' ? windowChair() : null;
   const [lounge, ottoman] = useGLTF(EAMES_MODELS, false);
   const models = useMemo(() => [lounge.scene, ottoman.scene].map((scene, index) => {
     const model = scene.clone(true);
@@ -56,10 +60,10 @@ export function EamesLounge({ night }: { readonly night: boolean }) {
   useEffect(() => () => models.forEach(({ finish }) => finish.dispose()), [models]);
 
   return <>
-    <group name="Eames lounge chair" position={[...ROOM.lounge.position]} rotation={[0, ROOM.lounge.rotation, 0]}>
+    <group name="Eames lounge chair" position={[...ROOM.lounge.position]} rotation={[0, swivel?.yaw ?? ROOM.lounge.rotation, 0]}>
       <primitive object={models[0].model} dispose={null} />
     </group>
-    <group name="Eames ottoman" position={[...ROOM.ottoman.position]} rotation={[0, ROOM.lounge.rotation, 0]}>
+    <group name="Eames ottoman" position={[...(swivel?.footrest ?? ROOM.ottoman.position)]} rotation={[0, swivel?.yaw ?? ROOM.lounge.rotation, 0]}>
       <primitive object={models[1].model} dispose={null} />
     </group>
   </>;

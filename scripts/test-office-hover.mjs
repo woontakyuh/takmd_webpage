@@ -17,6 +17,7 @@ await page.addInitScript(observeScene);
 const capture = name => page.screenshot({ path: out + '/' + name + '.png' });
 const report = { errors, sweeps: [], panels: [] };
 const save = () => writeFile(out + '/sweep.json', JSON.stringify(report, null, 2));
+const seats = ['Sit sofa', 'Sit eames'];
 
 // Independently enumerate tap handlers. Exercise the registered R3F callbacks even
 // for tiny/occluded targets, then inspect the actual low-tier draw materials.
@@ -139,15 +140,27 @@ try {
   await capture('front');
   await sweep('front');
   report.mouse = [];
-  for (const [name,x,y,expected] of [
+  for (const [name,x,y,expected,seat] of [
     ['floor',220,710,false], ['window',210,368,true], ['lamp-left',57,350,true], ['lamp-right',547,358,true],
     ['monitor',420,442,true],
-    ['chair',350,451,false], ['sofa',608,592,false],
+    ['chair',350,451,false], ['sofa',608,592,true,seats[0]],
+    ['eames',800,503,true,seats[1]], ['ottoman',936,622,true,seats[1]],
   ]) {
     await page.mouse.move(x,y);
     await page.waitForTimeout(400);
     const pointer = await page.evaluate(() => getComputedStyle(office().gl.domElement).cursor === 'pointer');
-    report.mouse.push({name, x, y, expected, pointer});
+    // Both chairs sit in front of other interactive surfaces. A pointer over
+    // the window behind a seat must not count as a successful seat hover.
+    const hit = seat && await page.evaluate(() => {
+      const { camera, internal, pointer, raycaster } = office();
+      const ray = new raycaster.constructor();
+      ray.setFromCamera(pointer, camera);
+      const targets = internal.interaction.filter(o => o.__r3f.handlers.onPointerOver);
+      let owner = ray.intersectObjects(targets, true)[0]?.object;
+      while (owner && !targets.includes(owner)) owner = owner.parent;
+      return owner?.name ?? null;
+    });
+    report.mouse.push({name, x, y, expected, pointer, seat, hit});
     console.log(name, pointer);
     if (expected) await capture(name);
   }
@@ -215,13 +228,16 @@ try {
     assert.equal(report.panels.at(-1).rows.filter(r => r.track).length, await page.locator('.lp-tracks button:enabled').count());
     await page.locator('.lp-back').click();
   }
-  for (const m of report.mouse) assert.equal(m.pointer,m.expected,m.name);
+  for (const m of report.mouse) {
+    assert.equal(m.pointer,m.expected,m.name);
+    if (m.seat) assert.equal(m.hit,m.seat,m.name);
+  }
   const front = report.sweeps[0];
-  assert.equal(front.clicks, 51);
-  for (const name of ['Left linen stand', 'Right linen stand']) {
+  assert.equal(front.clicks, 53);
+  for (const name of ['Left linen stand', 'Right linen stand', ...seats]) {
     assert.equal(front.rows.filter(r => r.name === name && r.pointer && r.changed).length, 1, name);
   }
-  assert.equal(report.sweeps.reduce((n, s) => n + s.clicks, 0), 59);
+  assert.equal(report.sweeps.reduce((n, s) => n + s.clicks, 0), 61);
   assert.equal(albums.length, 10);
   for (const s of report.sweeps) {
     assert(s.clicks > 0);

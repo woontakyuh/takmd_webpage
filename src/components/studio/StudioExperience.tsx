@@ -53,7 +53,7 @@ export function StudioExperience(content: StudioContent) {
 function OfficeExperience(content: StudioContent) {
   useEffect(officeControlHover, []);
   const arrangement = useArrangement();
-  const { inspection, setInspection, windowZoom, setWindowZoom } = useSceneInspection();
+  const { inspection, setInspection, listening, windowZoom, setWindowZoom } = useSceneInspection();
   const progress = useRef(0);
   const returnFocus = useRef<HTMLElement | null>(null);
   const navigation = useOfficeNavigation();
@@ -282,7 +282,7 @@ function OfficeExperience(content: StudioContent) {
     const onNavigate = (event: Event) => { if (event instanceof CustomEvent && typeof event.detail === 'string') navigate(event.detail); };
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open]')) return;
-      if (inspection?.id === 'window') { event.preventDefault(); setInspection(null); return; }
+      if (inspection?.seat || inspection?.id === 'window') { event.preventDefault(); setInspection(null); return; }
       if (guidedSection !== null && !navigation.current.current.selected && !navigation.current.current.details && !inspection) { event.preventDefault(); goToView(0); return; }
       if (navigation.current.current.focused || navigation.current.current.details) { event.preventDefault(); close(); }
     };
@@ -322,7 +322,7 @@ function OfficeExperience(content: StudioContent) {
   const guidedTitle = guided.title;
   const showOverviewReturn = Boolean(focused || selected || details || inspection || zoomed);
 
-  return <div className="studio" data-entry={entry} data-desk-ready={ready} data-room-ready={roomReady} data-guided={guidedSection ?? undefined} data-night={lighting ? night : typeof document !== 'undefined' && document.querySelector('.studio')?.getAttribute('data-night') === 'true'} data-selected={selected ?? focused ?? (details ? 'details' : undefined)} data-reading={selected ?? undefined} data-approached={focused ?? undefined} data-inspecting={inspection?.id === 'window' ? 'window' : inspection ? 'whisky' : undefined} data-explored={explored} data-arranging={arrangement.editing}>
+  return <div className="studio" data-seat={inspection?.seat} data-entry={entry} data-desk-ready={ready} data-room-ready={roomReady} data-guided={guidedSection ?? undefined} data-night={lighting ? night : typeof document !== 'undefined' && document.querySelector('.studio')?.getAttribute('data-night') === 'true'} data-selected={selected ?? focused ?? (details ? 'details' : undefined)} data-reading={selected ?? undefined} data-approached={focused ?? undefined} data-inspecting={inspection?.seat ?? (inspection?.id === 'window' ? 'window' : inspection ? 'whisky' : undefined)} data-explored={explored} data-arranging={arrangement.editing}>
     <section className="studio-stage" aria-label="TakMD's office">
       <div className="studio-scene" aria-label="Explore the office" aria-describedby="office-help" tabIndex={0}
         onPointerDown={() => setExplored(true)} onWheelCapture={() => setExplored(true)}
@@ -346,7 +346,8 @@ function OfficeExperience(content: StudioContent) {
         <nav aria-label="Office navigation"><a href="/cv">Living CV</a><a href="/contact">Contact <span aria-hidden="true">↗</span></a></nav>
       </header>
       <div className="studio-tools">
-        <div id="office-music-control" className="office-music-host" />
+        <div id="office-music-control" className="office-music-host"
+          style={inspection?.seat === 'sofa' && listening ? { visibility: 'visible', pointerEvents: 'auto' } : undefined} />
         <button onClick={() => goToView(0)} aria-label="Return to the overview" style={showOverviewReturn ? { visibility: 'hidden' } : undefined}><OfficeIcon name="overview" /><span>Overview</span></button>
         <button onClick={() => setLightMode(value => value === 'local' ? 'day' : value === 'day' ? 'evening' : 'local')}
           aria-label={lightMode === 'local' ? 'Local light · Preview daylight' : lightMode === 'day' ? 'Daylight preview · Preview evening' : 'Evening preview · Return to local light'}
@@ -399,7 +400,8 @@ function OfficeExperience(content: StudioContent) {
       {[1, 2, 4, 6].map(power => <button key={power} type="button" aria-pressed={windowZoom === power}
         onClick={() => setWindowZoom(power)}>{power}×</button>)}
     </div>}
-    {inspection?.id === 'window' ? <button className="office-overview-return" onClick={() => setInspection(null)} aria-label="Close window view"><OfficeIcon name="close" /><span>Back to room</span></button> : showOverviewReturn && <button className="office-overview-return" onClick={() => goToView(0)} aria-label="Return to the overview"><OfficeIcon name="overview" /><span>Overview</span></button>}
+    {inspection?.seat ? <button type="button" className="office-overview-return" onClick={() => setInspection(null)} aria-label="Stand up"><OfficeIcon name="close" /><span>Stand up</span></button>
+      : inspection?.id === 'window' ? <button className="office-overview-return" onClick={() => setInspection(null)} aria-label="Close window view"><OfficeIcon name="close" /><span>Back to room</span></button> : showOverviewReturn && <button className="office-overview-return" onClick={() => goToView(0)} aria-label="Return to the overview"><OfficeIcon name="overview" /><span>Overview</span></button>}
     <ReadingPanel {...content} detailsPath={tvTeachingPath ? null : details} selected={details ? null : (ACADEMIC_OFFICE && selected === 'research' && !compact) || selected === 'ai' || selected === 'education' || selected === 'family' || selected === 'award-photo' || selected === 'books' || selected === 'bookshelf' || selected === 'surfing' ? null : selected} collection={collection} onPaper={selectPaper} onTalk={selectTalk} talkSlideIndex={talkSlideIndex} onTalkSlide={setTalkSlideIndex} onClose={close} />
     {zoomed && <div className="office-approach-actions"><button className="studio-icon-button" onClick={() => window.dispatchEvent(new Event('office:zoom-close'))} aria-label="Return from closer view"><OfficeIcon name="close" /></button></div>}
     {!zoomed && !selected && focused && !details && <div className="office-approach-actions"><button className="studio-icon-button" onClick={close} aria-label="Return to previous office view"><OfficeIcon name="close" /></button><button onClick={() => open(focused)}>{focused === 'spine' ? 'UBE & Teaching' : <>Open {focused === 'ai' ? 'monitor' : focused === 'education' ? 'TV' : 'object'}</>}</button></div>}
