@@ -136,7 +136,7 @@ export function overviewFov(compact: boolean, width: number, height: number) {
 }
 
 export const TOUR: typeof PERSONAL_TOUR = ACADEMIC_OFFICE ? [
-  { position: [2.51, 2.43, 3.14], target: [-.5, .90, -.30], zoom: 1 },
+  { position: [2.50, 2.49, 3.065], target: [-.5, .91, -.36], zoom: 1 },
   { position: [-2.17, 1.60, 2.73], target: [1.12, 1.38, -.71], zoom: 1 },
   TEACHING_WALL_POSE,
   libraryView([0,1.52,-1.4], [0,1.43,3.05]), { position: [0,1.53,2.68], target: [0,1.37,-1.7], zoom: 1 },
