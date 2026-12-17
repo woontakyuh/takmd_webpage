@@ -1,14 +1,21 @@
 import { describe, expect, test } from 'bun:test';
 import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
-import { AR3A as B, AR3A_PAIR } from '../src/components/studio/scene/AR3aLayout';
+import { AR3A as B, AR3A_PAIR, cabinetY, supportY } from '../src/components/studio/scene/AR3aLayout';
+import { entry } from '../src/components/studio/scene/officePlan';
 import { MOBILE_TOUR, ROOM, TOUR, WALL_TV } from '../src/components/studio/scene/config';
 
 const speakers = AR3A_PAIR.map(pose => {
   const group = new Group();
   group.position.set(...pose.position); group.rotation.y = pose.rotation;
-  const mesh = new Mesh(new BoxGeometry(B.width, B.stand + B.height, B.depth), new MeshBasicMaterial());
-  mesh.position.y = (B.height + B.stand) / 2;
-  group.add(mesh); group.updateMatrixWorld(true);
+  const mesh = new Mesh(new BoxGeometry(B.width, B.height, B.depth), new MeshBasicMaterial());
+  mesh.position.y = cabinetY;
+  mesh.rotation.x = -B.tilt;
+  // Conservative stand envelope including the forward offset of the tilted top.
+  const z = B.height / 2 * Math.sin(B.tilt);
+  const height = supportY(z + .141);
+  const stand = new Mesh(new BoxGeometry(.346, height, .31), mesh.material);
+  stand.position.set(0, height / 2, z / 2);
+  group.add(mesh, stand); group.updateMatrixWorld(true);
   return group;
 });
 
@@ -26,10 +33,11 @@ function occludedSamples(camera, min, max, steps = 20) {
 }
 
 describe('AR-3a stereo speakers', () => {
-  test('full-size upright walnut cabinets mirror the TV axis with equal toe-in toward the listening area', () => {
+  test('full-size inclined walnut cabinets mirror the TV axis with equal toe-in toward the listening area', () => {
     expect([B.width, B.height, B.depth]).toEqual([.356, .635, .292]);
     expect(speakers.length).toBe(2);
-    expect(B.stand + B.height - .095).toBeCloseTo(1.05, 4);
+    expect(B.stand).toBe(.245);
+    expect(B.tilt * 180 / Math.PI).toBeCloseTo(4, 5);
     expect(speakers.map(s => s.position.toArray())).toEqual([[-1.485, .0185, 3.04], [1.485, .0185, 3.04]]);
     expect(speakers[0].rotation.y).toBe(-speakers[1].rotation.y);
     for (const speaker of speakers) {
@@ -62,13 +70,19 @@ describe('AR-3a stereo speakers', () => {
     for (const speaker of speakers) {
       const bounds = new Box3().setFromObject(speaker);
       expect(bounds.min.y).toBeCloseTo(.0185, 6);
-      expect(bounds.max.y).toBeCloseTo(.0185 + B.stand + B.height, 6);
+      expect(bounds.max.y).toBeCloseTo(.0185 + cabinetY + (B.height * Math.cos(B.tilt) + B.depth * Math.sin(B.tilt)) / 2, 6);
       expect(bounds.min.x).toBeGreaterThan(ROOM.architecture.leftX);
       expect(bounds.max.x).toBeLessThan(-ROOM.architecture.leftX);
       expect(bounds.max.z).toBeLessThan(3.32);
-      expect(bounds.min.z).toBeGreaterThan(2.82);
+      const footprint = B.depth * Math.cos(B.tilt) + B.height * Math.sin(B.tilt);
+      const front = 3.04 - (B.width * .5 + footprint * Math.cos(Math.PI / 6)) / 2;
+      expect(bounds.min.z).toBeCloseTo(front, 6);
       expect(Math.min(Math.abs(bounds.min.x), Math.abs(bounds.max.x))).toBeGreaterThan(.80);
-      expect(Math.max(Math.abs(bounds.min.x), Math.abs(bounds.max.x))).toBeLessThan(-ROOM.architecture.leftX - .90 - .14);
+      // A rotated AABB's extreme x is not on the door swing radius.
+      const hinge = speaker.worldToLocal(new Vector3(ROOM.architecture.leftX, .0185, entry.hinge));
+      const clearance = Math.hypot(Math.max(0, Math.abs(hinge.x) - B.width / 2),
+        Math.max(0, Math.abs(hinge.z) - footprint / 2)) - entry.width;
+      expect(clearance).toBeGreaterThan(.14);
       expect(bounds.distanceToPoint(new Vector3(mx-.27, .8, mz+.27))).toBeGreaterThanOrEqual(.25);
       for (const [min, max] of obstacles) {
         expect(bounds.intersectsBox(new Box3(new Vector3(...min), new Vector3(...max)))).toBe(false);

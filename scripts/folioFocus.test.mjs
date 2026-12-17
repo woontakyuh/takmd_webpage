@@ -105,8 +105,9 @@ describe('object reading camera composition', () => {
     const pose = FOCUS.projects;
     // Then
     expect(elevation(pose)).toBeCloseTo(44, 2);
-    expect(distance(pose)).toBeCloseTo(.91169187, 6);
-    expect(distance(MOBILE_FOCUS.projects)).toBeCloseTo(1.37800310, 6);
+    expect(elevation(MOBILE_FOCUS.projects)).toBeCloseTo(44, 2);
+    expect(distance(pose)).toBeCloseTo(.912, 6);
+    expect(distance(MOBILE_FOCUS.projects)).toBeCloseTo(1.37, 6);
   });
   for (const viewport of [{ width: 1916, height: 957 }, { width: 1440, height: 900 }, { width: 1024, height: 768 }]) {
     test(`Given ${viewport.width}px research viewing, when its panel is placed, then it sits beside the actual projected folio and remains on screen`, () => {
