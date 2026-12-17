@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { BoxGeometry, CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three';
-import { AR3A as B, AR3A_PAIR } from './AR3aLayout';
+import { AR3A as B, AR3A_PAIR, cabinetY, supportY } from './AR3aLayout';
 import { block, join, useDisposeGeometry } from './SeatingGeometry';
 import { Block } from './Primitives';
 
@@ -79,11 +79,22 @@ function frameGeometry() {
 }
 
 function standGeometry() {
-  const parts = [block([.33, .012, .268], [0, B.stand - .006, 0])];
-  for (const x of [-.145, .145]) {
-    parts.push(block([.018, .018, .25], [x, .009, 0]));
-    for (const z of [-.116, .116]) {
-      parts.push(block([.018, B.stand - .03, .018], [x, (B.stand + .006) / 2, z]));
+  const thickness = .028;
+  const plateZ = B.height / 2 * Math.sin(B.tilt);
+  const plate = block([.346, thickness, .282], [0, -thickness / 2, 0])
+    .rotateX(-B.tilt).translate(0, supportY(plateZ), plateZ);
+  const parts = [plate];
+  for (const x of [-.134, .134]) {
+    parts.push(block([.04, .031, .265], [x, .0155, 0]));
+    for (const z of [-.09, .10]) {
+      // Cut the two upper edges of each post flush to the inclined plate.
+      const post = block([.04, .1, .04], [x, .081, z]);
+      const v = post.attributes.position;
+      for (let i = 0; i < v.count; i++) if (v.getY(i) > .08) {
+        v.setY(i, supportY(v.getZ(i)) - thickness / Math.cos(B.tilt));
+      }
+      post.computeVertexNormals();
+      parts.push(post);
     }
   }
   return join(parts);
@@ -101,7 +112,7 @@ export function AR3aPair() {
       <mesh name="Black steel speaker stand" geometry={geometry.stand} castShadow receiveShadow>
         <meshStandardMaterial color="#292825" metalness={.48} roughness={.48} />
       </mesh>
-      <group name="AR-3a walnut enclosure" position={[0, B.stand + B.height / 2, 0]}>
+      <group name="AR-3a walnut enclosure" position={[0, cabinetY, 0]} rotation={[-B.tilt, 0, 0]}>
         <Block size={[B.width, B.height, B.depth - .018]} position={[0, 0, -.009]}
           color="#ffffff" texture={surfaces.wood} radius={.0025} roughness={.47} />
         <mesh name="Mitred walnut surround" geometry={geometry.frame} position={[0, 0, front]} castShadow receiveShadow>

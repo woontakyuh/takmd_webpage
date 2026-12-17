@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Box3 } from 'three';
+import { Box3, Vector3 } from 'three';
 import { sofaGeometry } from './LoungeSofa';
 import { ROOM, WALL_TV } from './config';
-import { AR3A, AR3A_PAIR } from './AR3aLayout';
+import { AR3A, AR3A_PAIR, cabinetY, supportY } from './AR3aLayout';
 import { tableGeometry } from './NoguchiTable';
 import { entry, seatFront, switchZ } from './officePlan';
 import { divisions } from './shelfLayout';
@@ -38,7 +38,29 @@ test('original tufted sofa stays inside the approved footprint', () => {
 test('latch-side wall plates clear the bookcase and the entire door swing clears the left speaker', () => {
   const jamb = entry.hinge - entry.width - entry.casing;
   assert.ok(jamb - switchZ >= .10 && jamb - switchZ <= .15);
-  assert.ok(switchZ - .043 > divisions.at(-1)! + .013);
-  const radius = Math.hypot(AR3A.width, AR3A.depth) / 2;
-  assert.ok(ROOM.architecture.leftX + entry.width + .14 < AR3A_PAIR[0].position[0] - radius);
+  assert.ok(switchZ - .043 - divisions.at(-1)! - .024 >= .15);
+  const footprint = AR3A.depth * Math.cos(AR3A.tilt) + AR3A.height * Math.sin(AR3A.tilt);
+  // Resolve the hinge in the actual toe-in frame, then find its closest point on the footprint.
+  const { position: [x,,z], rotation } = AR3A_PAIR[0];
+  const hinge = new Vector3(ROOM.architecture.leftX - x, 0, entry.hinge - z)
+    .applyAxisAngle(new Vector3(0, 1, 0), -rotation);
+  const gap = Math.hypot(Math.max(0, Math.abs(hinge.x) - AR3A.width / 2),
+    Math.max(0, Math.abs(hinge.z) - footprint / 2)) - entry.width;
+  assert.ok(gap > .14);
+});
+
+test('the tilted cabinet sits flush on the steel plate and aims at a seated listener', () => {
+  const { tilt, height, depth } = AR3A;
+  assert.deepEqual([AR3A.width, height, depth], [.356, .635, .292]);
+  assert.equal(AR3A.stand, .245);
+  assert.equal(tilt * 180 / Math.PI, 4);
+  for (const z of [-depth / 2, depth / 2]) {
+    const bottom = new Vector3(0, -height / 2, z).applyAxisAngle(new Vector3(1, 0, 0), -tilt);
+    assert.ok(Math.abs(bottom.y + cabinetY - supportY(bottom.z)) < 1e-8);
+  }
+  // Estimate the tweeter 52 cm above the cabinet bottom, behind the grille.
+  const driver = new Vector3(0, .52 - height / 2, .128).applyAxisAngle(new Vector3(1, 0, 0), -tilt);
+  const range = AR3A_PAIR[1].position[0] - AR3A_PAIR[0].position[0] - driver.z;
+  const ear = cabinetY + driver.y + range * Math.tan(tilt);
+  assert.ok(ear >= .95 && ear <= 1);
 });
