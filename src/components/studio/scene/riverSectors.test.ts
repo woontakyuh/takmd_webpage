@@ -2,10 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Box3, BufferGeometry, Group, Matrix4, Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { createRiverCuller } from './riverSectors';
-import { MOBILE_TOUR, TOUR } from './config';
+import { MOBILE_TOUR, TOUR, overviewFov } from './config';
 import { sebit } from './banpo-diorama.json';
 import { bridgePoint } from './BanpoDioramaGeometry';
-import { riverHeading, riverOrigin, riverScale, outsideShell } from './riverProjection';
+import { riverHeading, riverOrigin, riverProjection } from './riverProjection';
 
 test('the upload draws only visible river sectors and the next camera can reveal the rest', () => {
   const [x, z, y] = riverOrigin;
@@ -48,25 +48,27 @@ test('only submit sectors inside the visible glass, including when the aperture 
   }
 });
 
-test('Overview keeps Sebitseom and Banpo Bridge in the map frustum beyond the office', () => {
+test('both Front views and the phone Overview retain the river landmarks at true scale', () => {
   const [east, north, elevation] = riverOrigin;
   const sin = Math.sin(riverHeading), cos = Math.cos(riverHeading);
   const sites = sebit.map(ring => ring.reduce(([x, z], [a, b]) =>
     [x + a / ring.length, z + b / ring.length], [0, 0]));
-  sites.push(bridgePoint(360));
+  sites.push(bridgePoint(650));
   const cull = createRiverCuller();
-  for (const [tour, fov, aspect] of [[TOUR, 58, 1280 / 800], [MOBILE_TOUR, 79, 393 / 852]] as const) {
+  for (const [pose, fov, aspect] of [
+    [TOUR[1], 60, 1280 / 800], [MOBILE_TOUR[1], 72, 393 / 852],
+    [MOBILE_TOUR[0], overviewFov(true, 393, 852), 393 / 852],
+  ] as const) {
     const camera = new PerspectiveCamera(fov, aspect, .015, 60);
-    assert.equal(riverScale(new Vector3(...tour[1].position)), 1);
-    camera.position.set(...tour[0].position);
-    camera.lookAt(...tour[0].target);
+    camera.position.set(...pose.position);
+    camera.lookAt(...pose.target);
     camera.updateMatrixWorld();
-    const scale = riverScale(camera.position);
-    assert.ok(scale > 1);
-    for (const [x, z] of sites) {
+    // The portrait Front crops the easternmost pavilion, as in production.
+    const visible = pose === MOBILE_TOUR[1] ? sites.slice(1) : sites;
+    for (const [x, z] of visible) {
       const a = x - east, b = z - north;
       const ndc = new Vector3(sin*a + cos*b, 20 - elevation, cos*a - sin*b)
-        .divideScalar(scale).project(camera);
+        .project(camera);
       assert.ok(Math.abs(ndc.x) < .95 && Math.abs(ndc.y) < .95);
       const geometry = new BufferGeometry();
       const bounds = new Box3().setFromCenterAndSize(new Vector3(x, 20, z), new Vector3(1, 1, 1));
@@ -77,13 +79,9 @@ test('Overview keeps Sebitseom and Banpo Bridge in the map frustum beyond the of
   }
 });
 
-test('tower opens the full river at true scale while inside retains both window masks', () => {
-  const exterior = new Vector3(5.9, 4.75, -9.25);
-  for (const mode of ['S0', 'tower', 'inside'] as const) {
-    const entry = new Vector3(...TOUR[1].position);
-    assert.equal(outsideShell(entry, mode), false);
-    assert.equal(riverScale(entry, mode), 1);
-    assert.equal(outsideShell(exterior, mode), mode !== 'inside');
-    assert.equal(riverScale(exterior, mode), mode === 'S0' ? 130 : 1);
-  }
+test('wide monitors keep the horizontal framing of the 16:10 interior view', () => {
+  const halfSpan = (w: number, h: number) => Math.tan(overviewFov(false,w,h) * Math.PI / 360) * w / h;
+  assert.ok(Math.abs(halfSpan(1280,800) - halfSpan(1920,1080)) < 1e-6);
+  assert.equal(overviewFov(true,393,852), 100);
+  assert.match(riverProjection, /\) - cameraPosition;/);
 });

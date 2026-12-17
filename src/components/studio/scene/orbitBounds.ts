@@ -1,6 +1,5 @@
 import { Box3, MathUtils, Vector3 } from 'three';
 import type { Object3D } from 'three';
-import { outsideSample } from './officeFinishes';
 import { ROOM, WALL_TV } from './config';
 import { AR3A, AR3A_PAIR } from './AR3aLayout';
 import { ampPosition, guitarPosition, lampX, lampZ, library } from './officePlan';
@@ -65,31 +64,26 @@ const unclipped = new Vector3();
 const blend = (d: number, margin: number) => 1 - MathUtils.smoothstep(d, guard, guard + margin);
 const clamp = MathUtils.clamp;
 
-export function constrainOrbit(eye: Vector3, target: Vector3, inspecting = false, outside = false, bounds = fallback, translated = false, inside = outsideSample === 'inside') {
-  if (inside) outside = false;
+export function constrainOrbit(eye: Vector3, target: Vector3, inspecting = false, bounds = fallback, translated = false) {
   direction.subVectors(eye, target);
   if (!direction.lengthSq()) direction.set(0, 0, -1);
   direction.setLength(clamp(eye.distanceTo(target), orbitLimits.minDistance, orbitLimits.maxDistance));
   if (!translated) target.clamp(targetMin, targetMax);
   eye.copy(target).add(direction);
   unclipped.copy(eye);
-  // The open-roof overview can pass above the walls. The cutaway only opens
-  // behind the desk while looking into the room, never towards the river.
-  const above = outside ? MathUtils.smoothstep(eye.y, height, height + 1.1) : 0;
-  const rear = inside ? 0 : MathUtils.smoothstep(-direction.z / direction.length(), 0, .55);
-  eye.z = clamp(eye.z, MathUtils.lerp(rearLimit, -depth * 1.6, rear), tvLimit + above * depth);
+  eye.z = clamp(eye.z, rearLimit, tvLimit);
   const end = Math.max(divisions[0] - eye.z, eye.z - divisions[divisions.length-1]);
   const inset = inspecting ? MathUtils.smoothstep(eye.y, .79, .94) : 0;
   const front = MathUtils.lerp(shelf, shelfFront - .16, inset);
   const limit = MathUtils.lerp(wall, front, blend(end, .22));
-  eye.x = clamp(eye.x, limit - above * width, rightLimit + above * width);
-  eye.y = clamp(eye.y, guard, outside ? height * 3 : interiorTop);
+  eye.x = clamp(eye.x, limit, rightLimit);
+  eye.y = clamp(eye.y, guard, interiorTop);
   for (const [name, b] of bounds) {
     const dx = Math.max(b.min.x-eye.x, eye.x-b.max.x);
     const dz = Math.max(b.min.z-eye.z, eye.z-b.max.z);
     if (name.startsWith('AR-3a') || name.includes('Fender') || name === 'Vintage stereo') {
       const weight = blend(dx, .24) * blend(eye.y-b.max.y, .21);
-      eye.z = Math.min(eye.z, MathUtils.lerp(tvLimit + above*depth,b.min.z-guard,weight));
+      eye.z = Math.min(eye.z, MathUtils.lerp(tvLimit,b.min.z-guard,weight));
     } else {
       const clearance = b.max.y + guard;
       eye.y = Math.max(eye.y, guard + (clearance - guard) * blend(Math.max(dx,dz), .34));
@@ -104,15 +98,12 @@ export function constrainOrbit(eye: Vector3, target: Vector3, inspecting = false
 const next = new Vector3();
 const pivot = new Vector3();
 const lamps = [-lampX,lampX].map(x => box([x,0,lampZ],.45,1.86,.45).expandByScalar(guard));
-export function translateView(eye: Vector3, target: Vector3, delta: Vector3, bounds = fallback,
-  outside = false, inspecting = false) {
+export function translateView(eye: Vector3, target: Vector3, delta: Vector3, bounds = fallback, inspecting = false) {
   const steps = Math.max(1, Math.ceil(delta.length() / .08));
   for (let i=0; i<steps; i++) {
     next.copy(eye).addScaledVector(delta, 1/steps);
-    // Permit a return from an authored cutaway, never a walk through glass.
-    if (!outside || eye.y < height) next.z = Math.max(next.z, Math.min(eye.z, rearLimit));
     pivot.copy(target).sub(eye).add(next);
-    constrainOrbit(next,pivot,inspecting,outside,bounds,true);
+    constrainOrbit(next,pivot,inspecting,bounds,true);
     for (const lamp of lamps) {
       if (!lamp.containsPoint(next) || lamp.containsPoint(eye)) continue;
       for (const axis of ['x','y','z'] as const) {

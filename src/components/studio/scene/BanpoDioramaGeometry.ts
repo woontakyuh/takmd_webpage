@@ -685,8 +685,7 @@ function bridge() {
 }
 
 function islands() {
-  // The cutaway also sees the river-facing sides of the pavilions.
-  const batch = new Batch(true);
+  const batch = new Batch();
   batch.strip([268, 270], [276, 210], 7, 5, 0xf4e2bf, 2);
   batch.strip([290, 272], [350, 266], 7, 5, 0xf4e2bf, 2);
   for (const [i, ring] of data.sebit.entries()) {

@@ -1,4 +1,4 @@
-import { librarySample, outsideSample } from './officeFinishes';
+import { librarySample } from './officeFinishes';
 import { garmentCenter, garmentFront, giX, guitarPosition, guitarYaw, libraryView, sofaCenter, tableCenter } from './officePlan';
 import { awardBay, awardLevel, ceremonyX, goldX, niche, specimenX } from './shelfLayout';
 import type { ExhibitId } from '../types';
@@ -128,25 +128,15 @@ export const TEACHING_WALL_POSE: CameraPose = {
   position: [0, 1.55, -2.7 + wallOffset], target: [0, 1.55, -0.28 + wallOffset], zoom: 1,
 };
 
-const overviewPoses = {
-  S0: [
-    { position: [-2, 6.5, -7.68], target: [.58, .62, -.38], zoom: 1 },
-    { position: [7.35, 8.95, -8.7], target: [.3, .6, -.52], zoom: 1 },
-  ],
-  tower: [
-    { position: [5.9, 4.75, -9.25], target: [0, 1.46, 0], zoom: 1 },
-    { position: [7.8, 4.9, -10.35], target: [0, 1.46, 0], zoom: 1 },
-  ],
-  inside: [
-    { position: [2.42, 2.44, 3.03], target: [-.62, 1.02, -.66], zoom: 1 },
-    { position: [-2.38, 2.44, 3.03], target: [.55, 1.15, -.98], zoom: 1 },
-  ],
-} as const satisfies Record<typeof outsideSample, readonly [CameraPose, CameraPose]>;
-
-export const overviewFov = { S0: [58, 79], tower: [53, 79], inside: [76, 100] }[outsideSample];
+// Keep the near console and side jamb beyond the left and right frame edges.
+export function overviewFov(compact: boolean, width: number, height: number) {
+  if (compact) return 100;
+  const halfHeight = Math.tan(51 * Math.PI / 360) * 1.6 * height / width;
+  return Math.min(66, 2 * Math.atan(halfHeight) * 180 / Math.PI);
+}
 
 export const TOUR: typeof PERSONAL_TOUR = ACADEMIC_OFFICE ? [
-  overviewPoses[outsideSample][0],
+  { position: [2.51, 2.43, 3.14], target: [-.5, .90, -.30], zoom: 1 },
   { position: [-2.17, 1.60, 2.73], target: [1.12, 1.38, -.71], zoom: 1 },
   TEACHING_WALL_POSE,
   libraryView([0,1.52,-1.4], [0,1.43,3.05]), { position: [0,1.53,2.68], target: [0,1.37,-1.7], zoom: 1 },
@@ -200,7 +190,7 @@ export const PERSONAL_MOBILE_TOUR: readonly [CameraPose, CameraPose, CameraPose,
 ];
 
 export const MOBILE_TOUR: typeof PERSONAL_MOBILE_TOUR = ACADEMIC_OFFICE ? [
-  overviewPoses[outsideSample][1],
+  { position: [-2.38, 2.44, 3.03], target: [.55, 1.15, -.98], zoom: 1 },
   { position: [-2.17, 1.60, 2.73], target: [.37, 1.34, -1.06], zoom: 1 },
   TOUR[2], TOUR[3], TOUR[4],
 ] : PERSONAL_MOBILE_TOUR;

@@ -13,23 +13,23 @@ test('the surfing photo looks across the river from inside the academic room', (
   }
 });
 
-test('inside confines the eye even during an Overview orbit or a rearward pinch', () => {
+test('the room confines the eye even during an Overview orbit or a rearward pinch', () => {
   for (const x of [-10, 0, 10]) for (const z of [-10, 0, 10]) for (const y of [-2, 1.5, 9]) {
     const eye = new Vector3(x,y,z);
     const target = new Vector3(0,1.2,0);
     const direction = eye.clone().sub(target).normalize();
-    constrainOrbit(eye, target, false, true, undefined, false, true);
+    constrainOrbit(eye, target);
     assert.ok(eye.z >= -3.11 && eye.z < 3.25 && eye.y > 0 && eye.y < 3);
     assert.ok(eye.x > -2.76 && eye.x < 2.76);
     assert.ok(eye.clone().sub(target).normalize().distanceTo(direction) < 1e-6);
   }
 });
 
-test('authored desktop and phone cutaways and Talks keep their framing', () => {
+test('desktop and phone presets and focus views keep their framing', () => {
   for (const pose of [...TOUR, ...MOBILE_TOUR, ...Object.values(FOCUS), ...Object.values(MOBILE_FOCUS)]) {
     const position = new Vector3(...pose.position);
     const target = new Vector3(...pose.target);
-    constrainOrbit(position, target, false, pose === TOUR[0] || pose === MOBILE_TOUR[0]);
+    constrainOrbit(position, target);
     assert.ok(position.distanceTo(new Vector3(...pose.position)) < 1e-5);
     assert.ok(target.distanceTo(new Vector3(...pose.target)) < 1e-5);
   }

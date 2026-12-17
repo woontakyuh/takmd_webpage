@@ -165,7 +165,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       : selected === 'ai' ? monitorReadingFov(size.width, size.height)
       : selected === 'research' && reading ? folioReadingView(size.width, size.height).fov
       : selected === 'award-photo' ? awardPairReadingFov(size.width, size.height)
-      : !selected && !inspection && viewCommand.view === 0 ? overviewFov[compact ? 1 : 0]
+      : !selected && !inspection && viewCommand.view === 0 ? overviewFov(compact, size.width, size.height)
       : !inspection && !selected && viewCommand?.view === 1
         ? (compact ? 72 : 60)
         : focusFov(selected, compact, size.width, size.height);
@@ -614,7 +614,6 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     keys: new Set<string>(), fast: false, time: 0, velocity: new Vector3(), step: new Vector3(),
   }), []);
   const canWalk = !cameraLocked && !selected && !inspection && !reading;
-  const overview = !selected && !inspection && viewCommand.view === 0;
   const startTranslation = useCallback(() => {
     interrupt();
     correction.set(0,0,0);
@@ -692,7 +691,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       } else {
         delta.setFromMatrixColumn(camera.matrix,0).multiplyScalar(center.x-x);
         delta.addScaledVector(vertical.setFromMatrixColumn(camera.matrix,1),y-center.y);
-        translateView(camera.position,orbit.target,delta.multiplyScalar(2*radius*Math.tan(camera.getEffectiveFOV()*Math.PI/360)/canvas.clientHeight),volumes.current,overview,inspection?.collection);
+        translateView(camera.position,orbit.target,delta.multiplyScalar(2*radius*Math.tan(camera.getEffectiveFOV()*Math.PI/360)/canvas.clientHeight),volumes.current,inspection?.collection);
       }
       center.set(x,y);
       span = distance;
@@ -732,7 +731,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
         Math.tan(camera.getEffectiveFOV() * Math.PI / 360) / canvas.clientHeight;
       delta.setFromMatrixColumn(camera.matrix, 0).multiplyScalar(pan.x - e.clientX);
       delta.addScaledVector(vertical.setFromMatrixColumn(camera.matrix, 1), e.clientY - pan.y);
-      translateView(camera.position, orbit.target, delta.multiplyScalar(scale), volumes.current, overview, inspection?.collection);
+      translateView(camera.position, orbit.target, delta.multiplyScalar(scale), volumes.current, inspection?.collection);
       pan.x = e.clientX;
       pan.y = e.clientY;
       orbit.update();
@@ -749,12 +748,16 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       canvas.addEventListener(type, e => { if (suppress) consume(e); }, options);
     }
     return () => { controller.abort(); cancelAnimationFrame(frame); };
-  }, [camera, cameraLocked, gl, inspection, overview, startTranslation]);
+  }, [camera, cameraLocked, gl, inspection, startTranslation]);
 
   useFrame((_, delta) => {
     const orbit = controls.current;
     if (!orbit) return;
-    if (editing) return;
+    if (editing) {
+      constrainOrbit(camera.position, orbit.target, false, volumes.current, true);
+      camera.lookAt(orbit.target);
+      return;
+    }
     if (lastLift.current !== lift.offset) {
       const dy = lift.offset - lastLift.current;
       for (const name of ['28 mm continuous laminate','Monitor display and ScreenBar','Folded monitor arm']) {
@@ -798,7 +801,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     orbit.target.sub(correction);
     correction.set(0,0,0);
     if (active) {
-      constrainOrbit(active.position, active.target, inspection?.collection, overview, volumes.current);
+      constrainOrbit(active.position, active.target, inspection?.collection, volumes.current);
       camera.position.lerp(active.position, damping);
       orbit.target.lerp(active.target, damping);
       camera.lookAt(orbit.target);
@@ -815,12 +818,12 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       walk.time = now;
       walkVector(walk.step, camera.getWorldDirection(scratch.position), walk.keys, walk.fast);
       walk.velocity.lerp(walk.step, 1 - Math.exp(-20 * dt));
-      translateView(camera.position, orbit.target, walk.step.copy(walk.velocity).multiplyScalar(dt), volumes.current, overview);
+      translateView(camera.position, orbit.target, walk.step.copy(walk.velocity).multiplyScalar(dt), volumes.current);
       if (walk.keys.size || walk.velocity.lengthSq() > .00001) gl.domElement.dispatchEvent(new Event('office:motion'));
       else { walk.time = 0; walk.velocity.setScalar(0); }
     }
     correction.copy(camera.position);
-    constrainOrbit(camera.position, orbit.target, inspection?.collection, overview || Boolean(active && camera.position.y > ROOM.architecture.height - .46), volumes.current, translated.current || !!active);
+    constrainOrbit(camera.position, orbit.target, inspection?.collection, volumes.current, translated.current || !!active);
     correction.subVectors(camera.position, correction);
     camera.lookAt(orbit.target);
   });

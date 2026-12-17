@@ -1,4 +1,3 @@
-import { outsideSample } from './officeFinishes';
 import { deskTravelPass } from './deskTravelPass';
 import { folioReadingPose } from './folioFocus';
 import { deskLift } from './motionDeskLayout';
@@ -135,9 +134,6 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
       }
       saved.frame = currentFrame;
     });
-    // A software cutaway changes draw visibility, not the location of the
-    // light or furniture. Preserve the baked room shadow across that change.
-    // Actual lighting updates and geometry invalidations still dirty the map.
     if (!software && count !== previousCount.current) gl.shadowMap.needsUpdate = true;
     pendingShadow.current ||= gl.shadowMap.needsUpdate;
     gl.shadowMap.needsUpdate = pendingShadow.current && (!previousCount.current || !moving);
@@ -165,33 +161,23 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
         const viewport = gl.getViewport(new Vector4());
         const river = scene.getObjectByName('Banpo diorama');
         const visible = river?.visible;
-        const rear = scene.getObjectByName('Rear window cutaway');
-        const rearVisible = rear?.visible;
-        const tower = outsideSample === 'tower' ? scene.getObjectByName('Tower section') : undefined;
-        const towerVisible = tower?.visible;
         try {
           // Cover the monitor face and bookshelf seen from the window-side orbit.
           gl.setViewport(0, 0, 384, 240);
-          if (rear) rear.visible = false;
-          // Leaving the rear wall can expose a sliver of the adjacent floors
-          // on the first drag. Prime that instanced shader under the poster.
-          if (tower) tower.visible = true;
-          probe.position.set(.82, 1.86, -ROOM.architecture.farZ - 2.05);
+          probe.position.set(.82, 1.86, -ROOM.architecture.farZ + .32);
           probe.lookAt(ROOM.desk.position[0], 1.31, ROOM.sofa.position[2]);
           probe.fov = 62;
           probe.updateProjectionMatrix();
           probe.updateMatrixWorld();
           gl.render(scene, probe);
-          if (tower && towerVisible !== undefined) tower.visible = towerVisible;
           // The two oblique views expose different sides of the room.
           // The software driver also specializes clipped triangles at first use.
           for (const side of [-1, 1]) {
-            probe.position.set(side * 2.18, side < 0 ? 1.24 : 2, -ROOM.architecture.farZ - .45);
+            probe.position.set(side * 2.18, side < 0 ? 1.24 : 2, -ROOM.architecture.farZ + .36);
             probe.lookAt(ROOM.desk.position[0], 1.33, ROOM.sofa.position[2]);
             probe.updateMatrixWorld();
             gl.render(scene, probe);
           }
-          if (rear && rearVisible !== undefined) rear.visible = rearVisible;
           // The broad pass uploads the room. Restore normal culling before
           // priming the edge of the desk, instrument corner and TV wall.
           for (const mesh of warm) mesh.frustumCulled = true;
@@ -246,9 +232,7 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
             travel.invalidate();
           }
         } finally {
-          if (tower && towerVisible !== undefined) tower.visible = towerVisible;
           if (table && wasVisible !== undefined) table.visible = wasVisible;
-          if (rear && rearVisible !== undefined) rear.visible = rearVisible;
           if (river && visible !== undefined) river.visible = visible;
           gl.setViewport(viewport);
         }

@@ -24,7 +24,7 @@ test('incremental bridge and facade batches retain all vertices', () => {
 });
 
 test('motion keeps every vehicle and restores the full car body at rest', () => {
-  const traffic = createBanpoTraffic({ time: { value: 0 }, night: { value: 0 }, mapScale: { value: 1 }, aperture: { value: new Vector4() } });
+  const traffic = createBanpoTraffic({ time: { value: 0 }, night: { value: 0 }, aperture: { value: new Vector4() } });
   const { geometry, count } = traffic.mesh;
   const full = { ...geometry.drawRange };
   traffic.simplify(true);

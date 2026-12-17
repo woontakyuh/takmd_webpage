@@ -4,7 +4,7 @@ import { createBanpoTraffic } from './BanpoTraffic';
 import { createDiorama } from './BanpoDioramaGeometry';
 
 function setup() {
-  const uniforms = { time: { value: 0 }, night: { value: 0 }, mapScale: { value: 1 }, aperture: { value: new Vector4() } };
+  const uniforms = { time: { value: 0 }, night: { value: 0 }, aperture: { value: new Vector4() } };
   return { ...createBanpoTraffic(uniforms), uniforms };
 }
 
@@ -42,7 +42,6 @@ test('both expressways and all road bridges use deterministic two-way lanes and 
   uniforms.night.value = 1;
   expect(mesh.material.uniforms.time.value).toBe(7);
   expect(mesh.material.uniforms.night.value).toBe(1);
-  expect(mesh.material.uniforms.mapScale).toBe(uniforms.mapScale);
   expect(mesh.material.uniforms.aperture).toBe(uniforms.aperture);
   expect(mesh.instanceMatrix.version).toBe(version);
   dispose(); copy.dispose();
