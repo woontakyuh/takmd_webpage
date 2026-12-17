@@ -4,7 +4,8 @@ import { sofaGeometry } from './LoungeSofa';
 import { readFileSync } from 'node:fs';
 import { GLTFLoader, MeshoptDecoder } from 'three-stdlib';
 import { officeChairGeometry } from './OfficeChair';
-import { tableGeometry, tableOpacity } from './NoguchiTable';
+import { prepareAreaLightMaterial } from './AreaLightCulling';
+import { createNoguchiGlassMaterials, tableGeometry, tableOpacity } from './NoguchiTable';
 import { MOBILE_TOUR, ROOM, TOUR } from './config';
 
 const models = [
@@ -32,6 +33,19 @@ for (const [name, build, expected] of models) {
     size.forEach((extent, i) => expect(Math.abs(extent - expected[i])).toBeLessThan(.025));
   });
 }
+
+test('the hidden Noguchi glass compiles with its first visible render key', () => {
+  const { face, edge } = createNoguchiGlassMaterials();
+  expect(face.customProgramCacheKey()).toContain('noguchi-glass-facing-v1');
+  for (const material of [face, edge]) {
+    const key = material.customProgramCacheKey();
+    const version = material.version;
+    prepareAreaLightMaterial(material);
+    expect(material.customProgramCacheKey()).toBe(key);
+    expect(material.version).toBe(version);
+    material.dispose();
+  }
+});
 
 test('the glass surface and its cut edge have distinct material slots', () => {
   const { glass, legs } = tableGeometry();

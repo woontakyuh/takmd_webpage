@@ -52,9 +52,41 @@ function observe() {
   };
 }
 
+// Start before the first hover. Chrome can stall between pointer capture
+// and Playwright returning from mouse.down(), before the sweep has started.
+function observeApproach() {
+  return new Promise(resolve => {
+    const frames = [];
+    let request;
+    function record(time) {
+      frames.push(time);
+      request = requestAnimationFrame(record);
+      if (frames.length === 1) resolve();
+    }
+    window.endApproach = () => {
+      cancelAnimationFrame(request);
+      return frames;
+    };
+    request = requestAnimationFrame(record);
+  });
+}
+
 async function measureFrames(dial) {
-  const frames = [];
+  const frames = dial ? window.endApproach() : [];
   const tasks = [];
+  const gpuWork = [];
+  const restore = [];
+  if (dial) {
+    const gl = window.office().gl.getContext();
+    for (const key of ['texImage2D', 'texSubImage2D', 'bufferData', 'bufferSubData', 'compileShader', 'linkProgram']) {
+      const original = gl[key];
+      gl[key] = function (...args) {
+        gpuWork.push(key);
+        return original.apply(this, args);
+      };
+      restore.push(() => { gl[key] = original; });
+    }
+  }
   const observer = new PerformanceObserver(list => {
     for (const entry of list.getEntries()) tasks.push(entry.duration);
   });
@@ -89,9 +121,10 @@ async function measureFrames(dial) {
   } finally {
     cancelAnimationFrame(request);
     observer.disconnect();
+    for (const reset of restore) reset();
   }
   const gaps = frames.slice(1).map((time, i) => time - frames[i]).sort((a, b) => a - b);
-  return { samples: gaps.length, p90: gaps[Math.ceil(gaps.length * .9) - 1], max: gaps.at(-1), tasks };
+  return { samples: gaps.length, p90: gaps[Math.ceil(gaps.length * .9) - 1], max: gaps.at(-1), tasks, gpuWork };
 }
 
 async function check(mode, origin) {
@@ -109,7 +142,7 @@ async function check(mode, origin) {
     await page.addInitScript(observe);
     const button = name => page.getByRole('button', { name, exact: true });
     const dial = name => page.locator('[data-dial="' + name + '"]');
-    const programs = () => page.evaluate(() => window.office().gl.info.programs.length);
+    const programs = () => page.evaluate(() => window.office().gl.info.programs.map(p => p.id).sort((a, b) => a - b));
     const capture = async name => {
       if (process.env.E) await page.screenshot({ path: process.env.E + '/' + mode + '-' + name + '.jpg' });
     };
@@ -129,8 +162,8 @@ async function check(mode, origin) {
     assert.ok(originAfterFocus && Math.abs(originAfterFocus.x) < 1 && Math.abs(originAfterFocus.y) < 1, 'Receiver focus scrolled the office canvas');
     await page.waitForTimeout(2200);
     await capture('focus');
-    console.log(mode, 'programs before/focus', initial, await programs(), 'calls', await page.evaluate(() => window.office().gl.info.render.calls));
-    assert.equal(await programs(), initial);
+    console.log(mode, 'programs before/focus', initial.length, (await programs()).length, 'calls', await page.evaluate(() => window.office().gl.info.render.calls));
+    assert.deepEqual(await programs(), initial);
     assert.equal(await page.evaluate(() => receiverNodes.createMediaElementSource.length), 0);
     if (phone) await button('Play music').tap();
     else await button('Play music').click();
@@ -169,6 +202,7 @@ async function check(mode, origin) {
     assert.deepEqual(await page.evaluate(() => receiverNodes.createBiquadFilter.map(node => [node.type, node.frequency.value])),
       [['lowshelf', 100], ['highshelf', 10000]]);
     const start = await programs();
+    assert.deepEqual(start, initial);
     if (phone) {
       await button('Receiver EQ').tap();
       await page.waitForTimeout(1800);
@@ -187,15 +221,44 @@ async function check(mode, origin) {
     } else {
       const { x, y, width, height } = await dial('bass').boundingBox();
       const center = { x: x + width / 2, y: y + height / 2 };
-      await page.mouse.move(center.x, center.y);
       await dial('bass').evaluate(el => {
         el.addEventListener('pointerdown', event => { el.dataset.dragPointer = String(event.pointerId); }, { once: true });
       });
+      await page.evaluate(observeApproach);
+      await page.mouse.move(center.x, center.y);
       await page.mouse.down();
       const pointerId = Number(await dial('bass').getAttribute('data-drag-pointer'));
-      const { samples, p90, max, tasks } = await page.evaluate(measureFrames, { ...center, pointerId });
+      const { samples, p90, max, tasks, gpuWork } = await page.evaluate(measureFrames, { ...center, pointerId });
+      // The original sweep samples 34 ms apart. Also exercise many moves
+      // in one frame, ending at the same +10 dB value as the sweep.
+      const burst = await page.evaluate(async ({ x, y, pointerId }) => {
+        const target = document.elementFromPoint(x, y);
+        const gain = receiverNodes.createBiquadFilter[0].gain;
+        const writes = [];
+        const original = gain.setTargetAtTime;
+        gain.setTargetAtTime = function (value, ...args) {
+          writes.push(value);
+          return original.call(this, value, ...args);
+        };
+        try {
+          for (let i = 1; i <= 20; ++i) target.dispatchEvent(new PointerEvent('pointermove', {
+            bubbles: true, pointerId, pointerType: 'mouse', buttons: 1, clientX: x, clientY: y + 75 - i * 5,
+          }));
+          await new Promise(resolve => requestAnimationFrame(resolve));
+          const result = writes.slice();
+          target.dispatchEvent(new PointerEvent('pointermove', {
+            bubbles: true, pointerId, pointerType: 'mouse', buttons: 1, clientX: x, clientY: y - 80,
+          }));
+          await new Promise(resolve => requestAnimationFrame(resolve));
+          return result;
+        } finally {
+          gain.setTargetAtTime = original;
+        }
+      }, { ...center, pointerId });
       await page.mouse.up();
-      console.log(mode, 'drag p90/max', p90, max, await page.evaluate(() => read()));
+      assert.deepEqual(burst, [3]);
+      assert.deepEqual(gpuWork, []);
+      console.log(mode, 'hover + drag p90/max', p90, max, 'GPU work', gpuWork, 'burst', burst);
       console.log('drag long tasks', tasks);
       if (samples < 45 || p90 > (low ? 33 : 20) || max > (low ? 100 : 50)) {
         console.log(mode, 'no input, playing', await page.evaluate(measureFrames));
@@ -230,9 +293,9 @@ async function check(mode, origin) {
     }
     const after = await levels();
     const delta = after.map((x, i) => x - before[i]);
-    console.log(mode, 'EQ dB', delta, 'programs', start, await programs());
+    console.log(mode, 'EQ dB', delta, 'programs', start.length, (await programs()).length);
     assert(delta[0] > 7 && delta[1] > 6);
-    assert.equal(await programs(), start);
+    assert.deepEqual(await programs(), start);
     await page.getByRole('slider', { name: 'Balance', exact: true }).press('Home');
     await page.getByRole('slider', { name: 'Volume', exact: true }).press('End');
     await page.waitForFunction(() => read()[2] < -.99 && read()[3] > .99);

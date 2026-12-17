@@ -84,6 +84,32 @@ test('camera input cancels idle delivery until refinement ends, one task per fra
   expect(clock.count).toBe(0);
 });
 
+test('a captured dial defers uploads across camera stops and resumes once on release', () => {
+  const clock = frameClock();
+  const queue = detailQueue(clock);
+  const completed = [];
+  queue.enqueue(() => completed.push('clock'));
+  const release = queue.hold();
+  queue.motion(true);
+  queue.motion(false);
+  queue.enqueue(() => completed.push('map'));
+  clock.step(16);
+  expect(clock.count).toBe(0);
+  expect(completed).toEqual([]);
+  release();
+  release();
+  expect(clock.count).toBe(1);
+  clock.step(32);
+  expect(completed).toEqual(['clock']);
+  const cancel = queue.hold();
+  queue.motion(true);
+  cancel();
+  expect(clock.count).toBe(0);
+  queue.motion(false);
+  clock.step(48);
+  expect(completed).toEqual(['clock', 'map']);
+});
+
 test('focus, damping and wheel use elapsed time, independent of the animation delta clamp', () => {
   let now = 0;
   const input = gestureWindow(() => now);

@@ -379,6 +379,18 @@ body:has(.studio) { overflow: clip; }
   filter: brightness(1.08);
 }
 .receiver-targets > [data-dial][data-office-hover] {
-  background: radial-gradient(circle closest-side, #fff5d542, #fff5d521 82%, transparent);
   outline: none;
+}
+/* A flat tint keeps the full rectangular hit area and avoids a cold
+   gradient raster on the first dial hover in software rendering. */
+.receiver-targets > [data-dial][data-office-hover]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(100%, 44px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff5d52b;
+  pointer-events: none;
 }

@@ -5,7 +5,7 @@ import { useThree } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { riverCadence, riverVisibility } from './riverCadence';
 import { usePhone, useRenderTier } from './Device';
-import { setCameraMotion } from './motionIdle';
+import { sceneDetailsHeld, setCameraMotion } from './motionIdle';
 import { bufferDensity, tierDensity, trackTier } from './renderTier';
 import type { RenderTier } from './renderTier';
 import { motionSurface } from './motionSurface';
@@ -94,10 +94,11 @@ export function SceneFrameLoop({ active, settled, riverVisible, minimumTier, sof
       }
       const idleFrame = ambientPending && intervalMs === 0;
       ambientPending = false;
-      // Desk travel and record changes are predictable. Allow up to two
-      // small submissions in flight instead of blocking on each GPU fence.
       const mechanical = desk.moving || (software && changingRecords.has(scene));
-      while (context && pending.current.length >= (mechanical ? 2 : 1)) {
+      // A captured dial can submit the next pose while the compositor
+      // rasterizes its tooltip. Keep the stationary camera's full resolution.
+      const inFlight = mechanical || (software && sceneDetailsHeld()) ? 2 : 1;
+      while (context && pending.current.length >= inFlight) {
         const fence = pending.current[0];
         if (context.clientWaitSync(fence, 0, 0) === context.TIMEOUT_EXPIRED) {
           // A slow software GPU can skip a river update instead of polling at display rate.

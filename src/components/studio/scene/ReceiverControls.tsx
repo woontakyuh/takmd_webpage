@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
 import { Matrix4, Vector3, type Group } from 'three';
 import { dialNames, dials, dialText, type Dial } from './receiver';
+import { holdSceneDetails } from './motionIdle';
 import type { useStereo } from './useStereo';
 
 type Player = ReturnType<typeof useStereo>;
@@ -11,7 +12,15 @@ const targets = [...dialNames, 'loudness'] as const;
 export function ReceiverTargets({ player }: { player: Player }) {
   const anchor = useRef<Group>(null);
   const overlay = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ id: number; y: number; value: number; moved: boolean } | null>(null);
+  const drag = useRef<{
+    id: number; y: number; value: number; moved: boolean; release: () => void;
+  } | null>(null);
+  const frame = useRef<number | null>(null);
+  const pending = useRef<{ name: Dial; value: number } | null>(null);
+  const finishDrag = () => {
+    drag.current?.release();
+    drag.current = null;
+  };
   const lastTap = useRef({ name: '', at: 0 });
   const [tip, setTip] = useState<typeof targets[number] | null>(null);
   const timer = useRef<number>(0);
@@ -37,7 +46,11 @@ export function ReceiverTargets({ player }: { player: Player }) {
     document.addEventListener('wheel', wheel, { passive: false, capture: true });
     return () => document.removeEventListener('wheel', wheel, true);
   }, [player]);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => () => {
+    window.clearTimeout(timer.current);
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    finishDrag();
+  }, []);
 
   useFrame(({ camera, size }) => {
     const root = overlay.current;
@@ -78,9 +91,10 @@ export function ReceiverTargets({ player }: { player: Player }) {
             if (drag.current || event.button !== 0) return;
             event.stopPropagation();
             event.currentTarget.setPointerCapture(event.pointerId);
-            drag.current = { id: event.pointerId, y: event.clientY, moved: false,
+            drag.current = { id: event.pointerId, y: event.clientY, moved: false, release: holdSceneDetails(),
               value: name === 'loudness' ? 0 : player.settings[name] };
-            show(name);
+            window.clearTimeout(timer.current);
+            setTip(name);
           }}
           onPointerMove={event => {
             const start = drag.current;
@@ -90,15 +104,24 @@ export function ReceiverTargets({ player }: { player: Player }) {
             start.moved = true;
             if (name === 'loudness') return;
             const { max, min } = dials[name];
-            player.tune(name, start.value + dy * (max - min) / 150);
-            show(name);
+            pending.current = { name, value: start.value + dy * (max - min) / 150 };
+            frame.current ??= requestAnimationFrame(() => {
+              frame.current = null;
+              const next = pending.current;
+              pending.current = null;
+              if (next) player.tune(next.name, next.value);
+            });
           }}
-          onLostPointerCapture={event => { if (drag.current?.id === event.pointerId) drag.current = null; }}
+          onLostPointerCapture={event => {
+            if (drag.current?.id !== event.pointerId) return;
+            finishDrag();
+            setTip(null);
+          }}
           onPointerUp={event => {
             event.stopPropagation();
             const start = drag.current;
             if (!start || start.id !== event.pointerId) return;
-            drag.current = null;
+            finishDrag();
             const at = performance.now();
             if (start.moved) lastTap.current.at = 0;
             else if (name === 'loudness') player.toggleLoudness();

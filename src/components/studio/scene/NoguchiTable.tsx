@@ -3,6 +3,7 @@ import { ExtrudeGeometry, FrontSide, MathUtils, MeshPhysicalMaterial, Shape, Vec
 import type { Camera, Group, MeshStandardMaterial } from 'three';
 import { useEffect, useMemo, useRef } from 'react';
 import { useArrangement } from '../arrangement';
+import { prepareAreaLightMaterial } from './AreaLightCulling';
 import { join } from './SeatingGeometry';
 
 type NoguchiTableProps = {
@@ -39,6 +40,10 @@ export function createNoguchiGlassMaterials() {
     transparent: true, opacity: edgeOpacity, side: FrontSide, depthWrite: false,
     ior: 1.52, envMapIntensity: 0.7,
   });
+  // Front hides the table during the renderer's visible-material pass.
+  // Give the initial shader compile the same key as the first close-up.
+  prepareAreaLightMaterial(face);
+  prepareAreaLightMaterial(edge);
   return { face, edge };
 }
 

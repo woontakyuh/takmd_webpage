@@ -4,14 +4,16 @@ export function detailQueue(clock: Pick<Window, 'requestAnimationFrame' | 'cance
   const pending = new Set<() => void>();
   let frame: number | null = null;
   let moving = false;
+  const holds = new Set<() => void>();
+  const busy = () => moving || holds.size > 0;
 
   function schedule() {
-    if (!moving && pending.size && frame === null) frame = clock.requestAnimationFrame(next);
+    if (!busy() && pending.size && frame === null) frame = clock.requestAnimationFrame(next);
   }
 
   function next() {
     frame = null;
-    if (moving) return;
+    if (busy()) return;
     const work = pending.values().next().value;
     if (!work) return;
     pending.delete(work);
@@ -24,7 +26,18 @@ export function detailQueue(clock: Pick<Window, 'requestAnimationFrame' | 'cance
   }
 
   return {
-    get moving() { return moving; },
+    get moving() { return busy(); },
+    get held() { return holds.size > 0; },
+    // A captured control can outlive camera motion. Only resume deferred
+    // uploads once all pointers and the camera have settled.
+    hold() {
+      const release = () => {
+        if (holds.delete(release)) schedule();
+      };
+      holds.add(release);
+      cancelFrame();
+      return release;
+    },
     motion(value: boolean) {
       if (moving === value) return;
       moving = value;
@@ -51,6 +64,8 @@ const queue = detailQueue({
 export const setCameraMotion = queue.motion;
 export const cameraMoving = () => queue.moving;
 export const whenMotionIdle = queue.enqueue;
+export const holdSceneDetails = queue.hold;
+export const sceneDetailsHeld = () => queue.held;
 
 export function useIdleDetail(requested: boolean) {
   const [ready, setReady] = useState(false);
