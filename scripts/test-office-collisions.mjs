@@ -20,6 +20,10 @@ function inspectFurniture() {
     for (const child of node.children) visit(child,path);
     if (!node.isMesh || (!node.visible && !merged.has(node.uuid))) return;
     const mat = Array.isArray(node.material) ? node.material : [node.material];
+    // Only the indirect light and shadow projections are non-physical.
+    // Keep the diffuser channels, display glass and actual stands in the BVH.
+    if (/^(Shelf indirect wash|AR-3a (contact|wall) shadow)$/.test(node.name)
+      && mat.every(a => a.transparent && !a.depthWrite)) return;
     if (!/window glass/i.test(node.name) && !mat.some(a=>a.visible && a.colorWrite && a.opacity >= .12)) return;
     const name = path.join('/');
     if (name.includes('Corner office') && !/window glass|Window glass|Library end entrance/.test(name)) return;
