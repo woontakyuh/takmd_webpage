@@ -1,4 +1,5 @@
 import { deskLift } from './motionDeskLayout';
+import { shadersPending } from './compileShaders';
 import { afterOfficeFrame } from './firstOfficeFrame';
 import { ACADEMIC_OFFICE } from './roomEdition';
 import { Movable } from './Movable';
@@ -76,8 +77,8 @@ export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready,
     pendingFrame.current?.();
     pendingFrame.current = null;
   }, []);
-  useFrame(({ gl }) => {
-    if (ready || pendingFrame.current || gl.getContext().isContextLost()) return;
+  useFrame(({ gl, scene }) => {
+    if (ready || pendingFrame.current || shadersPending(scene) || gl.getContext().isContextLost()) return;
     pendingFrame.current = afterOfficeFrame(gl.getContext(), onRoomReady);
   }, 2);
   const readingTV = focusedScreen === 'education';

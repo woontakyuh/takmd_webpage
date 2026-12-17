@@ -66,6 +66,8 @@ export function useOfficeRecovery(mounted: boolean) {
     const watch = () => {
       window.clearTimeout(timeout);
       if (!document.hidden) timeout = window.setTimeout(() => {
+        // Slow shader translation is progress, not a failed start. Reloading would begin it again.
+        if (document.documentElement.dataset.officeCompiling) return watch();
         if (current.current === state) signal('timeout');
       }, 60000);
     };

@@ -1,8 +1,9 @@
+import { compileShaders, shadersPending } from './compileShaders';
 import { deskTravelPass } from './deskTravelPass';
 import { folioReadingPose } from './folioFocus';
 import { deskLift } from './motionDeskLayout';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Frustum, Matrix4, Mesh, MeshPhysicalMaterial, PerspectiveCamera, SpotLight, Vector3, Vector4 } from 'three';
 import type { BufferGeometry } from 'three';
 import type { StudioSceneProps } from '../types';
@@ -37,6 +38,11 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
   const snapshots = useRef(new WeakMap<Mesh, ShadowSnapshot>());
   const previousCount = useRef(0);
   const compiled = useRef(false);
+  // The low tier draws with its own materials, so a change of tier needs a second set of programs.
+  const compiledLow = useRef<boolean | null>(null);
+  const [shaderError, setShaderError] = useState<Error | null>(null);
+  const stopCompiling = useRef<(() => void) | undefined>(undefined);
+  useLayoutEffect(() => () => { stopCompiling.current?.(); }, []);
   const shadowScan = useRef(0);
   const pendingShadow = useRef(false);
   const glassCenter = useMemo(() => new Vector3(), []);
@@ -64,6 +70,7 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
     // Displays hands over the first frame only after its GPU fence signals.
     // Do not queue another copy under the loading poster in the meantime.
     if (software && !ready && compiled.current) return;
+    if (shadersPending(scene)) return;
     const warm = low && !compiled.current ? new Array<Mesh>() : null;
     // The entrance hides the table. Include it only in the off-screen
     // warm pass, otherwise its glass first hits the rasterizer during a drag.
@@ -150,10 +157,15 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
     const autoUpdate = scene.matrixWorldAutoUpdate;
     scene.matrixWorldAutoUpdate = false;
     try {
-      if (!compiled.current) {
-        compiled.current = true;
-        void gl.compileAsync(scene, camera);
+      // Keep the poster, or the last frame, on screen until the driver has finished.
+      if (compiledLow.current !== low) {
+        stopCompiling.current = compileShaders(gl, scene, camera, () => {
+          compiledLow.current = low;
+          invalidate();
+        }, setShaderError);
+        return;
       }
+      compiled.current = true;
       if (warm && software && camera instanceof PerspectiveCamera) {
         // SwiftShader builds pixel routines only when a triangle reaches the rasterizer.
         // Cover the opposite wall and side furniture before handing over the controls.
@@ -240,10 +252,12 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
       if (!travel?.render(scene, camera, deskLift(scene).moving)) gl.render(scene, camera);
     }
     finally {
+      if (table && wasVisible !== undefined) table.visible = wasVisible;
       scene.matrixWorldAutoUpdate = autoUpdate;
       if (low) diffuse.restore();
       if (warm) for (const mesh of warm) mesh.frustumCulled = true;
     }
   }, 1);
+  if (shaderError) throw shaderError;
   return null;
 }

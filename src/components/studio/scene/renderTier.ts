@@ -12,6 +12,8 @@ type Capabilities = {
 
 const SOFTWARE = /swiftshader|llvmpipe|softpipe|microsoft basic render|software rasterizer|\bwarp\b/i;
 const INTEL = /intel|\buhd\b|\biris\b/i;
+// Graphics built into the processor, named by Direct3D. Discrete Arc and Radeon RX cards keep their tier.
+const INTEGRATED = /\b(?:u?hd|iris(?:\(r\))?(?: xe| plus| pro)?) graphics\b|\bradeon(?:\(tm\))?(?: vega \d+| \d+m)? graphics\b/i;
 
 function appleGraphics({ renderer, platform = '', userAgent = '', touch }: Capabilities) {
   if (SOFTWARE.test(renderer) || INTEL.test(renderer)) return false;
@@ -26,6 +28,8 @@ export function selectTier(device: Capabilities): RenderTier {
   const { renderer, cores, memory, pixels, touch } = device;
   if (SOFTWARE.test(renderer)) return 'low';
   if (appleGraphics(device)) return 'high';
+  // The medium tier costs nearly as much as the high one, and leaving it later translates a second set of shaders.
+  if (/direct3d/i.test(renderer) && INTEGRATED.test(renderer)) return 'low';
   if (INTEL.test(renderer) || (memory && memory <= 4) || touch || cores <= 6 || (pixels > 5_000_000 && cores < 12)) return 'mid';
   return 'high';
 }

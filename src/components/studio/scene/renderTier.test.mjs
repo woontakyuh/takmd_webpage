@@ -45,6 +45,19 @@ test('GPU hints and device constraints set initial quality', () => {
   expect(selectTier({ ...desktop, renderer: 'ANGLE Apple M2', pixels: 8e6 })).toBe('high');
 });
 
+test('integrated graphics on Windows start in the low tier', () => {
+  const d3d = name => 'ANGLE (' + name + ' Direct3D11 vs_5_0 ps_5_0, D3D11)';
+  for (const name of ['Intel, Intel(R) UHD Graphics 620 (0x00005917)', 'Intel, Intel(R) HD Graphics 530 (0x0000191B)',
+    'Intel, Intel(R) Iris(R) Xe Graphics (0x000046A6)', 'AMD, AMD Radeon(TM) Graphics (0x00001638)', 'AMD, AMD Radeon(TM) Vega 8 Graphics (0x000015D8)',
+    'AMD, AMD Radeon 780M Graphics', 'AMD, AMD Radeon(TM) 680M Graphics']) {
+    expect(selectTier({ ...desktop, renderer: d3d(name) })).toBe('low');
+  }
+  expect(selectTier({ ...desktop, renderer: 'Intel UHD Graphics 620 OpenGL' })).toBe('mid');
+  expect(selectTier({ ...desktop, renderer: d3d('AMD, AMD Radeon RX 6700 XT (0x000073DF)') })).toBe('high');
+  expect(selectTier({ ...desktop, renderer: d3d('NVIDIA, NVIDIA GeForce RTX 3060 (0x00002503)') })).toBe('high');
+  expect(selectTier({ ...desktop, renderer: d3d('Intel, Intel(R) Arc(TM) A770 Graphics (0x000056A0)') })).toBe('mid');
+});
+
 test('forced quality bypasses WebGL probing', () => {
   const location = Object.getOwnPropertyDescriptor(globalThis, 'location');
   try {

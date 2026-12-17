@@ -1,3 +1,4 @@
+import { shadersPending } from './compileShaders';
 import { deskLift } from './motionDeskLayout';
 import { useThree } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
@@ -20,6 +21,7 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
   readonly onTierChange?: (tier: RenderTier) => void;
 }) {
   const tier = useRenderTier();
+  const previousLow = useRef(tier === 'low');
   const get = useThree(state => state.get);
   const phone = usePhone();
   const sample = useMemo(() => trackTier(tier, minimumTier), [tier, minimumTier]);
@@ -76,6 +78,16 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
     let skippedMs = 0;
     let renderedInMotion = false;
     const loop = demandFrames((delta, intervalMs) => {
+      if (shadersPending(scene)) return;
+      // setPixelRatio clears the drawing buffer. Submit the new tier's
+      // programs with the old buffer intact, then resize on the first draw.
+      if (previousLow.current !== (tier === 'low')) {
+        previousLow.current = tier === 'low';
+        const state = get();
+        state.advance(state.clock.elapsedTime + delta);
+        loop.wake();
+        return;
+      }
       const idleFrame = ambientPending && intervalMs === 0;
       ambientPending = false;
       // Desk travel is predictable. Allow up to two small submissions
