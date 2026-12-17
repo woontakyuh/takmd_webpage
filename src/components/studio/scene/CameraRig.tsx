@@ -745,8 +745,8 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
         verticalDrag.y = e.clientY;
         const next = MathUtils.clamp(lens.current + dy, -SHIFT_LIMIT, SHIFT_LIMIT);
         shift.current += next - lens.current;
+        // SceneFrameLoop already wakes on this pointermove in capture.
         lens.current = next;
-        canvas.dispatchEvent(new Event('office:motion'));
       }
       if (pan?.id !== e.pointerId) return;
       consume(e);
@@ -858,7 +858,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       lens.current = MathUtils.clamp(MathUtils.clamp(base, -SHIFT_LIMIT, SHIFT_LIMIT) + shift.current, -SHIFT_LIMIT, SHIFT_LIMIT);
       camera.lookAt(aim.x, eye.y, aim.z);
       const offset = size.height * lens.current;
-      if (!camera.view?.enabled || camera.view.offsetY !== offset || camera.view.fullWidth !== size.width || camera.view.fullHeight !== size.height) {
+      if (!camera.view?.enabled || Math.abs(camera.view.offsetY - offset) > 1e-6 || camera.view.fullWidth !== size.width || camera.view.fullHeight !== size.height) {
         camera.setViewOffset(size.width, size.height, 0, offset, size.width, size.height);
       }
     } else camera.lookAt(orbit.target);
