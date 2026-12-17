@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useRenderTier } from './Device';
-import { whenMotionIdle } from './motionIdle';
+import { cameraMoving, whenMotionIdle } from './motionIdle';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import type { Presentation, StudioSceneProps } from '../types';
@@ -151,8 +151,11 @@ export function useTvPresentationTexture({ ready, compact, cover, talk, presenta
   const painted = useRef<CanvasTexture | null>(null);
   const staged = useRef(false);
   useFrame(() => {
-    if (!staged.current) return;
+    // A gesture can start between idle painting and the next GPU fence.
+    // Keep the previous slide on the GPU until the first stationary draw.
+    if (!staged.current || cameraMoving()) return;
     staged.current = false;
+    texture.needsUpdate = true;
     gl.initTexture(texture);
   });
   const paint = useCallback(() => {
@@ -169,9 +172,10 @@ export function useTvPresentationTexture({ ready, compact, cover, talk, presenta
     const count = gallery.length || media?.slides.length || 0;
     const photos = media?.kind === 'photos';
     const publish = () => {
-      texture.needsUpdate = true;
-      // The DOM reader hides this mesh. Upload while idle so closing it needs no transfer.
+      // The initial poster handoff needs the first image immediately.
+      // Later paints coalesce, even when the reader hides the TV mesh.
       if (painted.current === texture) staged.current = true;
+      else texture.needsUpdate = true;
       invalidate();
     };
     let cancelled = false;

@@ -164,6 +164,40 @@ try {
     console.log(name, pointer);
     if (expected) await capture(name);
   }
+  // A disabled highlight alone does not prevent Fiber from raycasting
+  // every hover target. Count the picks around a real orbit and its release.
+  await page.mouse.move(608,592);
+  await page.mouse.down();
+  await page.evaluate(() => {
+    const { camera, raycaster } = office();
+    const intersect = raycaster.intersectObject;
+    const eye = camera.position.clone();
+    let rays = 0;
+    raycaster.intersectObject = function (...args) {
+      rays++;
+      return intersect.apply(this, args);
+    };
+    window.orbitPicks = () => [rays, camera.position.distanceTo(eye)];
+    window.restorePicking = () => { raycaster.intersectObject = intersect; };
+  });
+  await page.mouse.move(676,604,{steps:12});
+  await page.waitForTimeout(220);
+  const [dragRays, displacement] = await page.evaluate(() => window.orbitPicks());
+  await page.mouse.up();
+  const [releaseRays] = await page.evaluate(() => window.orbitPicks());
+  await page.mouse.move(668,600);
+  const [hoverRays] = await page.evaluate(() => {
+    const counts = window.orbitPicks();
+    window.restorePicking();
+    return counts;
+  });
+  report.orbit = { dragRays, displacement, releaseRays, hoverRays };
+  await save();
+  assert(displacement > .01, 'Camera must actually turn during the drag');
+  assert.equal(dragRays, 0);
+  assert(releaseRays > 0 && hoverRays > releaseRays, 'Release and hover still pick');
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator('.studio[data-inspecting]').count(), 0, 'Orbit must not activate the sofa');
   await page.mouse.move(0,0);
   await panel('front');
   await page.locator('.office-help-toggle').click();

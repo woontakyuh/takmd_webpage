@@ -1,5 +1,5 @@
 import { useTexture } from '@react-three/drei';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, events } from '@react-three/fiber';
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BasicShadowMap, MathUtils, PCFShadowMap, type WebGLRenderer } from 'three';
 import { shadeTransmission } from './scene/verticalLayout';
@@ -19,6 +19,22 @@ import { ACADEMIC_OFFICE, RIVER_SHELL } from './scene/roomEdition';
 import { RiverView } from './scene/RiverView';
 import { preloadRoomAssets } from './scene/preloadRoomAssets';
 import { OfficeDetails } from './scene/OfficeDetails';
+
+// OrbitControls and tap cancellation observe native pointer events. Avoid
+// picking the whole room just to reject a hover while a button is held.
+// Meshes with an explicit Fiber capture still own their drag.
+const officeEvents: typeof events = store => {
+  const manager = events(store);
+  const handlers = manager.handlers;
+  if (handlers) {
+    const move = handlers.onPointerMove;
+    handlers.onPointerMove = event => {
+      if (event instanceof PointerEvent && event.buttons && !store.getState().internal.capturedMap.has(event.pointerId)) return;
+      move(event);
+    };
+  }
+  return manager;
+};
 
 // Model modules must not start downloads until device-specific URLs and Draco are configured.
 export function prepareOffice(mobile: boolean, night: boolean) {
@@ -91,7 +107,7 @@ export function StudioScene(props: StudioSceneProps & {
   const skyFill = MathUtils.smoothstep(sun.altitude, -6, 32);
   const windowOpen = shadeTransmission[shades];
   return (
-    <Canvas ref={canvas} frameloop="never" camera={{ position: [...TOUR[props.viewCommand.view].position], fov: 42, near: 0.015, far: 60 }}
+    <Canvas ref={canvas} events={officeEvents} frameloop="never" camera={{ position: [...TOUR[props.viewCommand.view].position], fov: 42, near: 0.015, far: 60 }}
       dpr={props.entry === 'capture' ? 2 : [1, 2]}
       shadows={{ type: hardware.software ? BasicShadowMap : PCFShadowMap }}
       gl={{ alpha: true, stencil: hardware.software, antialias: hardware.tier !== 'low', powerPreference: 'high-performance' }}
