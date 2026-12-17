@@ -1,12 +1,12 @@
 import { artDisplay } from './officeFinishes';
-import { floorHeight } from './officePlan';
+import { floorHeight, wardrobePosts } from './officePlan';
 import { ampPosition, guitarPosition, guitarYaw, libraryFinish, storageShelf } from './officePlan';
 import type { Point } from './config';
 
 export const awardLevel = 1.666;
 export const printLevel = 1.908;
 export const SHELF_LEVELS = [1.302, 1.7, 2, 2.4] as const;
-export const divisions = [-3.21, -2.40, -1.51, -.425, .63, 1.14, 2.12] as const;
+export const divisions = [-3.21, -2.40, ...wardrobePosts, .45, .96, 1.94] as const;
 // Measured widths after scaling, in left-to-right order on the library wall.
 export const awardBay = (divisions[1] + divisions[2]) / 2;
 function centeredRow(center: number, widths: readonly number[], gap: number) {

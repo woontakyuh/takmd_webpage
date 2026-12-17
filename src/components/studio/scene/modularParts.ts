@@ -38,9 +38,7 @@ export function modularParts() {
     if (x === certificateBay) shelf(x,1.216,printLevel,.31);
   }
   const closet = (divisions[3]+divisions[2])/2;
-  shelf(closet,1.03,top);
-  shelf(closet,1.03,2);
-  shelf(closet,1.03,.252);
+  for (const y of [top,2,.252]) shelf(closet, divisions[3] - divisions[2] - .055, y);
   for (const x of [divisions[3],divisions[2]]) {
     tube([x,1.718,3.09],.012,.245,'z');
     tube([x,1.718,2.976],.014,.055,'x');

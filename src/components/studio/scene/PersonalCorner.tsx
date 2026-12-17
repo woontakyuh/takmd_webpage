@@ -8,7 +8,7 @@ import { useArrangement } from '../arrangement';
 import { Garment } from './Garment';
 import { RACK_RAIL_HALF_HEIGHT } from './GarmentRack';
 import { Interactive } from './Interactive';
-import { garmentCenter, garmentFront, giX, railDepth, railHeight } from './officePlan';
+import { coatX, wardrobePosts, garmentCenter, garmentFront, giX, railDepth, railHeight } from './officePlan';
 import { garmentPose } from './wardrobeMotion';
 import { Rod } from './Primitives';
 import { PersonalArtworkFrame } from './PersonalArtworkFrame';
@@ -57,12 +57,12 @@ function GarmentDisplay({ coat, x, reading = false, reducedMotion, requested, st
   const approach = useCallback(() => {
     if (!group.current) return;
     if (!ready) {
-      setInspection({ id: id + '-pending', position: [width < 760 ? -.22 : .55, 1.43, -.94],
-        target: [-2.5, 1.36, -.94] });
+      setInspection({ id: id + '-pending', position: [width < 760 ? -.22 : .55, 1.43, x],
+        target: [-2.5, 1.36, x] });
       return;
     }
     setInspection({ id, ...archivePose(group.current, { width, height }, span, .87, true) });
-  }, [id, width, height, setInspection, span, ready]);
+  }, [id, width, height, setInspection, span, ready, x]);
   const close = useCallback(() => setInspection(null), [setInspection]);
   const { handlers } = useCabinetAction({ disabled: editing || active || pending, onActivate: approach, visualAccent: true });
   useEffect(() => { if (active || (pending && ready)) approach(); }, [active, pending, ready, approach]);
@@ -100,8 +100,8 @@ export function PersonalCorner({ selected, onSelect, reducedMotion }: PersonalCo
     <group>
       <PersonalArtworkFrame />
       <TexturedArtwork />
-      <group name="Wardrobe rail"><Rod from={[-1.497, railHeight, railDepth]} to={[-.438, railHeight, railDepth]} radius={RACK_RAIL_HALF_HEIGHT} color="#aaa69c" /></group>
-      <GarmentDisplay coat x={-.683} requested={requested} status={coat} neighbour={gi} setStatus={setCoat} reducedMotion={reducedMotion} />
+      <group name="Wardrobe rail"><Rod from={[wardrobePosts[0]+.013, railHeight, railDepth]} to={[wardrobePosts[1]-.013, railHeight, railDepth]} radius={RACK_RAIL_HALF_HEIGHT} color="#aaa69c" /></group>
+      <GarmentDisplay coat x={coatX} requested={requested} status={coat} neighbour={gi} setStatus={setCoat} reducedMotion={reducedMotion} />
       <GarmentDisplay coat={false} x={giX} requested={requested} status={gi} neighbour={coat} setStatus={setGi} reducedMotion={reducedMotion} reading={selected === 'bjj'} />
       {!ACADEMIC_OFFICE && <Interactive id="surfing" selected={selected} onSelect={onSelect} reducedMotion={reducedMotion}
         position={ROOM.surfboard.position} rotation={ROOM.surfboard.rotation}>

@@ -25,7 +25,11 @@ export const railHeight = floorHeight + 1.70;
 export const storageShelf = 2.00;
 export const garmentCenter = railHeight - .375;
 export const garmentFront = 2.45;
-export const giX = -1.194;
+// The garments hang side-on. The rail and both cabinets share these posts.
+export const wardrobePosts = [-1.51, -.605] as const;
+export const giX = wardrobePosts[0] + .247;
+export const coatX = wardrobePosts[1] - .222;
+export const switchLabels = { room: 'Room lights', shades: 'Roller blinds' } as const;
 // The gi shoulders span 550 mm. Leave 23 mm between the sleeve and the back panel.
 export const railDepth = 2.976;
 

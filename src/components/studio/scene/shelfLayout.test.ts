@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { ROOM } from './config';
 import { AMP_LOCAL, artBay, certificateBay, niche, trainerX, scopeX, specimenX, pigX, canvasX, ceremonyX, divisions, goldX, paintingX, plaqueX, printLevel, SHELF_LEVELS, shelfParts } from './shelfLayout';
-import { ampPosition, onLibrary, entry } from './officePlan';
+import { ampPosition, onLibrary, entry, giX, coatX, wardrobePosts } from './officePlan';
 import { BOOK_SHELF_TOP } from '../personalBooks';
 
 const parts = shelfParts();
@@ -16,12 +16,24 @@ test('amp stands on the floor, connected to the guitar corner', () => {
   near(world.distanceTo(new Vector3(...ROOM.music.position)), Math.hypot(.6,.005));
 });
 
+test('side-hung garments clear both wardrobe posts and one another', () => {
+  // Round outwards from the room meshes’ measured rail-axis bounds.
+  const gi = [giX - .149, giX + .144];
+  const coat = [coatX - .129, coatX + .108];
+  const [left, right] = wardrobePosts;
+  near(divisions[2], left);
+  near(divisions[3], right);
+  assert.ok(gi[0] - left - niche.postRadius >= .03);
+  assert.ok(coat[0] - gi[1] >= .05);
+  assert.ok(right - niche.postRadius - coat[1] >= .03);
+});
+
 test('models form centered, evenly spaced pairs and S0 retains its continuous light', () => {
   near(BOOK_SHELF_TOP, SHELF_LEVELS[0]);
   assert.equal(parts.strips.length, 11);
   assert.equal(parts.joints.length, 14);
   assert.ok(onLibrary([divisions[6],0,3])[2] < entry.hinge - entry.width - .2);
-  near(divisions[6] - divisions[1], 4.52);
+  near(divisions[6] - divisions[1], 4.34);
   near(niche.width, 2.519);
   near(ROOM.spine.position[0], specimenX);
   const models = [trainerX, pigX, specimenX, scopeX];
