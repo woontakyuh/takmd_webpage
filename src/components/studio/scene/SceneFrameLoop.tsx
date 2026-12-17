@@ -76,7 +76,6 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
     const context = tier === 'low' && 'fenceSync' in webgl ? webgl : null;
     let surface = motion.current;
     let skippedMs = 0;
-    let dragPressure = false;
     let renderedInMotion = false;
     const loop = demandFrames((delta, intervalMs) => {
       if (shadersPending(scene)) return;
@@ -105,11 +104,6 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
         context.deleteSync(fence);
         pending.current.shift();
       }
-      // A single outstanding frame keeps input latency bounded. If its
-      // completion missed two refreshes, use the existing smaller viewport
-      // for the rest of the drag. Do not resize the backing surface.
-      if (!gesture.held) dragPressure = false;
-      else if (software && renderedInMotion && skippedMs >= 30) dragPressure = true;
       const elapsed = intervalMs + skippedMs;
       const step = Math.min(.05, delta + skippedMs / 1000);
       skippedMs = 0;
@@ -141,7 +135,7 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
       const detail = software && scene.getObjectByName('Banpo diorama')?.userData.detail;
       const composing = detail && detail.uploaded < detail.expected;
       const reduced = (moving || composing) && Math.min(density, limit) < ratio ? surface : undefined;
-      reduced?.begin(software && (desk.moving || dragPressure) ? Math.min(.4, density) : density);
+      reduced?.begin(software && desk.moving ? Math.min(.4, density) : density);
       // OrbitControls applies damping per update. After release, account for
       // skipped software frames so residual motion decays at the 60 Hz rate.
       const controls = state.controls;
