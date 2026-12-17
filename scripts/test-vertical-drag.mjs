@@ -5,6 +5,7 @@ import { startPublicPreview } from './preview-public-build.mjs';
 import { observeScene } from './office-test-scene.mjs';
 
 const [out = '.omo/evidence/arch-release/vertical-drag/after', source = 'dist'] = process.argv.slice(2);
+const seatZoom = process.argv.includes('--seat-zoom');
 const preview = await startPublicPreview(source,4398);
 await mkdir(out,{recursive:true});
 const browser = await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']});
@@ -22,7 +23,7 @@ function readPose(){
     if(a.z>0 && a.z<1 && Math.abs(a.x)<1.05 && b.z>0 && b.z<1)
       tilt.push(Math.atan2(Math.abs(a.x-b.x)*c.aspect,Math.abs(a.y-b.y))*180/Math.PI);
   }
-  return {eye:v.toArray(),ray:Math.asin(sight.y)*180/Math.PI,axis:dir.y,tilt:Math.max(0,...tilt),
+  return {eye:v.toArray(),target:controls.target.toArray(),ray:Math.asin(sight.y)*180/Math.PI,axis:dir.y,tilt:Math.max(0,...tilt),
     offset:c.view?.enabled?c.view.offsetY:0,fov:c.fov,locked:!controls.enabled,
     state:{...document.querySelector('.studio').dataset}};
 }
@@ -31,7 +32,7 @@ try {
   for(const phone of [false,true]){
     const device=phone?'iphone':'desktop';
     const page=await browser.newPage({...phone?devices['iPhone 15']:{},viewport:phone?{width:393,height:852}:{width:1280,height:800},
-      deviceScaleFactor:phone?2:1,timezoneId:'Asia/Seoul',reducedMotion:'reduce'});
+      deviceScaleFactor:phone?2:1,timezoneId:'Asia/Seoul',reducedMotion:seatZoom?'no-preference':'reduce'});
     const cdp=await page.context().newCDPSession(page);
     await page.addInitScript(observeScene);
     await page.route('**/api/visits*',r=>r.fulfill({status:204}));
@@ -83,7 +84,7 @@ try {
       const v=camera.position.clone().fromArray(target).project(camera);
       return [(1+v.x)*innerWidth/2,(1-v.y)*innerHeight/2];
     },target));
-    const visit=async name=>{
+    const visit=async (name,prepare)=>{
       await navigate('/');
       await preset('Front');
       if(name==='Front')return;
@@ -98,7 +99,9 @@ try {
         await aim([0,1.62,.9],point);await clickAt(point);await wait(790);return;
       }
       if(['sofa','eames'].includes(name)){
+        if(prepare)await wait(2050);
         if(phone||name==='eames')await aim([-1.27,1.49,2.38],[name==='sofa'?0:1.65,.66,.41]);
+        if(prepare)await prepare();
         const coords=await page.evaluate(name=>{
           const {camera,scene,gl,raycaster}=window.office();
           const node=scene.getObjectByName('Sit '+name);
@@ -113,7 +116,7 @@ try {
           }
         },name);
         if(!coords)throw Error('Seat not visible '+name);
-        await tap(coords);await wait(1050);return;
+        await tap(coords);await wait(1050);return coords;
       }
       if(name==='Mini click'||name==='Return'){
         const mini=[0,.76,-1.684];
@@ -124,6 +127,11 @@ try {
       if(name.startsWith('object '))return navigate('/?exhibit='+name.slice(7)+'&stage=approach');
       return preset(name);
     };
+    if(seatZoom){
+      await seatZoomCheck(page,cdp,device,visit);
+      await page.close();
+      continue;
+    }
     const cases=['Front','Overview','Low aim','High aim','Research','CV','Talks','UBE & Teaching','Mini click','Return',
       ...phone?[]:['Walk'],'Window','sofa','eames',...['ai','education','family','research','projects','bjj','spine','award','award-photo','surfing','books','bookshelf'].map(id=>'object '+id)];
     for(const name of cases){
@@ -158,3 +166,144 @@ try {
 }finally{await browser.close();await preview.close()}
 console.log('Errors',errors,'Rows',rows.length);
 if(!process.argv.includes('--baseline')&&(errors.length||rows.some(r=>!r.ok)))process.exitCode=1;
+
+async function seatZoomCheck(page, cdp, device, visit) {
+  const phone = device === 'iphone';
+  const { width, height } = page.viewportSize();
+  const wait = ms => page.waitForTimeout(ms);
+  const pose = () => page.evaluate(readPose);
+  const distance = (a,b) => Math.hypot(...a.map((v,i)=>v-b[i]));
+  const x = Math.round(width * .61), y = Math.round(height * .46);
+  const wheel = async (direction, ctrl = false) => {
+    await page.mouse.move(x,y);
+    for(let i=0;i<12;i++) {
+      if(ctrl) await cdp.send('Input.dispatchMouseEvent',{
+        type:'mouseWheel', x, y, deltaX:0, deltaY:direction*17, modifiers:2,
+      });
+      else await page.mouse.wheel(0,direction*144);
+    }
+    await wait(550);
+  };
+  const pinch = async (start, end, travel=0) => {
+    const points = t => [-1,1].map((sign,i)=>({
+      id:i+1, x:width*.5+sign*(start+(end-start)*t), y:y+travel*t,
+    }));
+    const touch = (type,t) => cdp.send('Input.dispatchTouchEvent',{
+      type,touchPoints:t===undefined?[]:points(t),
+    });
+    await touch('touchStart',0);
+    for(let i=1;i<=14;i++) {
+      await touch('touchMove',i/14);
+      await wait(18);
+    }
+    await wait(70);
+    await touch('touchEnd');
+    await wait(530);
+  };
+  const pan = async button => {
+    if (button==='left') await page.keyboard.down('Shift');
+    await page.mouse.move(x,y);
+    await page.mouse.down({button});
+    await page.mouse.move(x-125,y+70,{steps:10});
+    await page.mouse.up({button});
+    if (button==='left') await page.keyboard.up('Shift');
+    await wait(260);
+  };
+  for(const name of ['sofa','eames']){
+    if(process.env.ONLY && !new RegExp(process.env.ONLY).test(name))continue;
+    const row = {device,name,checks:[],ok:false};
+    const check = (condition,reason) => { if(!condition)row.checks.push(reason); };
+    const shot = state => page.screenshot({path:out+'/'+device+'-'+name+'-'+state+'.jpg',quality:94,scale:'css'});
+    try{
+      const prepare = async () => {
+        // A non-default starting lens detects a reset that only looks like a restore.
+        if(phone) await pinch(86,102);
+        else { await page.mouse.move(x,y); await page.mouse.wheel(0,-90); await wait(520); }
+        row.before=await pose();
+        check(Math.abs(row.before.fov-(phone?68:60))>.5,'free lens did not change');
+      };
+      row.tap=await visit(name,prepare);
+      await page.locator('.studio[data-seat="'+name+'"]').waitFor({timeout:4000});
+      await wait(1600);
+      if(name==='eames')await page.waitForFunction(()=>{
+        const state=window.office().scene.getObjectByName('Banpo diorama')?.userData.closeDetail;
+        return !state?.active || state.uploaded===state.expected;
+      },null,{timeout:15000});
+      const base=row.base=await pose();
+      check(base.locked && base.state.seat===name,'seat entry');
+      // The river seat fits a 32° horizontal frame within 18–29° vertical.
+      const aspect=await page.evaluate(()=>window.office().camera.aspect);
+      const riverFov=Math.max(18,Math.min(29,360/Math.PI*Math.atan(Math.tan(16*Math.PI/180)/aspect)));
+      const expected=name==='sofa'?62:riverFov;
+      check(Math.abs(base.fov-expected)<.05,'default seat lens '+base.fov+' vs '+expected);
+      const minFov=row.minFov=Math.min(24,base.fov*.78);
+      const verify=(p,expected,label)=>{
+        check(Math.abs(p.fov-expected)<.08,label+' FOV '+p.fov+' vs '+expected);
+        check(p.state.seat===name && p.locked,label+' seat state');
+        check(distance(p.eye,base.eye)<.001 && distance(p.target,base.target)<.001,label+' eye or pivot moved');
+        check(p.tilt<=.5 && Math.abs(p.axis)<1e-5,label+' verticals');
+      };
+      await shot('default');
+      await page.evaluate(({eye,target})=>{
+        const {camera,controls}=window.office();
+        const anchor=camera.position.clone().fromArray(eye), pivot=anchor.clone().fromArray(target);
+        const trace=window.seatZoomTrace={frame:0,eye:0,target:0,min:Infinity,max:0};
+        function sample(){
+          trace.eye=Math.max(trace.eye,camera.position.distanceTo(anchor));
+          trace.target=Math.max(trace.target,controls.target.distanceTo(pivot));
+          trace.min=Math.min(trace.min,camera.fov);
+          trace.max=Math.max(trace.max,camera.fov);
+          trace.frame=requestAnimationFrame(sample);
+        }
+        sample();
+      },base);
+      if(phone){
+        await pinch(75,75,90);
+        row.pan=await pose();verify(row.pan,base.fov,'two-finger pan');
+        await pinch(29,145);
+      } else await wheel(-1);
+      row.in=await pose();verify(row.in,minFov,phone?'pinch in':'wheel in');
+      await shot('in');
+      if(!phone){
+        await page.keyboard.down('KeyW');await page.keyboard.down('KeyD');
+        await wait(480);await page.keyboard.up('KeyW');await page.keyboard.up('KeyD');await wait(380);
+        row.walk=await pose();verify(row.walk,minFov,'walk');
+        await pan('left');
+        row.pan=await pose();verify(row.pan,minFov,'Shift pan');
+        await pan('right');
+        row.right=await pose();verify(row.right,minFov,'secondary pan');
+        await wheel(1);
+      } else await pinch(145,29);
+      row.out=await pose();verify(row.out,70,phone?'pinch out':'wheel out');
+      await shot('out');
+      if(!phone){
+        await wheel(-1,true);row.ctrlIn=await pose();verify(row.ctrlIn,minFov,'ctrl wheel in');
+        await wheel(1,true);row.ctrlOut=await pose();verify(row.ctrlOut,70,'ctrl wheel out');
+      }
+      row.drift=await page.evaluate(()=>{
+        const {frame,...result}=window.seatZoomTrace;
+        cancelAnimationFrame(frame);
+        return result;
+      });
+      check(row.drift.eye<.001&&row.drift.target<.001,'transient movement');
+      check(row.drift.min>=minFov-.08&&row.drift.max<=70.08,'FOV overshoot');
+      const button=page.getByRole('button',{name:'Stand up',exact:true});
+      if(phone)await button.tap();else await button.click();
+      await page.locator('.studio:not([data-seat])').waitFor({timeout:4000});
+      await wait(2450);
+      row.after=await pose();
+      check(!row.after.locked && Math.abs(row.after.fov-row.before.fov)<.08,'Stand up FOV');
+      check(distance(row.after.eye,row.before.eye)<.003 && distance(row.after.target,row.before.target)<.003,'Stand up pose');
+    }catch(e){
+      row.checks.push(e.message);
+      await page.evaluate(()=>cancelAnimationFrame(window.seatZoomTrace?.frame)).catch(()=>{});
+      await shot('error').catch(()=>{});
+      await page.keyboard.press('Escape').catch(()=>{});
+      await wait(700);
+    }
+    row.ok=!row.checks.length;
+    rows.push(row);
+    console.log(device,name,'seat zoom',row.base?.fov,row.in?.fov,row.out?.fov,row.drift,row.ok?'ok':row.checks);
+    await writeFile(out+'/seat-zoom.json',JSON.stringify({rows,errors},null,2));
+  }
+}

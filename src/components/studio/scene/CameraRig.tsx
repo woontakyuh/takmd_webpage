@@ -167,7 +167,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   const previousAward = useRef(awardSubject);
   const previousTeaching = useRef(Boolean(tvTeachingPath));
   const userMoved = useRef(false);
-  const desiredFov = seat ? (seat === 'sofa' ? 70 : riverSeatView(size.width / size.height).fov) : windowView ? 2 * Math.atan(Math.min(Math.tan(91 * Math.PI / 360), .94 * size.height / size.width) / windowZoom) * 180 / Math.PI
+  const desiredFov = seat ? (seat === 'sofa' ? 62 : riverSeatView(size.width / size.height).fov) : windowView ? 2 * Math.atan(Math.min(Math.tan(91 * Math.PI / 360), .94 * size.height / size.width) / windowZoom) * 180 / Math.PI
     : (inspection?.collection || (ACADEMIC_OFFICE && selected === 'award-photo')) ? focusFov(null, compact, size.width, size.height)
     : ((selected === 'education' && tvTeachingPath) || (ACADEMIC_OFFICE && !selected && viewCommand.view === 2)) ? teachingWallFov(size.width, size.height)
       : selected === 'ai' ? monitorReadingFov(size.width, size.height)
@@ -216,12 +216,22 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
 
   const zoomInPlace = useCallback((scale: number) => {
     const orbit = controls.current;
-    if (!orbit?.enabled || !(camera instanceof PerspectiveCamera)) return;
+    if (!orbit || !(camera instanceof PerspectiveCamera)) return;
+    if (seat) {
+      // A wide desktop already frames the river tighter than 24 degrees.
+      // Reserve some additional zoom there without changing the entry shot.
+      if (!transition.current) {
+        targetFov.current = MathUtils.clamp(targetFov.current * scale, Math.min(24, desiredFov * .78), 70);
+        gl.domElement.dispatchEvent(new Event('office:motion'));
+      }
+      return;
+    }
+    if (!orbit.enabled) return;
     interrupt();
     clearOrbitMomentum(camera, orbit);
     targetFov.current = MathUtils.clamp(targetFov.current * scale, desiredFov * .4, level ? Math.max(70, desiredFov) : desiredFov);
     gl.domElement.dispatchEvent(new Event('office:motion'));
-  }, [camera, gl, desiredFov, interrupt, level]);
+  }, [camera, gl, desiredFov, interrupt, level, seat]);
 
   const finishTransition = useCallback((value: Transition, orbit: OrbitControlsImpl) => {
     camera.position.copy(value.position);
@@ -250,7 +260,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   useEffect(() => {
     const canvas = gl.domElement;
     const handleWheel = (event: WheelEvent) => {
-      if (!controls.current?.enabled) return;
+      if (!seat && !controls.current?.enabled) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16
@@ -262,7 +272,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     return () => {
       canvas.removeEventListener('wheel', handleWheel, true);
     };
-  }, [gl, zoomInPlace]);
+  }, [gl, seat, zoomInPlace]);
 
   useEffect(() => {
     const orbit = controls.current;
@@ -469,8 +479,21 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       return Math.atan2(x * dz0 - z * dx0, x * dx0 + z * dz0);
     };
     if (!transition.current && controls.current) aim(heading());
+    const fingers = new Map<number, Vector2>();
+    const span = () => {
+      const [a, b] = fingers.values();
+      return Math.max(1, a.distanceTo(b));
+    };
     let dragged = false;
     const press = (event: PointerEvent) => {
+      if (seat && (event.shiftKey || event.button !== 0)) { event.stopImmediatePropagation(); return; }
+      if (seat && event.pointerType === 'touch') {
+        event.stopImmediatePropagation();
+        fingers.set(event.pointerId, new Vector2(event.clientX, event.clientY));
+        canvas.setPointerCapture(event.pointerId);
+        // Suppress both the tap-to-stand and one-finger yaw until all lift.
+        if (fingers.size > 1) { down = undefined; return; }
+      }
       if (!event.isPrimary || event.button !== 0) return;
       event.stopImmediatePropagation();
       down = event;
@@ -479,6 +502,13 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       canvas.setPointerCapture(event.pointerId);
     };
     const move = (event: PointerEvent) => {
+      const finger = fingers.get(event.pointerId);
+      if (finger) {
+        event.stopImmediatePropagation();
+        const distance = fingers.size === 2 ? span() : 0;
+        finger.set(event.clientX, event.clientY);
+        if (distance) zoomInPlace(distance / span());
+      }
       if (!down || down.pointerId !== event.pointerId) return;
       event.stopImmediatePropagation();
       const dx = event.clientX - down.clientX;
@@ -493,6 +523,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       down = event;
     };
     const release = (event: PointerEvent) => {
+      if (fingers.delete(event.pointerId)) event.stopImmediatePropagation();
       if (!down || down.pointerId !== event.pointerId) return;
       event.stopImmediatePropagation();
       down = undefined;
@@ -519,7 +550,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       canvas.removeEventListener('pointerup', release, true);
       canvas.removeEventListener('pointercancel', release, true);
     };
-  }, [camera, gl, inspection, setInspection, size.width, size.height, windowView, windowZoom, seat, scene, aimAt, raycaster]);
+  }, [camera, gl, inspection, setInspection, size.width, size.height, windowView, windowZoom, seat, scene, aimAt, raycaster, zoomInPlace]);
 
   const sheetReturnPose = useRef<SavedPose | null>(null);
   useEffect(() => {
