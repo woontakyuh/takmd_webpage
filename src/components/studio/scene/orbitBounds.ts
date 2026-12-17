@@ -9,7 +9,12 @@ const { leftX, farZ, height } = ROOM.architecture;
 const guard = .08;
 const soffit = height - .19;
 const interiorTop = soffit - .28;
-const rearLimit = -farZ + .26;
+// Rear blind rail projects 119 mm from the pane. Leave another 41 mm
+// for the shifted 15 mm near plane, tapering back to the lamp clearance.
+function rearLimit(x: number) {
+  const edge = Math.abs(x - ROOM.desk.position[0]) - ROOM.desk.width / 2;
+  return -farZ + MathUtils.lerp(.16, .26, MathUtils.smoothstep(edge, 0, .45));
+}
 const rightLimit = -leftX - 3 * guard;
 const tvLimit = ROOM.gallery.position[2] - WALL_TV.depth / 2 - guard;
 const shelfFront = library.position[0] - (3.08 - .404 / 2);
@@ -71,7 +76,7 @@ export function constrainOrbit(eye: Vector3, target: Vector3, inspecting = false
   if (!translated) target.clamp(targetMin, targetMax);
   eye.copy(target).add(direction);
   unclipped.copy(eye);
-  eye.z = clamp(eye.z, rearLimit, tvLimit);
+  eye.z = clamp(eye.z, rearLimit(eye.x), tvLimit);
   const end = Math.max(divisions[0] - eye.z, eye.z - divisions[divisions.length-1]);
   const inset = inspecting ? MathUtils.smoothstep(eye.y, .79, .94) : 0;
   const front = MathUtils.lerp(shelf, shelfFront - .16, inset);

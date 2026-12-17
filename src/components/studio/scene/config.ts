@@ -137,7 +137,7 @@ export const TEACHING_WALL_POSE: CameraPose = {
 
 // Keep the near console and side jamb beyond the left and right frame edges.
 export function overviewFov(compact: boolean, width: number, height: number) {
-  if (compact) return 100;
+  if (compact) return 70;
   const halfHeight = Math.tan(51 * Math.PI / 360) * 1.6 * height / width;
   return Math.min(66, 2 * Math.atan(halfHeight) * 180 / Math.PI);
 }
@@ -198,7 +198,7 @@ export const PERSONAL_MOBILE_TOUR: readonly [CameraPose, CameraPose, CameraPose,
 
 export const MOBILE_TOUR: typeof PERSONAL_MOBILE_TOUR = ACADEMIC_OFFICE ? [
   { position: [-2.38, 2.44, 3.03], target: [.55, 1.15, -.98], zoom: 1 },
-  { position: [-2.17, 1.60, 2.73], target: [.37, 1.34, -1.06], zoom: 1 },
+  { position: [-2.17, 1.60, 2.73], target: [.69, 1.34, -1.06], zoom: 1 },
   TOUR[2], TOUR[3], TOUR[4],
 ] : PERSONAL_MOBILE_TOUR;
 

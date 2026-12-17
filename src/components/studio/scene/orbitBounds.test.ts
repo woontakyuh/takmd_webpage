@@ -19,9 +19,17 @@ test('the room confines the eye even during an Overview orbit or a rearward pinc
     const target = new Vector3(0,1.2,0);
     const direction = eye.clone().sub(target).normalize();
     constrainOrbit(eye, target);
-    assert.ok(eye.z >= -3.11 && eye.z < 3.25 && eye.y > 0 && eye.y < 3);
+    assert.ok(eye.z >= (x === 0 ? -3.20 : -3.11) && eye.z < 3.25 && eye.y > 0 && eye.y < 3);
     assert.ok(eye.x > -2.76 && eye.x < 2.76);
     assert.ok(eye.clone().sub(target).normalize().distanceTo(direction) < 1e-6);
+  }
+});
+
+test('only the space behind the worktop allows a closer approach to the glass', () => {
+  for (const [x, expected] of [[0,-3.2],[.9,-3.2],[1.125,-3.15],[1.35,-3.1]]) {
+    const eye = new Vector3(x,1.6,-4);
+    constrainOrbit(eye, new Vector3(x,1.6,-1));
+    assert.ok(Math.abs(eye.z - expected) < 1e-6);
   }
 });
 

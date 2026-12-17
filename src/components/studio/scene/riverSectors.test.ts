@@ -82,6 +82,6 @@ test('both Front views and the phone Overview retain the river landmarks at true
 test('wide monitors keep the horizontal framing of the 16:10 interior view', () => {
   const halfSpan = (w: number, h: number) => Math.tan(overviewFov(false,w,h) * Math.PI / 360) * w / h;
   assert.ok(Math.abs(halfSpan(1280,800) - halfSpan(1920,1080)) < 1e-6);
-  assert.equal(overviewFov(true,393,852), 100);
+  assert.equal(overviewFov(true,393,852), 70);
   assert.match(riverProjection, /\) - cameraPosition;/);
 });

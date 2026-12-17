@@ -17,7 +17,7 @@ function observeCamera() {
   const water = scene.getObjectByName('Han water');
   const river = scene.getObjectByName('Banpo diorama');
   if (!ceiling || !rear || !water || scene.getObjectByName('Tower section')) throw Error('Unexpected room shell');
-  const log = { frames: [], failures: [], scale: [], phase: 'entry' };
+  const log = { maxVertical: 0, minRear: 0, frames: [], failures: [], scale: [], phase: 'entry' };
   const point = camera.position.clone();
   const within = p => Math.abs(p.x) < 2.76 && p.y > 0 && p.y < 3.01 && Math.abs(p.z) < 3.32;
   const render = gl.render;
@@ -26,10 +26,24 @@ function observeCamera() {
       c.updateMatrixWorld();
       const row = [performance.now(), log.phase, ...c.position.toArray(), c.getEffectiveFOV()];
       log.frames.push(row);
+      const checkVertical = /^(entry|pinch|FOV zoom|walk|Shift pan|orbit|360 sweep|rear|wide)/.test(log.phase);
+      if (checkVertical) {
+        const dir=c.getWorldDirection(point);
+        const center=c.position.clone().addScaledVector(dir,3);
+        const right=point.setFromMatrixColumn(c.matrixWorld,0);
+        for (const side of [-1,1]) {
+          const a=center.clone().addScaledVector(right,side).project(c);
+          const b=center.clone().addScaledVector(right,side); b.y+=1; b.project(c);
+          const angle=Math.atan2(Math.abs(a.x-b.x)*innerWidth,Math.abs(a.y-b.y)*innerHeight)*180/Math.PI;
+          log.maxVertical=Math.max(log.maxVertical,angle);
+          if(angle>.5)log.failures.push([...row,angle]);
+        }
+      }
       if (!within(c.position) || !ceiling.visible || !rear.visible) log.failures.push(row);
       for (const x of [-1, 1]) for (const y of [-1, 1]) {
         point.set(x,y,-1).unproject(c);
-        if (!within(point)) log.failures.push([...row, ...point.toArray()]);
+        log.minRear=Math.min(point.z,log.minRear);
+        if (!within(point) || point.z < -3.36 + .119) log.failures.push([...row, ...point.toArray()]);
       }
     }
     return render.call(this, s, c, ...args);
@@ -134,7 +148,8 @@ async function exercise(browser, server, device, query) {
         await page.waitForTimeout(480);
         result.pinch.push(await pose());
       }
-      assert.ok(Math.hypot(...result.pinch[0].eye.map((v,i)=>v-result.pinch[1].eye[i]))>.1);
+      assert.ok(result.pinch[1].fov < result.pinch[0].fov*.5 && Math.abs(result.pinch[2].fov-70)<.1);
+      assert.ok(result.pinch.every(p=>Math.hypot(...p.eye.map((v,i)=>v-result.pinch[0].eye[i]))<.001));
     } else {
       await phase('FOV zoom');
       result.zoom = [await pose()];
@@ -143,7 +158,7 @@ async function exercise(browser, server, device, query) {
         await page.waitForTimeout(560);
         result.zoom.push(await pose());
       }
-      assert.ok(result.zoom[1].fov < result.zoom[0].fov*.5);
+      assert.ok(result.zoom[1].fov < result.zoom[0].fov*.5 && Math.abs(result.zoom[2].fov-70)<.1);
       assert.ok(result.zoom.every(p=>Math.hypot(...p.eye.map((v,i)=>v-result.zoom[0].eye[i]))<.001));
       await phase('Shift pan');
       result.pan = [await pose()];
@@ -164,6 +179,12 @@ async function exercise(browser, server, device, query) {
         await page.waitForTimeout(300);
       }
     }
+    await phase('wide rotation');
+    await page.mouse.move(185,300);
+    await page.mouse.down();
+    await page.mouse.move(325,400,{steps:18});
+    await page.mouse.up();
+    await page.waitForTimeout(850);
     await command('Overview');
     await phase('orbit');
     const [w,h] = mobile ? [393,852] : [1280,800];
@@ -175,6 +196,15 @@ async function exercise(browser, server, device, query) {
       await page.waitForTimeout(800);
     }
   }
+  await command('Front');
+  await phase('rear');
+  await page.evaluate(()=>{
+    const {camera,controls,invalidate}=window.office();
+    camera.position.set(0,1.69,-3.35);controls.target.set(0,1.20,-1.95);controls.update();invalidate(.5);
+  });
+  await page.waitForTimeout(650);
+  result.rear=await pose();
+  assert.ok(Math.abs(result.rear.eye[2]+3.2)<.001);
   await command('Front');
   await phase('360 sweep');
   for (let degrees=0;degrees<360;degrees+=10) {

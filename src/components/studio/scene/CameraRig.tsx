@@ -38,6 +38,7 @@ type Transition = {
 };
 
 const CAMERA_TOLERANCE = 0.002;
+const SHIFT_LIMIT = .46;
 const KEY_ZOOM_SCALE = 1 / 1.12;
 // Sheet reading on a phone: the object fills this share of the width, and the picture is shifted up by this share
 // of the height so the object sits in the space above the sheet.
@@ -62,6 +63,8 @@ function clearOrbitMomentum(camera: Camera, orbit: OrbitControlsImpl): void {
   orbit.target.copy(target);
   orbit.update();
   orbit.enableDamping = damping;
+  orbit.minPolarAngle = orbitLimits.minPolarAngle;
+  orbit.maxPolarAngle = orbitLimits.maxPolarAngle;
 }
 
 function isSceneControl(object: Object3D): boolean {
@@ -145,7 +148,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       }
     }
     return (selected === 'education' && tvTeachingPath ? TEACHING_WALL_POSE : null) || (compact && sheetPose()) || moveFocus(selected === 'ai' ? monitorReadingPose()
-    : selected === 'research' ? reading ? folioReadingPose(size.width, size.height) : { position: [ROOM.folio.stowed.position[0], 1.65, ROOM.folio.stowed.position[2] - .5], target: [ROOM.folio.stowed.position[0], ROOM.folio.stowed.position[1] + .02, ROOM.folio.stowed.position[2]], zoom: 1 }
+    : selected === 'research' ? reading ? folioReadingPose(size.width, size.height) : { position: [ROOM.folio.stowed.position[0], 1.32, ROOM.folio.stowed.position[2] - 1.08], target: [ROOM.folio.stowed.position[0], ROOM.folio.stowed.position[1] + .02, ROOM.folio.stowed.position[2]], zoom: 1 }
     : selected === 'surfing' ? surfboardReadingPose(size.width, size.height)
     : (compact ? MOBILE_FOCUS : FOCUS)[selected ?? 'research'], selected ?? 'research', layout, lift.offset);
   }, [selected, compact, layout, size.width, size.height, reading, sheetPose, tvTeachingPath, scene, awardSubject, giReady]);
@@ -167,9 +170,13 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       : selected === 'award-photo' ? awardPairReadingFov(size.width, size.height)
       : !selected && !inspection && viewCommand.view === 0 ? overviewFov(compact, size.width, size.height)
       : !inspection && !selected && viewCommand?.view === 1
-        ? (compact ? 72 : 60)
+        ? (compact ? 68 : 60)
         : focusFov(selected, compact, size.width, size.height);
   const targetFov = useRef(desiredFov);
+  const level = !readingObject && (!inspection || windowView) && (!selected || (selected === 'research' && !reading));
+  const shift = useRef(0);
+  const lens = useRef(0);
+  useLayoutEffect(() => { shift.current = 0; }, [viewCommand.sequence]);
   const initialPose = useRef(entry === 'seated' || entry === 'capture'
     ? compact ? MOBILE_ENTRY : DESKTOP_ENTRY : (compact ? MOBILE_TOUR : TOUR)[viewCommand.view]);
   const scratch = useMemo(() => ({ pointer: new Vector2(), position: new Vector3(), target: new Vector3() }), []);
@@ -201,9 +208,9 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     if (!orbit?.enabled || !(camera instanceof PerspectiveCamera)) return;
     interrupt();
     clearOrbitMomentum(camera, orbit);
-    targetFov.current = MathUtils.clamp(targetFov.current * scale, desiredFov * .4, desiredFov);
+    targetFov.current = MathUtils.clamp(targetFov.current * scale, desiredFov * .4, level ? Math.max(70, desiredFov) : desiredFov);
     gl.domElement.dispatchEvent(new Event('office:motion'));
-  }, [camera, gl, desiredFov, interrupt]);
+  }, [camera, gl, desiredFov, interrupt, level]);
 
   const finishTransition = useCallback((value: Transition, orbit: OrbitControlsImpl) => {
     camera.position.copy(value.position);
@@ -670,6 +677,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     // Classify two fingers once per gesture, after both pointer updates.
     // OrbitControls combines pan and dolly on every individual pointer event.
     const touches = new Map<number, Vector2>();
+    let verticalDrag: { id: number; y: number } | null = null;
     let gesture: 'pan' | 'pinch' | null = null;
     let span = 0, frame = 0;
     const center = new Vector2();
@@ -686,8 +694,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       }
       const radius = camera.position.distanceTo(orbit.target);
       if (gesture === 'pinch') {
-        const next = MathUtils.clamp(radius*span/distance,orbit.minDistance,orbit.maxDistance);
-        camera.position.sub(orbit.target).setLength(next).add(orbit.target);
+        zoomInPlace(span / distance);
       } else {
         delta.setFromMatrixColumn(camera.matrix,0).multiplyScalar(center.x-x);
         delta.addScaledVector(vertical.setFromMatrixColumn(camera.matrix,1),y-center.y);
@@ -701,9 +708,17 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     const consume = (e: Event) => { e.stopImmediatePropagation(); e.preventDefault(); };
     canvas.addEventListener('pointerdown', e => {
       suppress = false;
+      if (level && e.isPrimary && e.button === 0 && !e.shiftKey && !e.metaKey && !e.ctrlKey) {
+        // OrbitControls still supplies damped yaw. Lock elevation at the
+        // current radius so looking up/down never lifts or lowers the eye.
+        const offset = delta.subVectors(camera.position, orbit.target);
+        orbit.minPolarAngle = orbit.maxPolarAngle = Math.atan2(Math.hypot(offset.x, offset.z), offset.y);
+        verticalDrag = { id: e.pointerId, y: e.clientY };
+      }
       if (e.pointerType === 'touch') {
         touches.set(e.pointerId,new Vector2(e.clientX,e.clientY));
         if (touches.size === 2) {
+          verticalDrag = null;
           startTranslation();
           const [a,b] = touches.values();
           span = Math.max(1,a.distanceTo(b));
@@ -725,6 +740,14 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
         if (!frame) frame = requestAnimationFrame(moveTouch);
         return;
       }
+      if (verticalDrag?.id === e.pointerId && e.buttons) {
+        const dy = (verticalDrag.y - e.clientY) / canvas.clientHeight;
+        verticalDrag.y = e.clientY;
+        const next = MathUtils.clamp(lens.current + dy, -SHIFT_LIMIT, SHIFT_LIMIT);
+        shift.current += next - lens.current;
+        lens.current = next;
+        canvas.dispatchEvent(new Event('office:motion'));
+      }
       if (pan?.id !== e.pointerId) return;
       consume(e);
       const scale = 2 * camera.position.distanceTo(orbit.target) *
@@ -738,6 +761,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     }, options);
     for (const type of ['pointerup','pointercancel','lostpointercapture'] as const) {
       canvas.addEventListener(type, e => {
+        if (verticalDrag?.id === e.pointerId) verticalDrag = null;
         if (touches.delete(e.pointerId) && frame) { cancelAnimationFrame(frame); frame = 0; }
         if (pan?.id !== e.pointerId) return;
         consume(e);
@@ -748,7 +772,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       canvas.addEventListener(type, e => { if (suppress) consume(e); }, options);
     }
     return () => { controller.abort(); cancelAnimationFrame(frame); };
-  }, [camera, cameraLocked, gl, inspection, startTranslation]);
+  }, [camera, cameraLocked, gl, inspection, startTranslation, level, zoomInPlace]);
 
   useFrame((_, delta) => {
     const orbit = controls.current;
@@ -825,12 +849,25 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     correction.copy(camera.position);
     constrainOrbit(camera.position, orbit.target, inspection?.collection, volumes.current, translated.current || !!active);
     correction.subVectors(camera.position, correction);
-    camera.lookAt(orbit.target);
-  });
+    if (level && camera instanceof PerspectiveCamera) {
+      // Project the aimed height with lens shift. A level optical axis
+      // leaves every world vertical parallel, including at the frame edges.
+      const eye = camera.position, aim = orbit.target;
+      const depth = Math.max(.001, Math.hypot(eye.x - aim.x, eye.z - aim.z));
+      const base = (eye.y - aim.y) / (2 * depth * Math.tan(camera.getEffectiveFOV() * Math.PI / 360));
+      lens.current = MathUtils.clamp(MathUtils.clamp(base, -SHIFT_LIMIT, SHIFT_LIMIT) + shift.current, -SHIFT_LIMIT, SHIFT_LIMIT);
+      camera.lookAt(aim.x, eye.y, aim.z);
+      const offset = size.height * lens.current;
+      if (!camera.view?.enabled || camera.view.offsetY !== offset || camera.view.fullWidth !== size.width || camera.view.fullHeight !== size.height) {
+        camera.setViewOffset(size.width, size.height, 0, offset, size.width, size.height);
+      }
+    } else camera.lookAt(orbit.target);
+    camera.updateMatrixWorld();
+  }, -.5);
 
   return (
     <OrbitControls ref={controls} makeDefault enabled={!cameraLocked} {...orbitLimits}
-      enablePan enableRotate rotateSpeed={shortWindow ? size.height / 720 : 1}
+      enablePan enableRotate enableZoom={false} rotateSpeed={shortWindow ? size.height / 720 : 1}
       enableDamping={!reducedMotion} dampingFactor={0.12}
       onStart={interrupt} />
   );
