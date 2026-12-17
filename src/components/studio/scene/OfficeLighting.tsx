@@ -96,7 +96,7 @@ function Lamp({ x, power, color, command }: { x: number; power: number; color: s
     });
   }, .5);
   return <group position={[x,.019,lampZ]} name="Linen floor lamp">
-    <group ref={body} userData={{ batchRoot: true }} {...handlers}
+    <group ref={body} name={x < 0 ? 'Left linen stand' : 'Right linen stand'} userData={{ batchRoot: true }} {...handlers}
       raycast={() => lastOpacity.current < .2 ? false : undefined}>
     <mesh position={[0,.018,0]}><cylinderGeometry args={[.158,.175,.036,48]}/><meshStandardMaterial metalness={.76} color="#726961"/></mesh>
     {[-1,1].map(s=><Block color="#3b3835" key={s} position={[s*.073,.58,0]} size={[.014,1.11,.014]}/>)}

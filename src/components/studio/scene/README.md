@@ -2,7 +2,7 @@
 
 ## Adding a click target
 
-For a new stand light, attach the action to the group containing the lamp's visible parts. Wrap only the clickable part if the switch is the only control.
+Both linen stands use `useStandLamp`, which calls `useSceneAction` once per stand. Its handlers belong to the group containing the visible parts. The point light stays outside that group so hover only affects the surface finish. For a new click target, attach the action to its visible parts as shown below.
 
 ```tsx
 import { useSceneAction } from './useSceneAction';
@@ -17,7 +17,7 @@ Hover requires an unpressed mouse. The canvas owns one target at a time. Leaving
 
 ## Academic office inventory
 
-The 49 rows count independent 3D pick targets at rest, including objects outside the current camera frame. Each row gets the common surface highlight. “Label” means a hover-specific caption, excluding printed text, focus panels and accessible names. A selected exhibit with no further action is disabled. A new audio-lane stand light will add a row when integrated.
+The 51 rows count independent 3D pick targets at rest, including objects outside the current camera frame. Each row gets the common surface highlight. “Label” means a hover-specific caption, excluding printed text, focus panels and accessible names. A selected exhibit with no further action is disabled. Eight additional book controls bring the sweep total to 59.
 
 | # | Object | Click | Cursor | Visual | Label |
 |---|---|---|---|---|---|
@@ -70,6 +70,8 @@ The 49 rows count independent 3D pick targets at rest, including objects outside
 | 47 | Lumbar training box | Dummy workshop | pointer | Model | — |
 | 48 | Pig plush | Animal workshop | pointer | Model | — |
 | 49 | Biportal endoscope tray | UBE | pointer | Instruments | — |
+| 50 | Left linen stand | Toggle left lamp | pointer | Shade, stem and base | — |
+| 51 | Right linen stand | Toggle right lamp | pointer | Shade, stem and base | — |
 
 ## Controls available after interaction
 
@@ -85,8 +87,8 @@ The 49 rows count independent 3D pick targets at rest, including objects outside
 | Window magnification, navigation, guided views, help, links, light preview, close and back buttons | pointer | Control highlight | Existing titles where provided |
 | CV, projects, research, TV, calendar, book catalogue, photographs and recording controls | pointer | Control highlight on enabled buttons, links, selectors, summaries and sliders | Existing titles where provided |
 
-The DOM path in `../officeControlHover.ts` delegates mouse events to enabled controls, including the reader portals. Backdrop dismissal, camera dragging, keyboard-only launchers and furniture arrangement handles are separate gestures. The chair, loose props and the unconnected floor lights have no action in this revision. The cabinet, lecture stack, magazine, original folio and old TV preview targets use the same hook where enabled in other editions. They are absent from this room.
+The DOM path in `../officeControlHover.ts` delegates mouse events to enabled controls, including the reader portals. Backdrop dismissal, camera dragging, keyboard-only launchers and furniture arrangement handles are separate gestures. The chair and loose props have no action in this revision. The cabinet, lecture stack, magazine, original folio and old TV preview targets use the same hook where enabled in other editions. They are absent from this room.
 
 ## Verification
 
-Run `node scripts/test-office-hover.mjs dist .omo/evidence/hover-lane` from the repository root with an existing build and port 4397 free. The test enumerates registered click and release handlers independently, checks the draw-time response, material identities, light identities and visibility, shader compilation and program IDs, then exercises representative screen coordinates and conditional panels. The output directory contains screenshots and `sweep.json`. Run `bun test src/components/studio/scene/HoverAccent.test.mjs` for shared materials and draw restoration.
+Run `node scripts/test-office-hover.mjs dist .omo/evidence/hover-lane 4396` from the repository root with an existing build. The optional last argument selects the preview port (default 4397). The test enumerates registered click and release handlers independently, checks the draw-time response, material identities, light identities and visibility, shader compilation and program IDs, then exercises representative screen coordinates and conditional panels. The output directory contains screenshots and `sweep.json`. Run `bun test src/components/studio/scene/HoverAccent.test.mjs` for shared materials and draw restoration.

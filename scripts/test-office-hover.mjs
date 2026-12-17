@@ -1,4 +1,4 @@
-// node scripts/test-office-hover.mjs [public build] [evidence directory]
+// node scripts/test-office-hover.mjs [public build] [evidence directory] [port]
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
@@ -7,7 +7,7 @@ import { startPublicPreview } from './preview-public-build.mjs';
 
 const out = process.argv[3] ?? '.omo/evidence/hover-lane';
 await mkdir(out, { recursive: true });
-const server = await startPublicPreview(process.argv[2] ?? 'dist', 4397);
+const server = await startPublicPreview(process.argv[2] ?? 'dist', Number(process.argv[4] ?? 4397));
 const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: {width: 1280, height: 800}, timezoneId: 'Asia/Seoul' });
 const errors = [];
@@ -81,6 +81,9 @@ async function sweep(mode) {
         h.onPointerOver?.({...event, pointerType:'touch'});
         const touch = cursor();
         h.onPointerOut?.(event);
+        h.onPointerMove?.({...event, pointerType:'pen'});
+        const pen = cursor();
+        h.onPointerOut?.(event);
         h.onPointerMove?.({...event, buttons:1});
         const drag = cursor();
         h.onPointerOut?.(event);
@@ -93,7 +96,7 @@ async function sweep(mode) {
         const after = await frame(o);
         const identity = arr => JSON.stringify(arr.map(x => x.slice(0,2)));
         const changed = during.filter((v,i) => JSON.stringify(v) !== JSON.stringify(before[i])).length;
-        rows.push({ name, pointer, touch, drag, stuck: cursor(), changed, meshes: before.length,
+        rows.push({ name, pointer, touch, pen, drag, stuck: cursor(), changed, meshes: before.length,
           stable: identity(before) === identity(during) && identity(before) === identity(after),
           programsStable: programs() === programsBefore, lightsStable: lights() === lightsBefore });
       }
@@ -137,7 +140,8 @@ try {
   await sweep('front');
   report.mouse = [];
   for (const [name,x,y,expected] of [
-    ['floor',220,710,false], ['window',210,368,true], ['lamp',57,350,false], ['monitor',420,442,true],
+    ['floor',220,710,false], ['window',210,368,true], ['lamp-left',57,350,true], ['lamp-right',547,358,true],
+    ['monitor',420,442,true],
     ['chair',350,451,false], ['sofa',608,592,false],
   ]) {
     await page.mouse.move(x,y);
@@ -212,7 +216,12 @@ try {
     await page.locator('.lp-back').click();
   }
   for (const m of report.mouse) assert.equal(m.pointer,m.expected,m.name);
-  assert(report.sweeps[0].clicks >= 49);
+  const front = report.sweeps[0];
+  assert.equal(front.clicks, 51);
+  for (const name of ['Left linen stand', 'Right linen stand']) {
+    assert.equal(front.rows.filter(r => r.name === name && r.pointer && r.changed).length, 1, name);
+  }
+  assert.equal(report.sweeps.reduce((n, s) => n + s.clicks, 0), 59);
   assert.equal(albums.length, 10);
   for (const s of report.sweeps) {
     assert(s.clicks > 0);
@@ -222,7 +231,7 @@ try {
     assert.equal(s.programsBefore, s.programsAfter);
     assert.equal(s.links, 0);
     assert.equal(s.compiles, 0);
-    for (const r of s.rows) assert(r.stable && r.programsStable && r.lightsStable && !r.stuck && !r.touch && !r.drag, r.name);
+    for (const r of s.rows) assert(r.stable && r.programsStable && r.lightsStable && !r.stuck && !r.touch && !r.pen && !r.drag, r.name);
   }
   for (const {rows} of report.panels) for (const r of rows) assert(r.pointer && r.accent && !r.stuck && !r.touch, r.name);
   assert.deepEqual(errors, []);
