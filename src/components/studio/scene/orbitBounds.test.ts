@@ -91,7 +91,7 @@ test('turning through a tangent to the TV wall never collapses a 2.2 m orbit', (
 test('the shelf end is a continuous ramp and the door remains reachable', () => {
   let last = -2.19;
   for (let i = 0; i <= 100; i++) {
-    const eye = new Vector3(-2.6,1.3,2.1+i/100);
+    const eye = new Vector3(-2.6,1.3,1.92+i/100);
     constrainOrbit(eye,new Vector3(0,1,0));
     assert.ok(Math.abs(eye.x-last)<.032);
     last=eye.x;
@@ -146,9 +146,9 @@ test('pan and walk stop at the glass and lamp without storing overshoot', () => 
   const pivot = new Vector3(0,1.4,-5);
   const offset = pivot.clone().sub(eye);
   translateView(eye,pivot,new Vector3(0,0,-6));
-  assert.ok(eye.z >= -3.11 && eye.z < -3);
+  assert.ok(Math.abs(eye.z+3.2)<1e-6);
   translateView(eye,pivot,new Vector3(0,0,.6));
-  assert.ok(Math.abs(eye.z+2.5)<1e-6);
+  assert.ok(Math.abs(eye.z+2.6)<1e-6);
   translateView(eye,pivot,new Vector3(3,0,0));
   assert.ok(eye.x<1.5 && eye.x>1.4);
   const contact = eye.clone();

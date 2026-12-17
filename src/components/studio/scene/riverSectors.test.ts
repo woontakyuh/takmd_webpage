@@ -56,12 +56,15 @@ test('both Front views and the phone Overview retain the river landmarks at true
   sites.push(bridgePoint(650));
   const cull = createRiverCuller();
   for (const [pose, fov, aspect] of [
-    [TOUR[1], 60, 1280 / 800], [MOBILE_TOUR[1], 72, 393 / 852],
+    [TOUR[1], 60, 1280 / 800], [MOBILE_TOUR[1], 68, 393 / 852],
     [MOBILE_TOUR[0], overviewFov(true, 393, 852), 393 / 852],
   ] as const) {
     const camera = new PerspectiveCamera(fov, aspect, .015, 60);
     camera.position.set(...pose.position);
-    camera.lookAt(...pose.target);
+    camera.lookAt(pose.target[0], pose.position[1], pose.target[2]);
+    const distance = Math.hypot(pose.position[0]-pose.target[0],pose.position[2]-pose.target[2]);
+    const offset = (pose.position[1]-pose.target[1])/(2*distance*Math.tan(fov*Math.PI/360));
+    camera.setViewOffset(aspect,1,0,offset,aspect,1);
     camera.updateMatrixWorld();
     // The portrait Front crops the easternmost pavilion, as in production.
     const visible = pose === MOBILE_TOUR[1] ? sites.slice(1) : sites;

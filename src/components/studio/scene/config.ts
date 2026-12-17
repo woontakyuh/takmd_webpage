@@ -197,7 +197,7 @@ export const PERSONAL_MOBILE_TOUR: readonly [CameraPose, CameraPose, CameraPose,
 ];
 
 export const MOBILE_TOUR: typeof PERSONAL_MOBILE_TOUR = ACADEMIC_OFFICE ? [
-  { position: [-2.38, 2.44, 3.03], target: [.55, 1.15, -.98], zoom: 1 },
+  { position: [-2.38, 2.44, 3.03], target: [1.16, 1.15, -.98], zoom: 1 },
   { position: [-2.17, 1.60, 2.73], target: [.69, 1.34, -1.06], zoom: 1 },
   TOUR[2], TOUR[3], TOUR[4],
 ] : PERSONAL_MOBILE_TOUR;
