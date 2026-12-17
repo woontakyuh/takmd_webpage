@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
-import { LIGHT_PRESETS, LIGHT_PRESET_IDS, type LightPreset } from './lightingPresets';
+import { LIGHT_PRESETS, LIGHT_PRESET_IDS, type LightIndicator, type LightPreset } from './lightingPresets';
 import { switchLabels } from './scene/officePlan';
 import { OfficeIcon } from './OfficeIcon';
 import type { HaloSettings, ShadePosition } from './types';
@@ -13,7 +13,7 @@ type Props = {
   readonly control: RoomControl | null;
   readonly onClose: () => void;
   readonly shades: ShadePosition;
-  readonly lightsOn: boolean;
+  readonly indicator: LightIndicator;
   readonly automaticLight: boolean;
   readonly onShades: (value: ShadePosition) => void;
   readonly onLights: (value: boolean) => void;
@@ -121,7 +121,7 @@ function HaloController({ settings, on, onChange }: {
   </section>;
 }
 
-export function OfficeRoomControls({ panelRef, preset, onPreset, control, onClose, shades, lightsOn, automaticLight, onShades, onLights, onAutomaticLight,
+export function OfficeRoomControls({ panelRef, preset, onPreset, control, onClose, shades, indicator, automaticLight, onShades, onLights, onAutomaticLight,
   roomBrightness, onRoomBrightness, haloSettings, haloOn, onHaloSettings }: Props) {
   const localPanel = useRef<HTMLDivElement>(null);
   const panel = panelRef ?? localPanel;
@@ -131,6 +131,7 @@ export function OfficeRoomControls({ panelRef, preset, onPreset, control, onClos
       panel.current?.querySelector<HTMLElement>('[data-initial-focus]')?.focus({ preventScroll: true });
     } else panel.current?.hidePopover();
   }, [control]);
+  const lightsOn = indicator !== 'off';
   const roomPercent = Math.round(roomBrightness * 100);
   return <div ref={panel} id="office-room-settings" className="office-room-panel office-device-panel" data-device={control} popover="auto" role="dialog"
     aria-label={control === 'halo' ? 'Halo 2 controls' : control === 'shades' ? switchLabels.shades : 'Room light controls'}
@@ -142,7 +143,7 @@ export function OfficeRoomControls({ panelRef, preset, onPreset, control, onClos
       <div className="office-device-wallplate office-device-room-plate">
         <div className="office-device-dimmer-mechanism">
           <button className="office-device-rocker" type="button" role="switch" data-initial-focus aria-label="Room lights" aria-checked={lightsOn} onClick={() => onLights(!lightsOn)}>
-            <DeviceIcon name="power" /><span>{lightsOn ? 'On' : 'Off'}</span>
+            <DeviceIcon name="power" /><span>{indicator === 'partial' ? 'Partial' : lightsOn ? 'On' : 'Off'}</span>
           </button>
           <div className="office-device-dimmer-slide">
             <div className="office-device-leds" aria-hidden="true">{[100, 85, 70, 55, 40, 25, 10].map(level => <i key={level} data-lit={lightsOn && roomPercent >= level} />)}</div>

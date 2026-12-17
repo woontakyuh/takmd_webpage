@@ -80,7 +80,7 @@ try {
       ['Workshop /ube', '/ube', 0.89],
     ];
     const layout = await page.evaluate(names => {
-      const { scene, camera } = window.office();
+      const { scene, camera, raycaster } = window.office();
       scene.updateMatrixWorld(true);
       const models = names.map(name => scene.getObjectByName(name).getWorldPosition(camera.position.clone()).z);
       const panes = scene.getObjectsByProperty('name', 'Sliding display glass').map(mesh => {
@@ -88,14 +88,31 @@ try {
         const box = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
         return [box.min.z, box.max.z];
       }).sort((a,b) => a[0] - b[0]);
-      const lights = scene.getObjectByName('3000 K shelf strips');
+      const lights = scene.getObjectByName('Recessed opal diffusers');
       lights.geometry.computeBoundingBox();
       const matrix = lights.matrixWorld.clone();
+      const ray = new raycaster.constructor();
+      const target = camera.position.clone(), eye = target.clone(), direction = target.clone();
+      const glare = [1.2, 1.45, 1.65].map(height => ({ height, samples: 0, direct: 0, rear: 0 }));
       let underside = -Infinity;
       for (let i = 0; i < lights.count; i++) {
         lights.getMatrixAt(i, matrix);
         matrix.premultiply(lights.matrixWorld);
         underside = Math.max(underside, lights.geometry.boundingBox.clone().applyMatrix4(matrix).min.y);
+        // Aim through each actual diffuser, rather than sampling a coarse
+        // screen grid that can miss a 6 mm strip. The rear check proves the
+        // emitter exists and its raycast has not been disabled.
+        for (const row of glare) for (const u of [-.45, 0, .45]) {
+          target.set(u, 0, 0).applyMatrix4(matrix);
+          eye.set(-.32, row.height, 0);
+          ray.set(eye, direction.subVectors(target, eye).normalize());
+          if (ray.intersectObject(lights, false).length) row.direct++;
+          eye.copy(target);
+          eye.x -= .01;
+          ray.set(eye, direction.set(1, 0, 0));
+          if (ray.intersectObject(lights, false).some(hit => hit.instanceId === i)) row.rear++;
+          row.samples++;
+        }
       }
       const gaps = {};
       scene.traverse(node => {
@@ -103,10 +120,15 @@ try {
         const box = lights.geometry.boundingBox.clone().makeEmpty().expandByObject(node, true);
         if (box.min.y > 1.85 && !box.isEmpty()) gaps[node.name] = underside - box.max.y;
       });
-      return { models, panes, gaps };
+      return { models, panes, gaps, glare };
     }, exhibits.map(([name]) => name));
     await writeFile(dir + '/' + device + '-layout.json', JSON.stringify(layout, null, 2));
-    const { models, panes, gaps } = layout;
+    const { models, panes, gaps, glare } = layout;
+    for (const { samples, direct, rear } of glare) {
+      assert.ok(samples > 0);
+      assert.equal(direct, 0);
+      assert.equal(rear, samples);
+    }
     assert.equal(panes.length, 2);
     assert.ok(Math.abs(panes[0][1] - panes[1][0]) < .001);
     const pitch = models[0] - models[1];

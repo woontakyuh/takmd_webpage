@@ -1,6 +1,7 @@
 import { useSceneHover } from './useSceneHover';
 import { useThree } from '@react-three/fiber';
 import { useRef, type RefObject } from 'react';
+import type { LightIndicator } from '../lightingPresets';
 import type { RoomControl } from '../OfficeRoomControls';
 import { Block, Rod } from './Primitives';
 import type { Point } from './config';
@@ -13,20 +14,20 @@ import { switchLabels, switchZ } from './officePlan';
 
 const SWITCH_HEIGHT = 1.20;
 
-export function RoomSwitches({ onControl, panel, lit, shadesDrawn }: {
-  readonly lit: boolean;
+export function RoomSwitches({ onControl, panel, indicator, shadesDrawn }: {
+  readonly indicator: LightIndicator;
   readonly shadesDrawn: boolean;
   readonly onControl: (control: RoomControl) => void;
   readonly panel?: RefObject<HTMLDivElement | null>;
 }) {
   return <>
-    <WallButton position={[-2.712, SWITCH_HEIGHT + .073, switchZ]} rotation={Math.PI / 2} active={lit} label={switchLabels.room} control="room" panel={panel} onClick={() => onControl('room')} />
-    {RIVER_SHELL && <WallButton position={[-2.712, SWITCH_HEIGHT - .073, switchZ]} rotation={Math.PI / 2} active={shadesDrawn} label={switchLabels.shades} control="shades" panel={panel} double onClick={() => onControl('shades')} />}
+    <WallButton position={[-2.712, SWITCH_HEIGHT + .073, switchZ]} rotation={Math.PI / 2} indicator={indicator} label={switchLabels.room} control="room" panel={panel} onClick={() => onControl('room')} />
+    {RIVER_SHELL && <WallButton position={[-2.712, SWITCH_HEIGHT - .073, switchZ]} rotation={Math.PI / 2} indicator={shadesDrawn ? 'on' : 'off'} label={switchLabels.shades} control="shades" panel={panel} double onClick={() => onControl('shades')} />}
   </>;
 }
 
-function WallButton({ position, rotation, label, active, control, panel, double = false, onClick }: {
-  readonly active: boolean;
+function WallButton({ position, rotation, label, indicator, control, panel, double = false, onClick }: {
+  readonly indicator: LightIndicator;
   readonly position: Point; readonly rotation: number; readonly label: string; readonly double?: boolean; readonly onClick: () => void;
   readonly control: 'room' | 'shades'; readonly panel?: RefObject<HTMLDivElement | null>;
 }) {
@@ -51,7 +52,7 @@ function WallButton({ position, rotation, label, active, control, panel, double 
     }} onClick={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
     <Block size={[0.086, 0.126, 0.012]} color="#564f46" radius={0.005} roughness={0.74} />
     <mesh name={label+' indicator'} position={[0,.058,.0064]}>
-      <planeGeometry args={[.018,.004]} /><meshBasicMaterial color={active?'#ffe1a2':'#302f2a'} toneMapped={false}/>
+      <planeGeometry args={[.018,.004]} /><meshBasicMaterial color={indicator === 'on' ? '#ffe1a2' : indicator === 'partial' ? '#e89b4f' : '#302f2a'} toneMapped={false}/>
     </mesh>
     {(double ? [-.019, .019] : [0]).map(x => <group key={x} position={[x, 0, 0.008]}>
       <Block size={[double ? .033 : .056, 0.105, 0.004]} color="#65645c" radius={0.004} roughness={0.76} />

@@ -1,6 +1,6 @@
 import type { PersonalBookId } from './personalBooks';
 import type { RefObject } from 'react';
-import type { RoomLightPalette } from './lightingPresets';
+import type { RoomLightPalette, RoomZones, StandIndex } from './lightingPresets';
 import type { RoomControl } from './OfficeRoomControls';
 import type { OfficeLight } from './localTime';
 import type { OfficeEntryPhase } from './officeEntry';
@@ -83,8 +83,9 @@ export type StudioSceneProps = {
   readonly progress: RefObject<number>;
   readonly selected: ExhibitId | null;
   readonly night: boolean;
-  readonly lighting: OfficeLight & { readonly roomCommand?: number };
+  readonly lighting: OfficeLight & { readonly roomZones: RoomZones };
   readonly roomPalette: RoomLightPalette;
+  readonly onStandChange: (index: StandIndex, on: boolean) => void;
   readonly shades: ShadePosition;
   readonly halo: { readonly power: number; readonly brightness: number; readonly temperature: number };
   readonly onRoomControl: (control: RoomControl) => void;

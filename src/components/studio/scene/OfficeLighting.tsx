@@ -2,7 +2,7 @@ import { useSceneInspection } from './SceneInspection';
 import { lampX, lampZ } from './officePlan';
 import { CanvasTexture, Color, DoubleSide, Group, MathUtils, Mesh, SRGBColorSpace } from 'three';
 import { Movable } from './Movable';
-import type { RoomLightPalette } from '../lightingPresets';
+import type { RoomLightPalette, RoomZones, StandIndex } from '../lightingPresets';
 import type { ShadePosition } from '../types';
 import { shadeTransmission } from './verticalLayout';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -36,12 +36,14 @@ export function WindowDaylight({ daylight, shades }: { readonly daylight: number
   </group>;
 }
 
-export function OfficeLighting({ power, palette, tvFocused, reducedMotion, command }: {
-  readonly command?: number;
+export function OfficeLighting({ power, palette, tvFocused, reducedMotion, stands, onStandChange }: {
+  readonly stands: RoomZones['lamps'];
+  readonly onStandChange: (index: StandIndex, on: boolean) => void;
   readonly power: number; readonly palette: RoomLightPalette; readonly tvFocused: boolean; readonly reducedMotion: boolean;
 }) {
   return <group name="warm-office-lighting">
-    {ACADEMIC_OFFICE ? [-1, 1].map(s => <Lamp command={command} key={s} x={s * lampX} power={power} color={palette.color} />) : <>
+    {ACADEMIC_OFFICE ? ([0, 1] as const).map(i => <Lamp key={i} x={i ? lampX : -lampX}
+      power={stands[i]} color={palette.color} onToggle={() => onStandChange(i, stands[i] === 0)} />) : <>
       <Movable id="mantis"><group position={[0, 0, TV_WALL_SHIFT]}><MantisFloor power={power} color={palette.color} /></group></Movable>
       <Movable id="signe"><SigneFloor power={power} palette={palette} /></Movable>
       <UnderStorageWash power={power} color={palette.gradient[0]} />
@@ -62,7 +64,7 @@ function painted(w:number, h:number, draw:(c:CanvasRenderingContext2D)=>void) {
 
 const rimOff = new Color('#c6b299'), rimOn = new Color('#ffe2b2');
 
-function Lamp({ x, power, color, command }: { x: number; power: number; color: string; command?: number }) {
+function Lamp({ x, power, color, onToggle }: { x: number; power: number; color: string; onToggle: () => void }) {
   const { listening } = useSceneInspection();
   const initial = useRef(power).current;
   const initialRim = useMemo(() => new Color().lerpColors(rimOff, rimOn, initial), [initial]);
@@ -73,7 +75,7 @@ function Lamp({ x, power, color, command }: { x: number; power: number; color: s
     if (bulb.current) bulb.current.intensity = level * 3.8;
     if (linen.current) linen.current.emissiveIntensity = level * 2.28;
     for (const rim of rims.current) rim?.color.lerpColors(rimOff, rimOn, level);
-  }, command, listening ? .78 : 1);
+  }, onToggle, listening ? .78 : 1);
   const shade=useMemo(()=>painted(256,128,c=>{
     const g=c.createLinearGradient(0,0,0,128);
     g.addColorStop(0,'#ad9374');g.addColorStop(.47,'#efe3cf');g.addColorStop(1,'#bea584');

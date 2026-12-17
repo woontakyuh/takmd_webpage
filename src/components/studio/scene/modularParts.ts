@@ -1,5 +1,6 @@
+import { shelfLighting } from './shelfLighting';
 import { artDisplay } from './officeFinishes';
-import { artBay, awardBay, awardLevel, certificateBay, divisions, niche, printLevel, shelfParts } from './shelfLayout';
+import { artBay, awardBay, awardLevel, certificateBay, divisions, niche, printLevel } from './shelfLayout';
 import { floorHeight } from './officePlan';
 import type { Part } from './shelfLayout';
 import type { Point } from './config';
@@ -11,15 +12,18 @@ export function modularParts() {
   const timber: Part[] = [];
   const chrome = '#dddcd6';
   const wood = '#897462';
-  const parts: ReturnType<typeof shelfParts> = { panels: [], rods: [], joints: [], strips: [], backs: [] };
-  const { panels, rods, joints, strips, backs } = parts;
+  const panels: Part[] = [], rods: Part[] = [], joints: Part[] = [], backs: Part[] = [];
+  const { strips, washes, trim, channel, pool } = shelfLighting();
   const board = (position: Point, size: Point, color = wood, tilt = 0) =>
     timber.push({position, size, color, tilt});
   const tube = (position: Point, r: number, length: number, axis?: Part['axis']) =>
     rods.push({position, size: [r,length,r], axis, color: chrome});
-  function shelf(x: number, w: number, y: number, depth = .36) {
+  function shelf(x: number, w: number, y: number, below: number | null, depth = .36, back = 3.30) {
     board([x,y-.014,3.08],[w,.028,depth]);
-    strips.push({position:[x,y-.031,2.957],size:[w-.075,.006,.014],color:'#eee8da'});
+    if (below !== null) {
+      channel(x, w-.075, y-.028, 3.08-depth/2, wood, .006);
+      pool(x, w-.04, below, y-.028, back, depth);
+    }
     for (const side of [-1,1]) tube([x+side*(w/2-.024),y-.047,3.081],.007,.337,'z');
   }
 
@@ -34,16 +38,20 @@ export function modularParts() {
     }
   }
   for (const x of [certificateBay,artBay]) {
-    shelf(x,1.216,top,.31);
-    if (x === certificateBay) shelf(x,1.216,printLevel,.31);
+    shelf(x,1.216,top,x === artBay ? niche.top : printLevel,.31);
+    if (x === certificateBay) shelf(x,1.216,printLevel,niche.top,.31);
   }
   const closet = (divisions[3]+divisions[2])/2;
-  for (const y of [top,2,.252]) shelf(closet, divisions[3] - divisions[2] - .055, y);
+  const closetWidth = divisions[3] - divisions[2] - .055;
+  shelf(closet,closetWidth,top,2);
+  shelf(closet,closetWidth,2,.252);
+  shelf(closet,closetWidth,.252,floorHeight);
   for (const x of [divisions[3],divisions[2]]) {
     tube([x,1.718,3.09],.012,.245,'z');
     tube([x,1.718,2.976],.014,.055,'x');
   }
-  for (const h of [niche.base,1.302,awardLevel,printLevel,top]) shelf(awardBay,.842,h);
+  const levels = [niche.base,1.302,awardLevel,printLevel,top];
+  levels.forEach((h, i) => shelf(awardBay,.842,h,levels[i-1] ?? null));
   for (const [x,w] of [[certificateBay,1.215],[awardBay,.842],[artBay,1.215]]) {
     board([x,.248,3.079],[w,.026,.397]);
     board([x,.526,3.255],[w,.536,.022],'#736256');
@@ -55,11 +63,15 @@ export function modularParts() {
       }
     }
   }
-  shelf(niche.center,niche.width-.033,niche.base,.42);
+  shelf(niche.center,niche.width-.033,niche.base,null,.42);
+  // The lower left and right cupboards have solid doors. Only the open
+  // middle compartment needs a channel under the continuous display base.
+  channel(artBay,1.14,niche.base-.028,3.08-.42/2,wood,.006);
+  pool(artBay,1.16,.261,niche.base-.028,3.244,.397);
   // Each upper panel and light ends at the shared upright. The front
   // post sits behind the glass joint, clear of both doors and their tracks.
   const half = (niche.width - .033) / 2;
-  for (const side of [-1,1]) shelf(niche.center + side * half / 2, half, niche.top, .42);
+  for (const side of [-1,1]) shelf(niche.center + side * half / 2, half, niche.top, niche.base, .42, 3.276);
   const height = niche.top - .028 - niche.base;
   const mid = niche.base + height / 2;
   tube([niche.center,mid,2.892],niche.postRadius,height);
@@ -81,5 +93,5 @@ export function modularParts() {
   board([awardBay+.129,1.472,3.064],[.47,.31,.018],wood,.34);
   board([awardBay+.129,1.313,2.974],[.47,.021,.167]);
   board([awardBay+.129,1.339,2.897],[.47,.04,.015]);
-  return { ...parts, timber };
+  return { panels, rods, joints, strips, backs, trim, washes, timber };
 }

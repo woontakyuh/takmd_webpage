@@ -1,7 +1,7 @@
 import { officeControlHover } from './officeControlHover';
 import { tvTeachingTopic } from './tvTeaching';
 import { ACADEMIC_OFFICE } from './scene/roomEdition';
-import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { ArrangementProvider, useArrangement } from './arrangement';
 import { ArrangementControls } from './ArrangementControls';
 import { ReadingPanel } from './ReadingPanel';
@@ -26,7 +26,7 @@ import type { ExhibitId, HaloSettings, ShadePosition, StudioContent } from './ty
 import { featuredPresentation, mediaForPaper, orderedPapers, talkMedia } from './collection';
 import { useOfficeLight, LocalClockReadout } from './OfficeTime';
 import type { LightMode } from './localTime';
-import { LIGHT_PRESETS, type LightPreset } from './lightingPresets';
+import { changeRoomLights, initialRoomLights, LIGHT_PRESETS, roomZones } from './lightingPresets';
 import { PERSONAL_LINKS } from './personal';
 import { SceneInspectionProvider, useSceneInspection } from './scene/SceneInspection';
 import { officeEntryPhase, officeInitialView, type OfficeEntryPhase } from './officeEntry';
@@ -78,25 +78,19 @@ function OfficeExperience(content: StudioContent) {
   const [viewCommand, setViewCommand] = useState<{ readonly sequence: number; readonly view: 0 | 1 | 2 | 3 | 4 }>({ sequence: 0, view: ACADEMIC_OFFICE ? 1 : 0 });
   const [lightMode, setLightMode] = useState<LightMode>('local');
   const localLighting = useOfficeLight(lightMode);
-  const [{ value: manualLights, command }, setRoomLights] = useState<{ value: boolean | null; command: number }>({ value: null, command: 0 });
-  const setManualLights = (value: boolean | null) => setRoomLights(previous => ({ value, command: previous.command + 1 }));
-  const [lightPreset, setLightPreset] = useState<LightPreset>('warm');
-  const [roomBrightness, setRoomBrightness] = useState(1);
+  const [roomLights, dispatchLight] = useReducer(changeRoomLights, initialRoomLights);
   const [haloSettings, setHaloSettings] = useState<HaloSettings>({ enabled: null, brightness: 0.65, temperature: 3500 });
   const [roomControl, setRoomControl] = useState<RoomControl | null>(null);
   const roomControlPanel = useRef<HTMLDivElement>(null);
-  const lighting = useMemo(() => localLighting
-    ? { ...localLighting, roomCommand: command, sun: { ...localLighting.sun, lamp: (manualLights === null ? localLighting.sun.lamp : Number(manualLights)) * roomBrightness } }
-    : null, [localLighting, command, manualLights, roomBrightness]);
+  const lighting = useMemo(() => {
+    if (!localLighting) return null;
+    const zones = roomZones(roomLights, localLighting.sun.lamp);
+    return { ...localLighting, roomZones: zones, sun: { ...localLighting.sun, lamp: zones.master } };
+  }, [localLighting, roomLights]);
   const halo = {
     power: (haloSettings.enabled === null ? localLighting?.sun.lamp ?? 0 : Number(haloSettings.enabled)) * haloSettings.brightness,
     brightness: haloSettings.brightness,
     temperature: haloSettings.temperature,
-  };
-  const applyPreset = (preset: LightPreset) => {
-    const values = LIGHT_PRESETS[preset];
-    setLightPreset(preset); setManualLights(true); setRoomBrightness(values.brightness);
-    setHaloSettings({ enabled: true, brightness: values.halo, temperature: values.temperature });
   };
   const openHaloControls = useCallback(() => { if (!arrangement.editing) setRoomControl('halo'); }, [arrangement.editing]);
   const night = (lighting?.sun.daylight ?? 1) < 0.35;
@@ -327,7 +321,7 @@ function OfficeExperience(content: StudioContent) {
         onPointerDown={() => setExplored(true)} onWheelCapture={() => setExplored(true)}
         onKeyDown={event => { if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '=', '-', '_'].includes(event.key)) setExplored(true); }}>
         <div style={{ display: 'contents' }} inert={loadingProfileOpen || !roomReady} aria-hidden={loadingProfileOpen || undefined}><SceneBoundary key={recovery.canvas} onError={onSceneError}>{mounted && lighting && !sceneFailed && <Suspense fallback={null}>
-          <Scene publications={content.publications} publicationsUpdatedAt={content.updatedAt} onPaper={selectPaper} tvTeachingPath={tvTeachingPath} entry={entry} onEntryComplete={onEntryComplete} ready={ready} roomReady={roomReady} onRoomReady={onRoomReady} paused={loadingProfileOpen && entry !== 'peeking'} focused={loadingProfileOpen ? null : focused} guidedSection={guidedSection} readingObject={readingObject} monitorScroll={monitorScroll.current} selectedBook={selectedBook} bookPageIndex={bookPageIndex} onBookSelect={selectBook} onBookStep={stepBook} onBookshelfApproach={approachBookshelf} bookshelfVisit={bookshelfVisit} bookshelfReady={bookshelfReady} onBookshelfReady={setBookshelfReady} familyPhotoSrc={familyPhoto.src} progress={progress} selected={loadingProfileOpen ? null : selected} night={night} lighting={lighting} roomPalette={LIGHT_PRESETS[lightPreset]} shades={shades} halo={halo} onHaloControls={openHaloControls} onRoomControl={setRoomControl} roomControlPanel={roomControlPanel} reducedMotion={reducedMotion} compact={compact} collection={collection} viewCommand={viewCommand} presentations={content.presentations} onSelect={approach} onClose={close} onClaudeSticker={openMemory} onAwardPhoto={() => approach('award-photo')} onPaperStep={onPaperStep} onTalk={selectTalk} onTalkSlide={setTalkSlideIndex} contextLost={recovery.phase === 'lost'} generation={recovery.scene} onContextLost={onContextLost} onContextRestored={onContextRestored} />
+          <Scene publications={content.publications} publicationsUpdatedAt={content.updatedAt} onPaper={selectPaper} tvTeachingPath={tvTeachingPath} entry={entry} onEntryComplete={onEntryComplete} ready={ready} roomReady={roomReady} onRoomReady={onRoomReady} paused={loadingProfileOpen && entry !== 'peeking'} focused={loadingProfileOpen ? null : focused} guidedSection={guidedSection} readingObject={readingObject} monitorScroll={monitorScroll.current} selectedBook={selectedBook} bookPageIndex={bookPageIndex} onBookSelect={selectBook} onBookStep={stepBook} onBookshelfApproach={approachBookshelf} bookshelfVisit={bookshelfVisit} bookshelfReady={bookshelfReady} onBookshelfReady={setBookshelfReady} familyPhotoSrc={familyPhoto.src} progress={progress} selected={loadingProfileOpen ? null : selected} night={night} lighting={lighting} roomPalette={LIGHT_PRESETS[roomLights.preset]} onStandChange={(index, on) => dispatchLight({ type: 'stand', index, on })} shades={shades} halo={halo} onHaloControls={openHaloControls} onRoomControl={setRoomControl} roomControlPanel={roomControlPanel} reducedMotion={reducedMotion} compact={compact} collection={collection} viewCommand={viewCommand} presentations={content.presentations} onSelect={approach} onClose={close} onClaudeSticker={openMemory} onAwardPhoto={() => approach('award-photo')} onPaperStep={onPaperStep} onTalk={selectTalk} onTalkSlide={setTalkSlideIndex} contextLost={recovery.phase === 'lost'} generation={recovery.scene} onContextLost={onContextLost} onContextRestored={onContextRestored} />
         </Suspense>}</SceneBoundary></div>
         <OfficePoster ready={roomReady} failed={sceneFailed} night={lighting ? night : null} onHidden={onPosterHidden} />
         <button className="office-secret-trigger" id="studio-exhibit-books" onClick={approachBookshelf}>Browse personal books</button>
@@ -353,11 +347,12 @@ function OfficeExperience(content: StudioContent) {
           title="Light follows your time zone’s approximate sun position. Click to preview other lighting.">
           <OfficeIcon name={lightMode === 'local' ? 'clock' : lightMode === 'day' ? 'sun' : 'moon'} /><span>{lightMode === 'local' ? 'Local light' : lightMode === 'day' ? 'Daylight preview' : 'Evening preview'}</span>
         </button>
-        <OfficeRoomControls panelRef={roomControlPanel} preset={lightPreset} onPreset={applyPreset} control={roomControl} onClose={() => setRoomControl(null)} shades={shades} lightsOn={(lighting?.sun.lamp ?? 0) > 0}
-          automaticLight={manualLights === null} onShades={setShades}
-          onLights={value => { setManualLights(value); if (value && roomBrightness === 0) setRoomBrightness(1); }}
-          onAutomaticLight={() => { setManualLights(null); setRoomBrightness(1); }} roomBrightness={roomBrightness}
-          onRoomBrightness={value => { setRoomBrightness(value); setManualLights(true); }}
+        <OfficeRoomControls panelRef={roomControlPanel} preset={roomLights.preset} onPreset={preset => dispatchLight({ type: 'preset', preset })}
+          control={roomControl} onClose={() => setRoomControl(null)} shades={shades}
+          indicator={lighting?.roomZones.indicator ?? 'off'} automaticLight={roomLights.manual === null} onShades={setShades}
+          onLights={on => dispatchLight({ type: 'power', on })}
+          onAutomaticLight={() => dispatchLight({ type: 'auto' })} roomBrightness={roomLights.brightness}
+          onRoomBrightness={value => dispatchLight({ type: 'brightness', value })}
           haloSettings={haloSettings} haloOn={halo.power > 0} onHaloSettings={setHaloSettings} />
         {!ACADEMIC_OFFICE && <ArrangementControls onStart={() => { setRoomControl(null); setSelected(null); }} />}
         <LocalClockReadout />

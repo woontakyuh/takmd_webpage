@@ -1,3 +1,4 @@
+import { lipHeight, shelfLighting } from './shelfLighting';
 import { artDisplay } from './officeFinishes';
 import { floorHeight, wardrobePosts } from './officePlan';
 import { ampPosition, guitarPosition, guitarYaw, libraryFinish, storageShelf } from './officePlan';
@@ -47,7 +48,7 @@ export function artworkMount(x: number, height: number, thickness: number) {
 export const upperPrints = centeredRow(certificateBay, [.210, .154, .210, .210], .062);
 export const lowerPrints = centeredRow(certificateBay, [.154, .154, .210, .140], .062);
 
-export type Part = { position: Point; size: Point; color: string; axis?: 'x' | 'z'; tilt?: number };
+export type Part = { position: Point; size: Point; color: string; axis?: 'x' | 'z'; tilt?: number; roll?: number };
 
 const dx = ampPosition[0] - guitarPosition[0], dz = ampPosition[2] - guitarPosition[2];
 const c = Math.cos(guitarYaw), s = Math.sin(guitarYaw);
@@ -56,16 +57,21 @@ export const AMP_LOCAL = [dx*c - dz*s, 0, dx*s + dz*c] as const;
 export function shelfParts() {
   const top = floorHeight + 2.2;
   const crown = top, prints = printLevel;
-  const panels: Part[] = [], rods: Part[] = [], joints: Part[] = [], strips: Part[] = [], backs: Part[] = [];
+  const panels: Part[] = [], rods: Part[] = [], joints: Part[] = [], backs: Part[] = [];
+  const { strips, washes, trim, channel, pool } = shelfLighting();
   function panel(position: Point, size: Point, color = libraryFinish) {
     panels.push({ position, size, color });
   }
   function shelf(x: number, width: number, y: number) {
-    panel([x, y-.011, 3.08], [width, .022, .404]);
-    if (y > niche.base) strips.push({ position: [x, y-.026, 2.933], size: [width-.046, .008, .014], color: libraryFinish });
+    // Stop the crown 40 mm short of the rear wall for the concealed uplight.
+    const depth = y === crown ? .382 : .404;
+    panel([x, y-.011, 2.878+depth/2], [width, .022, depth]);
+    if (y > niche.base) channel(x, width-.046, y-.022, 3.08-.404/2, libraryFinish, .008);
   }
   function back(x: number, width: number, bottom: number, top: number) {
-    backs.push({ position: [x, (bottom + top)/2, 3.281], size: [width, top-bottom, .014], color: '#c7beb1' });
+    if (top > niche.base) pool(x, width-.008, bottom, top-.022, 3.274, .404);
+    const end = top === crown ? top-.022 : top;
+    backs.push({ position: [x, (bottom + end)/2, 3.281], size: [width, end-bottom, .014], color: '#c7beb1' });
   }
   // The white variant retains its continuous light and lower cabinet joints.
   for (const [i, x] of divisions.entries()) {
@@ -117,7 +123,8 @@ export function shelfParts() {
 
   // Reuse the recessed light and wall wash, facing up over the lid.
   const x = (divisions[6]+divisions[1])/2, width = divisions[6]-divisions[1];
-  strips.push({position:[x,top-.003,3.217],size:[width-.08,.006,.015],color:libraryFinish});
-  backs.push({position:[x,top+.23,3.283],size:[width-.03,.46,.008],color:'#d8d3ca',tilt:Math.PI});
-  return { panels, rods, joints, strips, backs };
+  channel(x, width-.08, top-lipHeight, 3.26, libraryFinish, .006, true);
+  washes.push({position:[x,top+.23,3.291],size:[width-.03,.46,1],color:'#c6b4a7',roll:Math.PI});
+  backs.push({position:[x,top+.23,3.296],size:[width-.03,.46,.008],color:'#d8d3ca',tilt:Math.PI});
+  return { panels, rods, joints, strips, backs, trim, washes };
 }
