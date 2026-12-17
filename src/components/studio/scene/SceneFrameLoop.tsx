@@ -2,7 +2,6 @@ import { shadersPending } from './compileShaders';
 import { deskLift } from './motionDeskLayout';
 import { useThree } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import type { BlindLift } from '../types';
 import { riverCadence, riverVisibility } from './riverCadence';
 import { usePhone, useRenderTier } from './Device';
 import { setCameraMotion } from './motionIdle';
@@ -11,11 +10,11 @@ import type { RenderTier } from './renderTier';
 import { motionSurface } from './motionSurface';
 import { demandFrames, gestureWindow, motionBudget } from './frameCadence';
 
-export function SceneFrameLoop({ active, settled, riverLift, windowView, minimumTier, software, onTierChange }: {
+export function SceneFrameLoop({ active, settled, riverVisible, windowView, minimumTier, software, onTierChange }: {
   readonly active: boolean;
   readonly settled: boolean;
   readonly windowView: boolean;
-  readonly riverLift: BlindLift | null;
+  readonly riverVisible: boolean;
   readonly software: boolean;
   readonly minimumTier: 'low' | 'mid';
   readonly onTierChange?: (tier: RenderTier) => void;
@@ -42,8 +41,8 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
     };
   }, [get, tier, active]);
   const wasActive = useRef(active);
-  const lift = useRef(riverLift);
-  useLayoutEffect(() => { lift.current = riverLift; }, [riverLift]);
+  const throughWindow = useRef(riverVisible);
+  useLayoutEffect(() => { throughWindow.current = riverVisible; }, [riverVisible]);
   const wake = useRef<((seconds?: number) => void) | null>(null);
   // Fiber's default invalidate ignores frameloop="never". Give controls,
   // texture loaders and host commits one stable callback across visibility changes.
@@ -63,7 +62,7 @@ export function SceneFrameLoop({ active, settled, riverLift, windowView, minimum
     const gesture = gestureWindow();
     const visible = riverVisibility(scene);
     const river = settled;
-    const canAnimate = () => river && !!lift.current && !document.hidden && !gesture.busy && visible(camera, lift.current);
+    const canAnimate = () => river && throughWindow.current && !document.hidden && !gesture.busy && visible(camera);
     let ambientPending = false;
     const ambient = riverCadence(windowView ? 'high' : tier, !windowView && phone, () => {
       if (!canAnimate()) return ambient.stop();

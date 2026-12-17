@@ -1,5 +1,6 @@
 import { ACADEMIC_OFFICE, RIVER_SHELL } from './scene/roomEdition';
 import { useEffect, useRef, useState } from 'react';
+import { switchLabels } from './scene/officePlan';
 import type { RoomControl } from './OfficeRoomControls';
 
 type Props = { readonly ready: boolean; readonly explored: boolean; readonly compact: boolean; readonly onControl: (control: RoomControl) => void };
@@ -27,7 +28,7 @@ export function OfficeHelp({ ready, explored, compact, onControl }: Props) {
       <dl className="office-gesture-actions">{gestures.map(([action, methods]) => <div key={action}><dt>{action}:</dt><dd>{methods}</dd></div>)}</dl>
       {manual && <div className="office-device-shortcuts" aria-label="Device controls">
         <button onClick={() => { setOpen(false); onControl('room'); }}>Room lights</button>
-        {RIVER_SHELL && <button onClick={() => { setOpen(false); onControl('shades'); }}>Blinds</button>}
+        {RIVER_SHELL && <button onClick={() => { setOpen(false); onControl('shades'); }}>{switchLabels.shades}</button>}
         <button onClick={() => { setOpen(false); onControl('halo'); }}>Halo 2</button>
       </div>}
     </div>

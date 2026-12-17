@@ -56,7 +56,7 @@ The 53 rows count independent 3D pick targets at rest, including objects outside
 | 33 | Vintage stereo and turntable | Focus, then playback toggle | pointer | Equipment | — |
 | 34 | LP rack | Browse | pointer | Sleeves | — |
 | 35 | Room light wall switch | Settings | pointer | Switch | — |
-| 36 | Roller blind wall switch | Settings | pointer | Switch | — |
+| 36 | Sheer shades wall switch | Settings | pointer | Switch | — |
 | 37 | Rhoton | Shelf / read | pointer | Book | — |
 | 38 | Benzel volume 1 | Shelf / read | pointer | Book | — |
 | 39 | Benzel volume 2 | Shelf / read | pointer | Book | — |
@@ -85,7 +85,7 @@ The 53 rows count independent 3D pick targets at rest, including objects outside
 | Ten LP sleeves | pointer | Sleeve preview and highlight | Album and artist |
 | Album previous, next, select, back, track list, playback, close | pointer | Control highlight | Existing text |
 | Stereo track picker, previous, next, play, volume, EQ, sliders and loudness | pointer | Control highlight | Existing titles where provided |
-| Halo power, mode and dial, room light rocker, presets, blind hold and full-travel buttons | pointer | Control highlight | — |
+| Halo power, mode and dial, room light rocker, presets, Stack aside, Open 75° and Close vanes buttons | pointer | Control highlight | — |
 | Window magnification, navigation, guided views, help, links, light preview, close and back buttons | pointer | Control highlight | Existing titles where provided |
 | CV, projects, research, TV, calendar, book catalogue, photographs and recording controls | pointer | Control highlight on enabled buttons, links, selectors, summaries and sliders | Existing titles where provided |
 

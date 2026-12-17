@@ -54,7 +54,7 @@ export type HaloSettings = {
   readonly temperature: number;
 };
 
-export type BlindLift = readonly [number, number];
+export type ShadePosition = 'stacked' | 'open' | 'closed';
 
 export type StudioSceneProps = {
   readonly tvTeachingPath?: string | null;
@@ -85,7 +85,7 @@ export type StudioSceneProps = {
   readonly night: boolean;
   readonly lighting: OfficeLight & { readonly roomCommand?: number };
   readonly roomPalette: RoomLightPalette;
-  readonly blindLift: BlindLift;
+  readonly shades: ShadePosition;
   readonly halo: { readonly power: number; readonly brightness: number; readonly temperature: number };
   readonly onRoomControl: (control: RoomControl) => void;
   readonly roomControlPanel?: RefObject<HTMLDivElement | null>;

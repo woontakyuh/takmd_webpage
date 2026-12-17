@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import { LIGHT_PRESETS, LIGHT_PRESET_IDS, type LightPreset } from './lightingPresets';
+import { switchLabels } from './scene/officePlan';
 import { OfficeIcon } from './OfficeIcon';
-import type { BlindLift, HaloSettings } from './types';
+import type { HaloSettings, ShadePosition } from './types';
 
 export type RoomControl = 'room' | 'halo' | 'shades';
 
@@ -11,10 +12,10 @@ type Props = {
   readonly onPreset: (preset: LightPreset) => void;
   readonly control: RoomControl | null;
   readonly onClose: () => void;
-  readonly blindLift: BlindLift;
+  readonly shades: ShadePosition;
   readonly lightsOn: boolean;
   readonly automaticLight: boolean;
-  readonly onBlindLift: (side: 0 | 1, value: number) => void;
+  readonly onShades: (value: ShadePosition) => void;
   readonly onLights: (value: boolean) => void;
   readonly onAutomaticLight: () => void;
   readonly roomBrightness: number;
@@ -24,8 +25,8 @@ type Props = {
   readonly onHaloSettings: (value: HaloSettings) => void;
 };
 
-function DeviceIcon({ name }: { readonly name: 'power' | 'temperature' | 'up' | 'down' }) {
-  const paths = { power: 'M12 3v8M7 5.8a8 8 0 1 0 10 0', temperature: 'M10 14.8V5a2 2 0 0 1 4 0v9.8a4 4 0 1 1-4 0ZM12 10v8', up: 'm6 15 6-6 6 6', down: 'm6 9 6 6 6-6' };
+function DeviceIcon({ name }: { readonly name: 'power' | 'temperature' }) {
+  const paths = { power: 'M12 3v8M7 5.8a8 8 0 1 0 10 0', temperature: 'M10 14.8V5a2 2 0 0 1 4 0v9.8a4 4 0 1 1-4 0ZM12 10v8' };
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>;
 }
 
@@ -120,84 +121,7 @@ function HaloController({ settings, on, onChange }: {
   </section>;
 }
 
-function ShadeRocker({ side, lift, onLift }: { readonly side: 0 | 1; readonly lift: number; readonly onLift: (side: 0 | 1, value: number) => void }) {
-  const [direction, setDirection] = useState<-1 | 1 | null>(null);
-  const latest = useRef({ lift, onLift });
-  latest.current = { lift, onLift };
-  const travel = useRef<{ direction: -1 | 1; source: number | string; time: number } | null>(null);
-  const frame = useRef(0);
-  const lastStop = useRef(0);
-  const stop = () => {
-    cancelAnimationFrame(frame.current);
-    travel.current = null;
-    lastStop.current = performance.now();
-    setDirection(null);
-  };
-  const start = (next: -1 | 1, source: number | string) => {
-    cancelAnimationFrame(frame.current);
-    travel.current = { direction: next, source, time: performance.now() };
-    setDirection(next);
-    const tick = (time: number) => {
-      const current = travel.current;
-      if (!current) return;
-      const nextLift = Math.max(0, Math.min(1, latest.current.lift + current.direction * Math.max(0, Math.min(time - current.time, 64)) / 5000));
-      current.time = time;
-      latest.current.lift = nextLift;
-      latest.current.onLift(side, nextLift);
-      if (nextLift === (current.direction === 1 ? 1 : 0)) stop();
-      else frame.current = requestAnimationFrame(tick);
-    };
-    frame.current = requestAnimationFrame(tick);
-  };
-  useEffect(() => {
-    const onVisibility = () => { if (document.hidden) stop(); };
-    window.addEventListener('blur', stop);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      cancelAnimationFrame(frame.current);
-      travel.current = null;
-      window.removeEventListener('blur', stop);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, []);
-  const label = side === 0 ? 'Left shade' : 'Right shade';
-  return <div className="office-device-shade-column">
-    <span className="office-device-shade-name">{side === 0 ? 'Left' : 'Right'}</span>
-    <div className="office-device-shade-rocker">
-      {([1, -1] as const).map(next => <button key={next} type="button" data-initial-focus={side === 0 && next === 1 ? true : undefined}
-        aria-label={`${next === 1 ? 'Raise' : 'Lower'} ${label.toLowerCase()}; hold to move`} aria-describedby="office-shade-hold-help"
-        data-held={direction === next} aria-disabled={next === 1 ? lift >= 1 : lift <= 0}
-        onPointerDown={event => {
-          if (event.button !== 0) return;
-          event.preventDefault();
-          event.currentTarget.focus({ preventScroll: true });
-          event.currentTarget.setPointerCapture(event.pointerId);
-          start(next, event.pointerId);
-        }}
-        onPointerUp={event => { if (travel.current?.source === event.pointerId) stop(); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }}
-        onPointerCancel={event => { if (travel.current?.source === event.pointerId) stop(); }}
-        onLostPointerCapture={event => { if (travel.current?.source === event.pointerId) stop(); }}
-        onKeyDown={event => {
-          if (!['Enter', ' ', next === 1 ? 'ArrowUp' : 'ArrowDown'].includes(event.key)) return;
-          event.preventDefault();
-          event.stopPropagation();
-          if (!event.repeat) start(next, event.key);
-        }}
-        onKeyUp={event => { if (travel.current?.source === event.key) { event.preventDefault(); event.stopPropagation(); stop(); } }}
-        onBlur={stop}
-        onClick={event => { if (event.detail === 0 && !travel.current && performance.now() - lastStop.current > 100) onLift(side, Math.max(0, Math.min(1, lift + next * 0.05))); }}>
-        <DeviceIcon name={next === 1 ? 'up' : 'down'} />
-      </button>)}
-    </div>
-    <output className="office-device-shade-percent" aria-label={`${label} position`}>{Math.round(lift * 100)}<small>%</small></output>
-    <div className="office-device-shade-actions">
-      <button type="button" aria-label={`Open ${label.toLowerCase()} fully`} onClick={() => { stop(); onLift(side, 1); }}>Open fully</button>
-      <button type="button" aria-label={`Close ${label.toLowerCase()} fully`} onClick={() => { stop(); onLift(side, 0); }}>Close fully</button>
-    </div>
-  </div>;
-}
-
-export function OfficeRoomControls({ panelRef, preset, onPreset, control, onClose, blindLift, lightsOn, automaticLight, onBlindLift, onLights, onAutomaticLight,
+export function OfficeRoomControls({ panelRef, preset, onPreset, control, onClose, shades, lightsOn, automaticLight, onShades, onLights, onAutomaticLight,
   roomBrightness, onRoomBrightness, haloSettings, haloOn, onHaloSettings }: Props) {
   const localPanel = useRef<HTMLDivElement>(null);
   const panel = panelRef ?? localPanel;
@@ -209,9 +133,9 @@ export function OfficeRoomControls({ panelRef, preset, onPreset, control, onClos
   }, [control]);
   const roomPercent = Math.round(roomBrightness * 100);
   return <div ref={panel} id="office-room-settings" className="office-room-panel office-device-panel" data-device={control} popover="auto" role="dialog"
-    aria-label={control === 'halo' ? 'Halo 2 controls' : control === 'shades' ? 'Blind controls' : 'Room light controls'}
+    aria-label={control === 'halo' ? 'Halo 2 controls' : control === 'shades' ? switchLabels.shades : 'Room light controls'}
     onToggle={event => { if (event.newState === 'closed') onClose(); }}>
-    <header className="office-device-header"><div><strong>{control === 'halo' ? 'ScreenBar Halo 2' : control === 'shades' ? 'Palladiom shades' : 'Room lighting'}</strong>
+    <header className="office-device-header"><div><strong>{control === 'halo' ? 'ScreenBar Halo 2' : control === 'shades' ? switchLabels.shades : 'Room lighting'}</strong>
       <span>{control === 'halo' ? 'Wireless controller' : control === 'shades' ? 'Window keypad' : 'Wall dimmer'}</span></div>
       <button type="button" onClick={onClose} aria-label="Close controls"><OfficeIcon name="close" /></button></header>
     {control === 'room' && <section aria-label="Room lighting controls">
@@ -236,15 +160,17 @@ export function OfficeRoomControls({ panelRef, preset, onPreset, control, onClos
       </div>
     </section>}
     {control === 'halo' && <HaloController settings={haloSettings} on={haloOn} onChange={onHaloSettings} />}
-    {control === 'shades' && <section className="office-device-shades" aria-label="Palladiom shade controls">
-      <div className="office-device-wallplate office-device-shade-plate">
-        <div className="office-device-dual-shades">
-          <ShadeRocker side={0} lift={blindLift[0]} onLift={onBlindLift} />
-          <ShadeRocker side={1} lift={blindLift[1]} onLift={onBlindLift} />
-        </div>
-        <span className="office-device-engraving">LUTRON</span>
+    {control === 'shades' && <section className="office-device-wallplate office-device-shade-plate">
+      <div role="group" aria-label="Both windows" className="office-device-shade-actions">
+        {(['stacked', 'open', 'closed'] as const).map(stop => {
+          const active = shades === stop;
+          return <button key={stop} type="button" aria-pressed={active} data-initial-focus={active || undefined}
+            onClick={() => onShades(stop)}>
+            {stop === 'stacked' ? 'Stack aside' : stop === 'open' ? 'Open 75°' : 'Close vanes'}
+          </button>;
+        })}
       </div>
-      <p id="office-shade-hold-help" className="office-device-help">Hold an arrow to move · release to stop</p>
+      <span className="office-device-engraving">BOTH WINDOWS</span>
     </section>}
   </div>;
 }

@@ -21,12 +21,12 @@ export function RoomContents(props: StudioSceneProps & { readonly phone: boolean
   return <group name="office-surroundings">
     <group {...library}><PersonalCorner {...props} /></group>
     <Movable id="desk" handle={false}><FamilyPhoto {...props} /></Movable>
-    <Architecture night={props.night} blindLift={props.blindLift} power={props.lighting.sun.lamp} color={props.roomPalette.color} />
-    {RIVER_SHELL && <WindowDaylight daylight={props.daylight} blindLift={props.blindLift} />}
+    <Architecture reducedMotion={props.reducedMotion} night={props.night} shades={props.shades} power={props.lighting.sun.lamp} color={props.roomPalette.color} />
+    {RIVER_SHELL && <WindowDaylight daylight={props.daylight} shades={props.shades} />}
     <Furniture {...props} lamp={props.lighting.sun.lamp} />
     {(RIVER_SHELL || !ACADEMIC_OFFICE) && <OfficeLounge night={props.night} reducedMotion={props.reducedMotion} />}
     <OfficeLighting command={props.lighting.roomCommand} palette={props.roomPalette} power={props.lighting.sun.lamp} tvFocused={props.selected === 'education'} reducedMotion={props.reducedMotion} />
-    <RoomSwitches lit={props.lighting.sun.lamp > 0} blinds={props.blindLift} onControl={props.onRoomControl} panel={props.roomControlPanel} />
+    <RoomSwitches lit={props.lighting.sun.lamp > 0} shadesDrawn={props.shades !== 'stacked'} onControl={props.onRoomControl} panel={props.roomControlPanel} />
     <group {...library}><BookshelfBooks selected={props.selected} selectedBook={props.selectedBook} pageIndex={props.bookPageIndex} reducedMotion={props.reducedMotion} onBookSelect={props.onBookSelect} onBookStep={props.onBookStep} onApproach={props.onBookshelfApproach} shelfReady={props.bookshelfReady} onShelfReady={props.onBookshelfReady} /></group>
     <CalendarClock reducedMotion={props.reducedMotion} />
     {!ACADEMIC_OFFICE && <GoldAward channelUrl={PERSONAL_LINKS.awardShort} position={ROOM.award.position} rotation={ROOM.award.rotation} focused={props.selected === 'award-photo'} reducedMotion={props.reducedMotion} onSelect={props.onAwardPhoto} />}

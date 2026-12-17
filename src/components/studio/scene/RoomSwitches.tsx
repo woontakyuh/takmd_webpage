@@ -13,15 +13,15 @@ import { switchLabels, switchZ } from './officePlan';
 
 const SWITCH_HEIGHT = 1.20;
 
-export function RoomSwitches({ onControl, panel, lit, blinds }: {
+export function RoomSwitches({ onControl, panel, lit, shadesDrawn }: {
   readonly lit: boolean;
-  readonly blinds: readonly [number, number];
+  readonly shadesDrawn: boolean;
   readonly onControl: (control: RoomControl) => void;
   readonly panel?: RefObject<HTMLDivElement | null>;
 }) {
   return <>
     <WallButton position={[-2.712, SWITCH_HEIGHT + .073, switchZ]} rotation={Math.PI / 2} active={lit} label={switchLabels.room} control="room" panel={panel} onClick={() => onControl('room')} />
-    {RIVER_SHELL && <WallButton position={[-2.712, SWITCH_HEIGHT - .073, switchZ]} rotation={Math.PI / 2} active={blinds.some(v=>v<.99)} label={switchLabels.shades} control="shades" panel={panel} double onClick={() => onControl('shades')} />}
+    {RIVER_SHELL && <WallButton position={[-2.712, SWITCH_HEIGHT - .073, switchZ]} rotation={Math.PI / 2} active={shadesDrawn} label={switchLabels.shades} control="shades" panel={panel} double onClick={() => onControl('shades')} />}
   </>;
 }
 

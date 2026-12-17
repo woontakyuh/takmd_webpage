@@ -166,6 +166,27 @@ try {
   }
   await page.mouse.move(0,0);
   await panel('front');
+  await page.locator('.office-help-toggle').click();
+  await page.getByRole('button', { name: 'Sheer shades', exact: true }).click();
+  const keypad = page.getByRole('dialog', { name: 'Sheer shades' });
+  await keypad.waitFor();
+  await panel('Sheer shades');
+  const programIds = () => page.evaluate(() => office().gl.info.programs.map(p => p.id).sort((a, b) => a - b));
+  const initialPrograms = await programIds();
+  assert.equal(await keypad.getByRole('button', { name: 'Stack aside' }).getAttribute('aria-pressed'), 'true');
+  for (const [name, angle] of [['Open 75°', 75], ['Close vanes', 0], ['Stack aside', 90]]) {
+    assert(report.panels.at(-1).rows.some(row => row.name === name), name);
+    const key = keypad.getByRole('button', { name, exact: true });
+    await key.click();
+    await page.waitForFunction(target => {
+      const state = office().scene.getObjectByName('Vertical vanes').userData;
+      return !state.animating && state.angle === target;
+    }, angle);
+    assert.equal(await key.getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(await programIds(), initialPrograms, name);
+  }
+  await keypad.getByRole('button', { name: 'Close controls' }).click();
+  await keypad.waitFor({ state: 'hidden' });
   for (const exhibit of ['ai', 'education', 'research', 'projects', 'family', 'award-photo']) {
     await page.evaluate(id => {
       history.pushState(null, '', '/?exhibit=' + id);
@@ -201,6 +222,15 @@ try {
   await page.evaluate(() => { history.pushState(null, '', '/'); dispatchEvent(new PopStateEvent('popstate')); });
   await page.waitForTimeout(2000);
   const open = async name => {
+    // Drei hides the keyboard controls when the console is behind the camera.
+    await page.evaluate(() => {
+      const { camera, controls, scene, invalidate } = office();
+      const rack = scene.getObjectByName('LP rack').getWorldPosition(camera.position.clone());
+      camera.position.set(rack.x, rack.y + .57, rack.z - 1.32);
+      controls.target.copy(rack);
+      controls.update();
+      invalidate(.5);
+    });
     await page.getByRole('button', { name, exact: true }).press('Enter');
     await page.waitForTimeout(2500);
   };

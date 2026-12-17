@@ -2,6 +2,7 @@ import { useTexture } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BasicShadowMap, MathUtils, PCFShadowMap, type WebGLRenderer } from 'three';
+import { shadeTransmission } from './scene/verticalLayout';
 import { OfficeRenderer } from './scene/OfficeRenderer';
 import { SceneFrameLoop } from './scene/SceneFrameLoop';
 import { useSceneInspection } from './scene/SceneInspection';
@@ -25,8 +26,6 @@ export function prepareOffice(mobile: boolean, night: boolean) {
   preloadRoomAssets(mobile, night);
 }
 
-const OPEN_SHADES = [1, 1] as const;
-
 function limitTextures(gl: WebGLRenderer, software: boolean, mobile: boolean) {
   if (software) gl.capabilities.getMaxAnisotropy = () => 1;
   gl.capabilities.maxTextureSize = Math.min(gl.capabilities.maxTextureSize, mobile ? 1024 : 2048);
@@ -41,7 +40,7 @@ export function StudioScene(props: StudioSceneProps & {
   const [hardware] = useState(detectTier);
   const { inspection } = useSceneInspection();
   const windowView = inspection?.id === 'window';
-  const lift = windowView ? OPEN_SHADES : props.blindLift;
+  const shades = windowView ? 'stacked' : props.shades;
   const ambient = RIVER_SHELL && props.roomReady && props.entry === 'complete' && !props.reducedMotion
     && !props.paused && !props.selected && !props.focused && !props.readingObject && (!inspection || windowView);
   const [tier, setTier] = useState<RenderTier>(hardware.tier);
@@ -90,7 +89,7 @@ export function StudioScene(props: StudioSceneProps & {
   }, [props.onContextLost, props.onContextRestored]);
   const { sun } = props.lighting;
   const skyFill = MathUtils.smoothstep(sun.altitude, -6, 32);
-  const windowOpen = (props.blindLift[0] + props.blindLift[1]) / 2;
+  const windowOpen = shadeTransmission[shades];
   return (
     <Canvas ref={canvas} frameloop="never" camera={{ position: [...TOUR[props.viewCommand.view].position], fov: 42, near: 0.015, far: 60 }}
       dpr={props.entry === 'capture' ? 2 : [1, 2]}
@@ -113,11 +112,11 @@ export function StudioScene(props: StudioSceneProps & {
       <RoomReadyProvider ready={props.roomReady}>
       <GuidedViewProvider section={props.guidedSection ?? null}>
       <SceneFrameLoop active={!props.contextLost && visible && (!props.paused || !props.roomReady)} settled={props.roomReady && (props.entry === 'complete' || props.entry === 'reading')}
-        riverLift={ambient ? lift : null} windowView={windowView}
+        riverVisible={ambient && shades !== 'closed'} windowView={windowView}
         minimumTier={hardware.minimum} software={hardware.software} onTierChange={hardware.forced || hardware.software ? undefined : setTier} />
       <Suspense fallback={null}>
         {RIVER_SHELL && <RiverView night={props.night ? 1 : .65 * (1 - MathUtils.smoothstep(sun.altitude, -4, 6))} sky={sun.windowSky} ambient={ambient} />}
-        <OfficeDetails {...props} blindLift={lift} phone={mobile} daylight={skyFill} />
+        <OfficeDetails {...props} shades={shades} phone={mobile} daylight={skyFill} />
         <CameraRig {...props} reading={props.selected !== null} selected={props.focused ?? props.selected} />
         <OfficeRenderer software={hardware.software} lighting={props.lighting} environmentIntensity={0.12 + skyFill * (0.2 + windowOpen * 0.38)} />
       </Suspense>

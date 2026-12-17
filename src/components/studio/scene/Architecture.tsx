@@ -1,22 +1,24 @@
 import { useEffect, useMemo } from 'react';
-import type { BlindLift } from '../types';
+import type { ShadePosition } from '../types';
 import { Block } from './Primitives';
+import { VerticalShades } from './VerticalShades';
 import { WindowBay } from './WindowBay';
 import { MicrocementFloor } from './MicrocementFloor';
 import { createMineralSurface } from './mineralSurface';
 import { entry, wallFinish } from './officePlan';
 
-export function Architecture({ night, blindLift, power, color }: {
-  night: boolean; blindLift: BlindLift; power: number; color: string;
+export function Architecture({ reducedMotion, night, shades, power, color }: {
+  reducedMotion: boolean; night: boolean; shades: ShadePosition; power: number; color: string;
 }) {
   const plaster = useMemo(() => createMineralSurface('plaster'), []);
   useEffect(() => () => Object.values(plaster).forEach(texture => texture.dispose()), [plaster]);
   const white = '#eeeae4';
   return <group name="Corner office">
     <MicrocementFloor />
-    <WindowBay night={night} blindLift={blindLift} />
+    <VerticalShades position={shades} night={night} reducedMotion={reducedMotion} />
+    <WindowBay night={night} />
     <group name="Rear glazing" userData={{ batchRoot: true }}>
-      <WindowBay rear night={night} blindLift={blindLift} />
+      <WindowBay rear night={night} />
     </group>
     <Block radius={0} size={[5.6, 3.2, .08]} position={[0, 1.6, 3.36]} color="#383330" />
     {[-2,-1,0,1,2].map(x => <Block radius={0} key={x} size={[1.101, 3.1, .016]} position={[1.106 * x, 1.604, 3.312]}

@@ -39,7 +39,7 @@ const snapshot = () => page.evaluate(() => {
     hidden: shown, activeHidden: a?.classList?.contains('office-secret-trigger') ? a.textContent.trim() : null,
     dialogs: document.querySelectorAll('dialog[open]').length,
     panel: [...document.querySelectorAll('[class^="office-device-"]')].some(e => !e.className.includes('office-device-shortcuts')),
-    signature: (() => { const s = window.__qaScene(); let sig = 0; s.scene.traverse(o => { if (o.isLight) sig += o.intensity * (o.visible ? 1 : 0); if (/blind/i.test(o.name || '')) sig += o.position.y * 1000 + o.scale.y * 100; }); return +sig.toFixed(2); })(), reader: !!document.querySelector('.office-reading, .tv-screen-reader[data-active="true"], .monitor-screen-reader[data-active="true"], .office-frame-info[open], .book-reader, .surfboard-story') };
+    signature: (() => { const s = window.__qaScene(); let sig = 0; s.scene.traverse(o => { if (o.isLight) sig += o.intensity * (o.visible ? 1 : 0); if (o.name === 'Vertical vanes') sig += o.userData.angle + o.userData.pack * 100; }); return +sig.toFixed(2); })(), reader: !!document.querySelector('.office-reading, .tv-screen-reader[data-active="true"], .monitor-screen-reader[data-active="true"], .office-frame-info[open], .book-reader, .surfboard-story') };
 });
 const same = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])) < 0.05;
 

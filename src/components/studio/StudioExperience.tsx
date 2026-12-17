@@ -7,7 +7,6 @@ import { ArrangementControls } from './ArrangementControls';
 import { ReadingPanel } from './ReadingPanel';
 import { OfficeIcon } from './OfficeIcon';
 import { OfficeHelp } from './OfficeHelp';
-import { useBlindLift } from './useBlindLift';
 import { OfficeRoomControls, type RoomControl } from './OfficeRoomControls';
 import { MemoryPhoto } from './MemoryPhoto';
 import { BookReader } from './BookReader';
@@ -23,7 +22,7 @@ import { officeScene } from './officeBoot';
 import { useOfficeRecovery } from './officeRecovery';
 import { OfficePoster, SceneBoundary } from './OfficePoster';
 import { PHOTO_MEMORIES, selectFamilyPhoto, type PhotoMemory } from './photoMemories';
-import type { ExhibitId, HaloSettings, StudioContent } from './types';
+import type { ExhibitId, HaloSettings, ShadePosition, StudioContent } from './types';
 import { featuredPresentation, mediaForPaper, orderedPapers, talkMedia } from './collection';
 import { useOfficeLight, LocalClockReadout } from './OfficeTime';
 import type { LightMode } from './localTime';
@@ -137,7 +136,7 @@ function OfficeExperience(content: StudioContent) {
   const [explored, setExplored] = useState(false);
   const [compact, setCompact] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [blindLift, changeBlindLift] = useBlindLift(reducedMotion);
+  const [shades, setShades] = useState<ShadePosition>('stacked');
   const [paperId, setPaperId] = useState(() => orderedPapers(content.publications)[0]?.id ?? null);
   const paperIdRef = useRef(paperId);
   const [paperTurn, setPaperTurn] = useState(0);
@@ -328,7 +327,7 @@ function OfficeExperience(content: StudioContent) {
         onPointerDown={() => setExplored(true)} onWheelCapture={() => setExplored(true)}
         onKeyDown={event => { if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '=', '-', '_'].includes(event.key)) setExplored(true); }}>
         <div style={{ display: 'contents' }} inert={loadingProfileOpen || !roomReady} aria-hidden={loadingProfileOpen || undefined}><SceneBoundary key={recovery.canvas} onError={onSceneError}>{mounted && lighting && !sceneFailed && <Suspense fallback={null}>
-          <Scene publications={content.publications} publicationsUpdatedAt={content.updatedAt} onPaper={selectPaper} tvTeachingPath={tvTeachingPath} entry={entry} onEntryComplete={onEntryComplete} ready={ready} roomReady={roomReady} onRoomReady={onRoomReady} paused={loadingProfileOpen && entry !== 'peeking'} focused={loadingProfileOpen ? null : focused} guidedSection={guidedSection} readingObject={readingObject} monitorScroll={monitorScroll.current} selectedBook={selectedBook} bookPageIndex={bookPageIndex} onBookSelect={selectBook} onBookStep={stepBook} onBookshelfApproach={approachBookshelf} bookshelfVisit={bookshelfVisit} bookshelfReady={bookshelfReady} onBookshelfReady={setBookshelfReady} familyPhotoSrc={familyPhoto.src} progress={progress} selected={loadingProfileOpen ? null : selected} night={night} lighting={lighting} roomPalette={LIGHT_PRESETS[lightPreset]} blindLift={blindLift} halo={halo} onHaloControls={openHaloControls} onRoomControl={setRoomControl} roomControlPanel={roomControlPanel} reducedMotion={reducedMotion} compact={compact} collection={collection} viewCommand={viewCommand} presentations={content.presentations} onSelect={approach} onClose={close} onClaudeSticker={openMemory} onAwardPhoto={() => approach('award-photo')} onPaperStep={onPaperStep} onTalk={selectTalk} onTalkSlide={setTalkSlideIndex} contextLost={recovery.phase === 'lost'} generation={recovery.scene} onContextLost={onContextLost} onContextRestored={onContextRestored} />
+          <Scene publications={content.publications} publicationsUpdatedAt={content.updatedAt} onPaper={selectPaper} tvTeachingPath={tvTeachingPath} entry={entry} onEntryComplete={onEntryComplete} ready={ready} roomReady={roomReady} onRoomReady={onRoomReady} paused={loadingProfileOpen && entry !== 'peeking'} focused={loadingProfileOpen ? null : focused} guidedSection={guidedSection} readingObject={readingObject} monitorScroll={monitorScroll.current} selectedBook={selectedBook} bookPageIndex={bookPageIndex} onBookSelect={selectBook} onBookStep={stepBook} onBookshelfApproach={approachBookshelf} bookshelfVisit={bookshelfVisit} bookshelfReady={bookshelfReady} onBookshelfReady={setBookshelfReady} familyPhotoSrc={familyPhoto.src} progress={progress} selected={loadingProfileOpen ? null : selected} night={night} lighting={lighting} roomPalette={LIGHT_PRESETS[lightPreset]} shades={shades} halo={halo} onHaloControls={openHaloControls} onRoomControl={setRoomControl} roomControlPanel={roomControlPanel} reducedMotion={reducedMotion} compact={compact} collection={collection} viewCommand={viewCommand} presentations={content.presentations} onSelect={approach} onClose={close} onClaudeSticker={openMemory} onAwardPhoto={() => approach('award-photo')} onPaperStep={onPaperStep} onTalk={selectTalk} onTalkSlide={setTalkSlideIndex} contextLost={recovery.phase === 'lost'} generation={recovery.scene} onContextLost={onContextLost} onContextRestored={onContextRestored} />
         </Suspense>}</SceneBoundary></div>
         <OfficePoster ready={roomReady} failed={sceneFailed} night={lighting ? night : null} onHidden={onPosterHidden} />
         <button className="office-secret-trigger" id="studio-exhibit-books" onClick={approachBookshelf}>Browse personal books</button>
@@ -354,8 +353,8 @@ function OfficeExperience(content: StudioContent) {
           title="Light follows your time zone’s approximate sun position. Click to preview other lighting.">
           <OfficeIcon name={lightMode === 'local' ? 'clock' : lightMode === 'day' ? 'sun' : 'moon'} /><span>{lightMode === 'local' ? 'Local light' : lightMode === 'day' ? 'Daylight preview' : 'Evening preview'}</span>
         </button>
-        <OfficeRoomControls panelRef={roomControlPanel} preset={lightPreset} onPreset={applyPreset} control={roomControl} onClose={() => setRoomControl(null)} blindLift={blindLift} lightsOn={(lighting?.sun.lamp ?? 0) > 0}
-          automaticLight={manualLights === null} onBlindLift={changeBlindLift}
+        <OfficeRoomControls panelRef={roomControlPanel} preset={lightPreset} onPreset={applyPreset} control={roomControl} onClose={() => setRoomControl(null)} shades={shades} lightsOn={(lighting?.sun.lamp ?? 0) > 0}
+          automaticLight={manualLights === null} onShades={setShades}
           onLights={value => { setManualLights(value); if (value && roomBrightness === 0) setRoomBrightness(1); }}
           onAutomaticLight={() => { setManualLights(null); setRoomBrightness(1); }} roomBrightness={roomBrightness}
           onRoomBrightness={value => { setRoomBrightness(value); setManualLights(true); }}

@@ -70,7 +70,7 @@ function room() {
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
   }
-  return { scene, river, look, check: (lift = [.82, .82]) => visible(camera, lift) };
+  return { scene, river, look, check: () => visible(camera) };
 }
 
 test('only the mounted, visible diorama at the correct side of the room animates', () => {
@@ -94,18 +94,17 @@ test('only the mounted, visible diorama at the correct side of the room animates
   expect(check()).toBe(true);
 });
 
-test('a close-up must see an uncovered part of the matching left or right pane', () => {
+test('vertical shades allow the river to animate through high and low views of both windows', () => {
   const { scene, river, look, check } = room();
   scene.add(river);
   const {farZ} = ROOM.architecture;
   for (let i = 0; i < 2; i++) {
     const x = i ? .8 : -.8;
     look([x, 2.2, 1-farZ], [x, 2.2, -farZ], 15);
-    expect(check([0, 0])).toBe(false);
-    expect(check([.4, .4])).toBe(false);
-    expect(check(i ? [1, 0] : [0, 1])).toBe(false);
-    expect(check(i ? [0, 1] : [1, 0])).toBe(true);
+    expect(check()).toBe(true);
     look([x, 1.1, 1-farZ], [x, 1.1, -farZ], 15);
-    expect(check([.4, .4])).toBe(true);
+    expect(check()).toBe(true);
+    look([1, 2.2, x], [3, 2.2, x], 15);
+    expect(check()).toBe(true);
   }
 });

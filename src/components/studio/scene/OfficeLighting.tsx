@@ -3,7 +3,8 @@ import { lampX, lampZ } from './officePlan';
 import { CanvasTexture, Color, DoubleSide, Group, MathUtils, Mesh, SRGBColorSpace } from 'three';
 import { Movable } from './Movable';
 import type { RoomLightPalette } from '../lightingPresets';
-import type { BlindLift } from '../types';
+import type { ShadePosition } from '../types';
+import { shadeTransmission } from './verticalLayout';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useStandLamp } from './useStandLamp';
@@ -21,17 +22,17 @@ import type { TvEdgeLight } from './tvBacklightColor';
 
 RectAreaLightUniformsLib.init();
 
-export function WindowDaylight({ daylight, blindLift }: { readonly daylight: number; readonly blindLift: BlindLift }) {
+export function WindowDaylight({ daylight, shades }: { readonly daylight: number; readonly shades: ShadePosition }) {
   const { leftX, window: opening } = ROOM.architecture;
   if (useRenderTier() === 'low') return null;
+  // The vertical weave filters the entire window at a constant height.
+  const height = opening.top - opening.bottom;
+  const y = opening.bottom + height / 2;
   return <group name="diffuse-window-daylight">
-    {blindLift.map((lift, side) => {
-      const height = (opening.top - opening.bottom) * lift;
-      return <rectAreaLight key={side} name={`Window daylight ${side}`}
-        position={side ? [0, opening.bottom + height / 2, -3.17] : [-leftX - .2, opening.bottom + height / 2, 0]}
-        rotation={[0, side ? Math.PI : Math.PI / 2, 0]} width={side ? 5.45 : 6.62} height={Math.max(height, 0.001)}
-        color="#FFF5E6" intensity={height > 0 ? daylight * 1.8 : 0} />;
-    })}
+    {[0, 1].map(side => <rectAreaLight key={side} name={`Window daylight ${side}`}
+      position={side ? [0, y, -3.17] : [-leftX - .2, y, 0]}
+      rotation={[0, side ? Math.PI : Math.PI / 2, 0]} width={side ? 5.45 : 6.62} height={height}
+      color="#FFF5E6" intensity={daylight * 1.8 * shadeTransmission[shades]} />)}
   </group>;
 }
 

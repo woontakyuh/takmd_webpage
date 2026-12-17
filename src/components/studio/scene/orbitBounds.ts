@@ -9,8 +9,7 @@ const { leftX, farZ, height } = ROOM.architecture;
 const guard = .08;
 const soffit = height - .19;
 const interiorTop = soffit - .28;
-// Rear blind rail projects 119 mm from the pane. Leave another 41 mm
-// for the shifted 15 mm near plane, tapering back to the lamp clearance.
+// Increase rear clearance toward the lamps and the parked shade stack.
 function rearLimit(x: number) {
   const edge = Math.abs(x - ROOM.desk.position[0]) - ROOM.desk.width / 2;
   return -farZ + MathUtils.lerp(.16, .26, MathUtils.smoothstep(edge, 0, .45));

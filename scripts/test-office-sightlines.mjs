@@ -68,7 +68,7 @@ async function run(phone, hour) {
     };
     await look([-1.2, 1.40, 2.80], [-2.72, 1.2, 2.19]);
     await snap('switches');
-    for (const [mesh, control] of [['Room lights wall switch', 'room'], ['Roller blinds wall switch', 'shades']]) {
+    for (const [mesh, control] of [['Room lights wall switch', 'room'], ['Sheer shades wall switch', 'shades']]) {
       const { rect: [l, t, r, b] } = await inspect(mesh);
       await click([(l+r)/2, (t+b)/2]);
       const panel = page.locator('#office-room-settings[data-device=' + control + ']');
