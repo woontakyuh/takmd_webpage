@@ -1,6 +1,6 @@
 import { Box3, MathUtils, Vector3 } from 'three';
 import type { Object3D } from 'three';
-import { ROOM, WALL_TV } from './config';
+import { monitorMountHeight, ROOM, WALL_TV } from './config';
 import { AR3A, AR3A_PAIR } from './AR3aLayout';
 import { ampPosition, guitarPosition, lampX, lampZ, library } from './officePlan';
 import { divisions } from './shelfLayout';
@@ -35,8 +35,8 @@ function volumes() {
     ['Noguchi coffee table', box(ROOM.table.position, 1.26, .37, .89)],
     ['Desk chair', box([ROOM.chair.position[0], 0, ROOM.chair.position[2] - .26], .58, 1.12, .13)],
     ['28 mm continuous laminate', box([ROOM.desk.position[0], 0, ROOM.desk.position[2] - ROOM.desk.centerZ], ROOM.desk.width, ROOM.desk.height, ROOM.desk.depth)],
-    ['Folded monitor arm', box([ROOM.monitor.position[0] + .2, ROOM.monitor.position[1], ROOM.monitor.position[2] + .12], .5, .35, .2)],
-    ['Monitor display and ScreenBar', box(ROOM.monitor.position, .718, .49, .15)],
+    ['Folded monitor arm', box([ROOM.monitor.position[0] + .076, ROOM.monitor.position[1], ROOM.monitor.position[2] + .14], .28, monitorMountHeight + .061, .32)],
+    ['Monitor display and ScreenBar', box(ROOM.monitor.position, .718, monitorMountHeight + .25, .15)],
     ['Approach Fender Stratocaster', box(guitarPosition, .51, 1.12, .43)],
     ['Fender 65 Deluxe Reverb amplifier', box(ampPosition, .63, .45, .59)],
     ['Vintage stereo', box([0,0,ROOM.stereo.position[2]], 2.02, .86, .56)],

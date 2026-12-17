@@ -45,19 +45,26 @@ async function run(profile){
         const bounds = name => panel.geometry.boundingBox.clone().makeEmpty().expandByObject(scene.getObjectByName(name),true);
         const top = bounds('28 mm continuous laminate'), keyboard = bounds('Wireless keyboard');
         const lcd = bounds('Desk monitor screen'), body = bounds('Monitor display and ScreenBar');
+        const mini = bounds('Exhibit projects'), clamp = bounds('Rear edge clamp');
         const seat = scene.getObjectByName('Desk chair').getWorldPosition(camera.position.clone());
         const eye = seat.clone().add(camera.position.clone().set(0,state==='sit'?1.20:1.58,.22));
         const screen = panel.getWorldPosition(camera.position.clone());
         const sight = window.deskSight(eye.toArray());
         const normal = panel.getWorldDirection(camera.position.clone());
         return {state, normal:normal.toArray(), seat:seat.toArray(), eye:eye.toArray(), screen:screen.toArray(),
+          miniCenterX:(mini.max.x+mini.min.x)/2, clampGap:clamp.min.x-mini.max.x,
+          miniToKeys:mini.min.z-keyboard.max.z, miniRearInset:top.max.z-mini.max.z,
           eyeDistance:eye.distanceTo(screen), rearInset:top.max.z-body.min.z, clearDepth:body.min.z-top.min.z,
           keys:keyboard.min.z-top.min.z, screenGap:lcd.min.y-top.max.y, screenTop:lcd.max.y-seat.y,
           tv:{blocked:sight.blocked.length, samples:sight.samples, clearance:sight.clearance}};
       },state);
       await writeFile(out+'/'+profile+'-'+state+'-fit.json',JSON.stringify(data,null,2));
-      if (Math.abs(data.seat[2]+2.59)>.001 || data.rearInset>.12 || data.clearDepth<.55 ||
-          data.eyeDistance<.70 || data.eyeDistance>.80 || data.keys<.10 || data.keys>.15 || Math.abs(data.normal[2]+1)>1e-7 || data.screenGap<.0878 || data.screenTop > (state==='sit'?1.20:1.58))
+      // 운탁씨 요청 “현재 방에 모니터는 더 높이고” replaces the previous eye-height limit.
+      const seatedTop = data.screenTop - (state === 'stand' ? .35 : 0);
+      if (Math.abs(data.miniCenterX)>.001 || data.clampGap<.02 || data.clampGap>.04 ||
+          data.miniRearInset<0 || data.miniRearInset>.04 || data.miniToKeys<.30 ||
+          Math.abs(data.seat[2]+2.59)>.001 || data.rearInset>.12 || data.clearDepth<.55 ||
+          data.eyeDistance<.70 || data.eyeDistance>.80 || data.keys<.10 || data.keys>.15 || Math.abs(data.normal[2]+1)>1e-7 || data.screenGap<.15 || data.screenGap>.18 || seatedTop<1.26 || seatedTop>1.29)
         errors.push(state+' desk fit '+JSON.stringify(data));
     };
     for (const state of ['sit','stand']){
@@ -127,7 +134,16 @@ async function run(profile){
           await page.waitForTimeout(1900);
           await snap(state+'-'+id.split('&').join('-'));
           if(name){
-            const row=await page.evaluate(n=>window.officeSight(n),name);
+            const row=await page.evaluate(n=>{
+              const sight=window.officeSight(n);
+              if(n==='Exhibit projects'){
+                const {controls,camera}=window.office();
+                const delta=camera.position.clone().sub(controls.target);
+                sight.approach=Math.atan2(delta.y,Math.hypot(delta.x,delta.z))*180/Math.PI;
+              }
+              return sight;
+            },name);
+            if(id==='projects'&&Math.abs(row.approach-44)>.1)errors.push(state+' mini angle '+row.approach);
             console.log(profile,state,id,row.samples,row.blocked);
             sights.push({state,id,...row});
             if(!row.samples||row.blocked.length)errors.push(state+' '+id+' blocked by '+row.blocked);

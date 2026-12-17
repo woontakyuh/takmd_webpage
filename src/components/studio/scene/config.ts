@@ -77,19 +77,26 @@ const chairZ = RIVER_SHELL ? -2.59 : -3.26;
 const deskZ = chairZ + .61;
 const rearEdge = deskZ - PERSONAL_ROOM.desk.centerZ + PERSONAL_ROOM.desk.depth / 2;
 const monitorZ = rearEdge - .066;
-const miniX = .465;
+const miniX = 0;
 const miniZ = rearEdge - .087;
 export const deskPad = { x: .09, z: .14, width: .74, depth: .33, thickness: .003, keyboardZ: .145 } as const;
 const wallOffset = 3.4 + TV_WALL_SHIFT;
 
 const seatedHeight = .72;
-// Align the upright active area to the seated eye, leaving 0.1 mm for rounding.
+// Keep the bottom of the active display 165 mm above the moving worktop.
 export const monitorSurface = [0, .004, .0145] as const;
-export const monitorMountHeight = 1.1999 - seatedHeight - MONITOR.screenHeight / 2 - monitorSurface[1];
+export const monitorMountHeight = .165 + MONITOR.screenHeight / 2 - monitorSurface[1];
 const top = seatedHeight + .0185;
 const screenY = top + monitorMountHeight + monitorSurface[1];
 const screenZ = monitorZ - monitorSurface[2];
 const miniTarget = [-miniX, top + .026, miniZ] as const;
+function miniFocus(distance: number): CameraPose {
+  const angle = 44 * Math.PI / 180;
+  return {
+    position: [miniTarget[0], miniTarget[1] + distance * Math.sin(angle), miniZ - distance * Math.cos(angle)],
+    target: miniTarget, zoom: 1,
+  };
+}
 export const ROOM = ACADEMIC_OFFICE ? {
   ...PERSONAL_ROOM,
   award: { ...PERSONAL_ROOM.award, position: [goldX, awardLevel, 3.115] as const },
@@ -172,7 +179,7 @@ export const FOCUS: typeof PERSONAL_FOCUS = ACADEMIC_OFFICE ? {
   spine: libraryView([specimenX, 1.28, 1.38], [specimenX, 1.12, niche.depth]),
   research: shiftDeskPose(PERSONAL_FOCUS.research),
   ai: { position: [0, screenY, screenZ - .7], target: [0, screenY, screenZ], zoom: 1 },
-  projects: { position: [-miniX, miniTarget[1]+.633314388774916, miniZ-.65581624773617155], target: miniTarget, zoom: 1 },
+  projects: miniFocus(.912),
   bookshelf: libraryView([awardBay, 1.45, 2.35], [awardBay, 1.445, 3.004]),
   books: libraryView([awardBay, 1.64, 1.87], [awardBay, 1.25, 2.15]),
   award: libraryView([goldX, awardLevel + .21, 2.215], [goldX, awardLevel + .095, 3.06]),
@@ -211,7 +218,7 @@ export const PERSONAL_MOBILE_FOCUS: Readonly<Record<ExhibitId, CameraPose>> = {
 };
 
 export const MOBILE_FOCUS: typeof PERSONAL_MOBILE_FOCUS = ACADEMIC_OFFICE
-  ? { ...PERSONAL_MOBILE_FOCUS, surfing: FOCUS.surfing, bjj: FOCUS.bjj, spine: FOCUS.spine, award: FOCUS.award, research: shiftDeskPose(PERSONAL_MOBILE_FOCUS.research), projects: { position: [-miniX,miniTarget[1]+1.1,miniZ-.8299955081864056], target: miniTarget, zoom: 1 } } : PERSONAL_MOBILE_FOCUS;
+  ? { ...PERSONAL_MOBILE_FOCUS, surfing: FOCUS.surfing, bjj: FOCUS.bjj, spine: FOCUS.spine, award: FOCUS.award, research: shiftDeskPose(PERSONAL_MOBILE_FOCUS.research), projects: miniFocus(1.37) } : PERSONAL_MOBILE_FOCUS;
 
 export const MOTION = { camera: 4.5, object: 8, hoverLift: 0.008 } as const;
 

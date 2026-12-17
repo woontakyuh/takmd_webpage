@@ -4,9 +4,9 @@ import { Vector3 } from 'three';
 import { motionDeskGeometry } from './MotionDesk';
 import { MONITOR_ARM } from './MonitorArm';
 import { MONITOR_SCREEN, monitorReadingPose } from './monitorReading';
-import { MONITOR } from './config';
+import { M4_MAC_MINI } from './MacMini';
 import { DESKER, advanceLift, createLift, deskTravel, toggleLift } from './motionDeskLayout';
-import { FAMILY_PHOTO, ROOM } from './config';
+import { FAMILY_PHOTO, FOCUS, MOBILE_FOCUS, MONITOR, ROOM } from './config';
 
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, a + ' vs ' + b);
 
@@ -55,11 +55,11 @@ test('arm holds the upright screen clear of the desk and keeps the VESA faces fl
   const { tilt, mount, surface } = MONITOR_SCREEN;
   const center = mount[1] + surface[1]*Math.cos(tilt) - surface[2]*Math.sin(tilt);
   const half = MONITOR.screenHeight * Math.cos(tilt)/2;
-  // A 392.06 mm upright LCD fits at most 87.94 mm above a 720 mm desk.
-  assert.ok(center - half >= .0878);
+  // 운탁씨 요청 “현재 방에 모니터는 더 높이고” supersedes the previous eye-level ceiling.
+  assert.ok(center - half >= .15 && center - half <= .18);
   const upper = ROOM.desk.height + center + half;
-  assert.ok(upper <= 1.20 && upper >= 1.199);
-  assert.ok(upper + deskTravel <= 1.58);
+  assert.ok(upper >= 1.26 && upper <= 1.29);
+  assert.ok(upper + deskTravel >= 1.61 && upper + deskTravel <= 1.64);
   near(tilt, 0);
   near(ROOM.monitor.rotation, ROOM.desk.rotation);
   near(ROOM.monitor.rotation, ROOM.chair.rotation);
@@ -95,6 +95,20 @@ test('arm holds the upright screen clear of the desk and keeps the VESA faces fl
   near(plate.y,0);
   near(plate.z + .007, -.0425);
   near(ROOM.monitor.position[1]+MONITOR_ARM.deskEdgeContact[1],DESKER.floor+ROOM.desk.height);
+});
+
+test('the Mac mini sits beside the rear clamp on axis and both project cameras approach at 44 degrees', () => {
+  const [x,,z] = ROOM.macMini.position;
+  near(x, 0);
+  const gap = Math.abs(x - MONITOR_ARM.deskEdgeContact[0]) - M4_MAC_MINI.size[0] / 2 - .116 / 2;
+  assert.ok(gap >= .02 && gap <= .04);
+  const rear = DESKER.centerZ - DESKER.depth / 2;
+  assert.ok(z - M4_MAC_MINI.front >= rear && z + M4_MAC_MINI.front <= rear + .17);
+  for (const { projects: { position, target } } of [FOCUS, MOBILE_FOCUS]) {
+    near(target[0], ROOM.desk.position[0] - x);
+    near(target[2], ROOM.desk.position[2] - z);
+    near(Math.atan2(position[1]-target[1], target[2]-position[2]) * 180 / Math.PI, 44);
+  }
 });
 
 test('height changes continuously, including reversal mid-travel', () => {

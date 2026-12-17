@@ -20,7 +20,9 @@ const pivot = behindPanel(0, 0, plateDepth)[1];
 // Fold both links behind the work surface. The rear-facing neck seats
 // the horizontal tilt hinge directly behind the 14 mm VESA plate.
 const hingeDepth = plateDepth + .007 + .018 + .029;
-const clamp = -.388, elbow = -.197;
+const clampWidth = .116;
+const clamp = -(M4_MAC_MINI.size[0] / 2 + .03 + clampWidth / 2);
+const elbow = clamp / 2;
 const baseHeight = .146;
 const elbowHeight = (baseHeight + pivot) / 2;
 const back = DESKER.centerZ - DESKER.depth / 2 + ROOM.monitor.position[2] - ROOM.desk.position[2] + .011668;
@@ -31,15 +33,15 @@ const MINI_REAR_Z = ROOM.macMini.position[2] + ROOM.monitor.position[2] - ROOM.d
 export const MONITOR_ARM = {
   deskEdgeContact: [clamp, 0, back],
   basePivot: [clamp, baseHeight, back],
-  elbowPivot: [elbow, elbowHeight, back - .119],
+  elbowPivot: [elbow, elbowHeight, back - .212],
   vesaPivot: behindPanel(0, 0, hingeDepth),
   vesaPlate: behindPanel(0, 0, plateDepth),
   miniDisplayPort: [miniX - 0.0015, MINI_REAR_Y, MINI_REAR_Z],
   miniPowerPort: [miniX + 0.044, MINI_REAR_Y, MINI_REAR_Z],
   monitorDisplayPort: behindPanel(-.092, -.016, .044),
   monitorPowerPort: behindPanel(.092, -.016, .044),
-  underDeskOutlet: [-.262, -.122, back + .104],
-  miniPowerOutlet: [-.202, -.122, back + .104],
+  underDeskOutlet: [-.105, -.122, back + .104],
+  miniPowerOutlet: [-.045, -.122, back + .104],
 } as const satisfies Readonly<Record<string, Point>>;
 
 const ARM_CABLE_ROUTE: readonly Point[] = [
@@ -69,11 +71,9 @@ export function MonitorArm() {
       <Cable points={[
         MONITOR_ARM.miniDisplayPort,
         [miniX - .004, MINI_REAR_Y, back - .007],
-        [miniX - .035, .016, back - .034],
-        [miniX - .12, .014, back - .034],
-        [.18, .014, back - .032],
-        [clamp + .09, .014, back - .032],
-        [clamp - .004, .023, back - .034],
+        [miniX - .024, .018, back - .033],
+        [clamp + .044, .018, back - .036],
+        [clamp - .004, .036, back - .037],
         ...ARM_CABLE_ROUTE.map(([x, y, z]): Point => [x - 0.0055, y, z]),
         [-.032, pivot - .009, -.151],
         [-.048, pivot - .005, -.121],
@@ -89,21 +89,20 @@ export function MonitorArm() {
         [clamp + .004, 0.018, back - .051],
         [clamp + .004, -.053, back - .051],
         [clamp + .045, -.061, back - .025],
-        [-.27, -.063, back + .017],
-        [-.262, -.083, back + .087],
+        [-.105, -.065, back + .017],
+        [-.105, -.083, back + .087],
         MONITOR_ARM.underDeskOutlet,
       ]} radius={0.0025} segments={96} />
       <Cable points={[
         MONITOR_ARM.miniPowerPort,
         [miniX + .045, MINI_REAR_Y, back - .022],
         [miniX + .043, -.041, back - .045],
-        [.29, -.063, back - .048],
-        [-.09, -.064, back - .038],
-        [-.178, -.065, back + .024],
-        [-.202, -.083, back + .087],
+        [.026, -.063, back - .04],
+        [-.034, -.065, back + .024],
+        [-.045, -.083, back + .087],
         MONITOR_ARM.miniPowerOutlet,
       ]} radius={0.0025} segments={72} />
-      <Block size={[0.18, 0.04, 0.18]} position={[-.232, -.142, back + .119]} color={PALETTE.ink}
+      <Block size={[0.18, 0.04, 0.18]} position={[-.075, -.142, back + .119]} color={PALETTE.ink}
         radius={0.008} roughness={0.72} />
       <CableGuide position={[clampX, clampY - 0.002, clampZ - 0.026]} />
     </group>
@@ -115,7 +114,7 @@ function DeskEdgeClamp({ position }: { readonly position: Point }) {
   const thickness = DESKER.thickness;
   return (
     <group name="Rear edge clamp">
-      <Block size={[0.116, 0.012, 0.082]} position={[x, edgeY + 0.006, z + 0.015]}
+      <Block size={[clampWidth, 0.012, 0.082]} position={[x, edgeY + 0.006, z + 0.015]}
         color={PALETTE.ink} radius={0.004} roughness={0.4} metalness={0.78} />
       <Block size={[0.072, 0.009, 0.070]} position={[x, edgeY - thickness - .0045, z + 0.009]}
         color={PALETTE.ink} radius={0.003} roughness={0.42} metalness={0.76} />
