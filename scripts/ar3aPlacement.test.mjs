@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
-import { AR3A as B, AR3A_PAIR, cabinetY, supportY } from '../src/components/studio/scene/AR3aLayout';
+import { AR3A as B, AR3A_PAIR, cabinetY, supportY, toeIn, crossingBehind } from '../src/components/studio/scene/AR3aLayout';
 import { entry } from '../src/components/studio/scene/officePlan';
 import { MOBILE_TOUR, ROOM, TOUR, WALL_TV } from '../src/components/studio/scene/config';
 
@@ -44,8 +44,8 @@ describe('AR-3a stereo speakers', () => {
       const forward = speaker.getWorldDirection(new Vector3());
       expect(forward.z).toBeLessThan(-.85);
       const crossing = speaker.position.clone().addScaledVector(forward, -speaker.position.x / forward.x);
-      expect(crossing.z).toBeCloseTo(ROOM.sofa.position[2], 6);
-      expect(Math.hypot(speaker.position.x, speaker.position.z - crossing.z) / 2.97).toBeCloseTo(1, 6);
+      expect(crossing.z).toBeCloseTo(ROOM.sofa.position[2] - crossingBehind, 6);
+      expect(Math.hypot(speaker.position.x, speaker.position.z - ROOM.sofa.position[2]) / 2.97).toBeCloseTo(1, 6);
     }
   });
 
@@ -75,7 +75,7 @@ describe('AR-3a stereo speakers', () => {
       expect(bounds.max.x).toBeLessThan(-ROOM.architecture.leftX);
       expect(bounds.max.z).toBeLessThan(3.32);
       const footprint = B.depth * Math.cos(B.tilt) + B.height * Math.sin(B.tilt);
-      const front = 3.04 - (B.width * .5 + footprint * Math.cos(Math.PI / 6)) / 2;
+      const front = 3.04 - (B.width * Math.sin(toeIn) + footprint * Math.cos(toeIn)) / 2;
       expect(bounds.min.z).toBeCloseTo(front, 6);
       expect(Math.min(Math.abs(bounds.min.x), Math.abs(bounds.max.x))).toBeGreaterThan(.80);
       // A rotated AABB's extreme x is not on the door swing radius.

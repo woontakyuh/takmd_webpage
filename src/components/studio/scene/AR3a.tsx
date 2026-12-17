@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { BoxGeometry, CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three';
+import { BoxGeometry, CanvasTexture, Float32BufferAttribute, PlaneGeometry, RepeatWrapping, SRGBColorSpace } from 'three';
 import { AR3A as B, AR3A_PAIR, cabinetY, supportY } from './AR3aLayout';
 import { block, join, useDisposeGeometry } from './SeatingGeometry';
 import { useGrille, type ReadBass } from './useGrille';
@@ -43,7 +43,7 @@ function finish(kind: 'walnut' | 'linen' | 'badge') {
     }
     ctx.putImageData(cloth, 0, 0);
   } else {
-    ctx.fillStyle = '#694a31';
+    ctx.fillStyle = '#815737';
     ctx.fillRect(0, 0, 128, 128);
     for (let i = -8; i < 136; i++) {
       const wave = Math.sin(i * .11) * 8;
@@ -84,41 +84,61 @@ function standGeometry() {
   const plateZ = B.height / 2 * Math.sin(B.tilt);
   const plate = block([.346, thickness, .282], [0, -thickness / 2, 0])
     .rotateX(-B.tilt).translate(0, supportY(plateZ), plateZ);
-  const parts = [plate];
-  for (const x of [-.134, .134]) {
-    parts.push(block([.04, .031, .265], [x, .0155, 0]));
-    for (const z of [-.09, .10]) {
-      // Cut the two upper edges of each post flush to the inclined plate.
-      const post = block([.04, .1, .04], [x, .081, z]);
-      const v = post.attributes.position;
-      for (let i = 0; i < v.count; i++) if (v.getY(i) > .08) {
-        v.setY(i, supportY(v.getZ(i)) - thickness / Math.cos(B.tilt));
-      }
-      post.computeVertexNormals();
-      parts.push(post);
+  const base = block([.322, .024, .258], [0, .012, 0], .004);
+  const parts = [plate, base];
+  for (const x of [-.087, .087]) {
+    // Upright steel supports terminate flush against the inclined plate.
+    const post = block([.072, .1, .128], [x, .074, 0]);
+    const v = post.attributes.position;
+    for (let i = 0; i < v.count; i++) if (v.getY(i) > .08) {
+      v.setY(i, supportY(v.getZ(i)) - thickness / Math.cos(B.tilt));
     }
+    post.computeVertexNormals();
+    parts.push(post);
   }
   return join(parts);
+}
+
+// Bake a soft penumbra into the two pairs of quads. No shadow pass or
+// new texture is needed, including on the software renderer.
+function shadowGeometry(wall: boolean) {
+  return join(AR3A_PAIR.map(({position:[x,y,z], rotation}) => {
+    const g = new PlaneGeometry(wall ? .87 : .59, wall ? 1.06 : .52, 16, 16);
+    const uv = g.attributes.uv;
+    const rgba = new Float32Array(uv.count * 4);
+    for (let i = 0; i < uv.count; i++) {
+      const u = Math.abs(uv.getX(i) * 2 - 1), v = Math.abs(uv.getY(i) * 2 - 1);
+      const falloff = (a: number) => wall ? (1-a*a)**2 : 1 / (1 + (a/.61)**10);
+      rgba[4*i+3] = (wall ? .27 : .69) * falloff(u) * falloff(v);
+    }
+    g.setAttribute('color', new Float32BufferAttribute(rgba,4));
+    return wall ? g.rotateY(Math.PI).translate(x,.578,3.303)
+      : g.rotateX(-Math.PI/2).rotateY(rotation).translate(x,y+.0006,z);
+  }));
 }
 
 export function AR3aPair({ readBass }: { readBass?: ReadBass }) {
   const surfaces = useMemo(() => ({ wood: finish('walnut'), cloth: finish('linen'), badge: finish('badge') }), []);
   useEffect(() => () => Object.values(surfaces).forEach(texture => texture.dispose()), [surfaces]);
-  const geometry = useMemo(() => ({ stand: standGeometry(), frame: frameGeometry() }), []);
+  const geometry = useMemo(() => ({ stand: standGeometry(), frame: frameGeometry(), contact: shadowGeometry(false), wall: shadowGeometry(true) }), []);
   useDisposeGeometry(geometry);
   const grille = useGrille(surfaces.cloth, readBass);
   const front = B.depth / 2 - .018;
   return <group name="Acoustic Research AR-3a stereo pair">
+    {(['contact', 'wall'] as const).map(key =>
+      <mesh key={key} name={`AR-3a ${key} shadow`} geometry={geometry[key]} raycast={() => undefined}>
+        <meshBasicMaterial vertexColors transparent depthWrite={false} toneMapped={false} />
+      </mesh>)}
     {AR3A_PAIR.map((speaker, index) => <group key={speaker.channel} name={`AR-3a ${speaker.channel}`}
       position={[...speaker.position]} rotation={[0, speaker.rotation, 0]}>
       <mesh name="Black steel speaker stand" geometry={geometry.stand} castShadow receiveShadow>
-        <meshStandardMaterial color="#292825" metalness={.48} roughness={.48} />
+        <meshStandardMaterial color="#383834" metalness={.48} roughness={.48} />
       </mesh>
       <group name="AR-3a walnut enclosure" position={[0, cabinetY, 0]} rotation={[-B.tilt, 0, 0]}>
         <Block size={[B.width, B.height, B.depth - .018]} position={[0, 0, -.009]}
-          color="#ffffff" texture={surfaces.wood} radius={.0025} roughness={.47} />
+          color="#ffffff" texture={surfaces.wood} radius={.008} roughness={.39} material={{ emissive: "#281508", emissiveIntensity: .38 }} />
         <mesh name="Mitred walnut surround" geometry={geometry.frame} position={[0, 0, front]} castShadow receiveShadow>
-          <meshStandardMaterial color="#e6d1c3" map={surfaces.wood} roughness={.46} />
+          <meshStandardMaterial color="#fff1d9" map={surfaces.wood} roughness={.33} emissive="#301906" emissiveIntensity={.36} />
         </mesh>
         <mesh name={`AR-3a ${speaker.channel} linen grille`} ref={mesh => { grille.meshes[index] = mesh; }}
           userData={{ batchRoot: true }} position={[0, 0, front + .004]} castShadow receiveShadow

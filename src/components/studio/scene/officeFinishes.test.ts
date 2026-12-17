@@ -28,7 +28,8 @@ test('original tufted sofa stays inside the approved footprint', () => {
   const span = AR3A_PAIR[1].position[0] - AR3A_PAIR[0].position[0];
   for (const { position: [x,,z], rotation } of AR3A_PAIR) {
     assert.ok(Math.abs(Math.hypot(x, z - ROOM.sofa.position[2]) - span) < 1e-6);
-    assert.ok(Math.abs(Math.abs(rotation) - 5 * Math.PI / 6) < 1e-6);
+    const toe = 180 - Math.abs(rotation)*180/Math.PI;
+    assert.ok(toe >= 17 && toe <= 19);
   }
   assert.ok(Math.min(1.2, ROOM.gallery.position[1] - WALL_TV.screenHeight / 2) - back > .45);
   assert.ok(Math.max(-bounds.min.x, bounds.max.x) < .804);
