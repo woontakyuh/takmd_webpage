@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
+import { observeScene } from './office-test-scene.mjs';
 
 const base = process.env.OFFICE_TEST_URL ?? 'http://127.0.0.1:4391/';
 const evidence = process.env.OFFICE_TEST_EVIDENCE ?? '.omo/evidence/academic-release';
@@ -9,6 +10,7 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true, args:
 const errors = [];
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.addInitScript(observeScene);
   const talkRequests = [];
   page.on('request', request => {
     const path = new URL(request.url()).pathname;
@@ -41,7 +43,16 @@ try {
   assert.equal(await page.locator('.studio').getAttribute('data-selected'), null);
   await page.goto(new URL('?exhibit=research&stage=approach', base).href);
   await ready(); await waitForCamera();
-  await page.mouse.click(720, 460);
+  // The level camera frames the closed book below the horizon. Click its
+  // projected cover, checking that its centre is inside the viewport.
+  const folio = await page.evaluate(() => {
+    const { camera, scene } = window.office();
+    const cover = scene.getObjectByName('Folio hinged front cover');
+    const center = cover.localToWorld(camera.position.clone().set(.5, .01, 0)).project(camera);
+    return { x: (1 + center.x) * innerWidth / 2, y: (1 - center.y) * innerHeight / 2 };
+  });
+  assert(folio.x > 50 && folio.x < 1390 && folio.y > 50 && folio.y < 850, 'Folio click target must be on screen');
+  await page.mouse.click(folio.x, folio.y);
   await page.locator('.research-book-index').waitFor();
   await page.locator('.research-book-preview img').evaluate(image => image.decode());
   const layout = await page.evaluate(() => {
