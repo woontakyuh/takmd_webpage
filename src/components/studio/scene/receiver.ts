@@ -38,7 +38,7 @@ export function dialAngle(name: Dial, value: number) {
   return (0.5 - (value - min) / (max - min)) * 4.3;
 }
 
-export function receiverGraph(context: AudioContext, audio: HTMLAudioElement, envelope: GainNode, volume: GainNode) {
+export function receiverGraph(context: AudioContext, volume: GainNode) {
   const bass = context.createBiquadFilter();
   bass.type = 'lowshelf';
   bass.frequency.value = 100;
@@ -46,11 +46,11 @@ export function receiverGraph(context: AudioContext, audio: HTMLAudioElement, en
   treble.type = 'highshelf';
   treble.frequency.value = 10000;
   const balance = context.createStereoPanner();
-  context.createMediaElementSource(audio).connect(envelope).connect(bass).connect(treble)
+  bass.connect(treble)
     .connect(balance).connect(volume).connect(context.destination);
 
   const targets = new Map<AudioParam, number>();
-  return (settings: Settings, initial = false) => {
+  function tune(settings: Settings, initial = false) {
     const boost = settings.loudness ? Math.max(0, 1 - settings.volume / 65) : 0;
     const set = (param: AudioParam, target: number) => {
       if (!initial && targets.get(param) === target) return;
@@ -62,5 +62,6 @@ export function receiverGraph(context: AudioContext, audio: HTMLAudioElement, en
     set(treble.gain, settings.treble + boost * 3);
     set(balance.pan, settings.balance / 100);
     set(volume.gain, settings.volume / 90);
-  };
+  }
+  return { input: bass, tune };
 }

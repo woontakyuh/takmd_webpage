@@ -54,7 +54,7 @@ function Transport({ player }: { readonly player: Player }) {
       </div>}
     </div>
     {canPause && player.status !== 'playing' && <span className="stereo-error" role="status">
-      {player.status === 'cueing' ? 'Cueing record…' : 'Loading music…'}
+      {player.status === 'needle-down' ? 'Loading music…' : 'Cueing record…'}
     </span>}
     {player.status === 'error' && <span className="stereo-error" role="alert">Couldn’t play. Press play to retry.</span>}
   </>;

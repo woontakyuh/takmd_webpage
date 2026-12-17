@@ -1,4 +1,5 @@
 import { shadersPending } from './compileShaders';
+import { changingRecords } from './recordCue';
 import { deskLift } from './motionDeskLayout';
 import { useThree } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
@@ -93,9 +94,10 @@ export function SceneFrameLoop({ active, settled, riverVisible, minimumTier, sof
       }
       const idleFrame = ambientPending && intervalMs === 0;
       ambientPending = false;
-      // Desk travel is predictable. Allow up to two small submissions
-      // in flight instead of waiting for a GPU round trip at every step.
-      while (context && pending.current.length >= (desk.moving ? 2 : 1)) {
+      // Desk travel and record changes are predictable. Allow up to two
+      // small submissions in flight instead of blocking on each GPU fence.
+      const mechanical = desk.moving || (software && changingRecords.has(scene));
+      while (context && pending.current.length >= (mechanical ? 2 : 1)) {
         const fence = pending.current[0];
         if (context.clientWaitSync(fence, 0, 0) === context.TIMEOUT_EXPIRED) {
           // A slow software GPU can skip a river update instead of polling at display rate.
@@ -114,7 +116,7 @@ export function SceneFrameLoop({ active, settled, riverVisible, minimumTier, sof
       const { width, height } = state.size;
       const dpr = state.viewport.dpr;
       const dragging = gesture.moving || (software && gesture.movedWhileHeld);
-      const moving = settled && (dragging || desk.moving) && studio?.getAttribute('data-entry') !== 'capture';
+      const moving = settled && (dragging || mechanical) && studio?.getAttribute('data-entry') !== 'capture';
       const cap = tierDensity(tier, width * height, dpr, moving);
       const density = moving ? budget(renderedInMotion ? elapsed / 1000 : 0, width * height, cap) : cap;
       setCameraMotion(moving);
@@ -147,7 +149,7 @@ export function SceneFrameLoop({ active, settled, riverVisible, minimumTier, sof
           && performance.now() - lastInput > 800;
       }
       const reduced = (moving || composing) && Math.min(density, limit) < ratio ? surface : undefined;
-      reduced?.begin(software && desk.moving ? Math.min(.4, density) : density);
+      reduced?.begin(software && mechanical ? Math.min(.4, density) : density);
       // OrbitControls applies damping per update. After release, account for
       // skipped software frames so residual motion decays at the 60 Hz rate.
       const controls = state.controls;
@@ -189,7 +191,7 @@ export function SceneFrameLoop({ active, settled, riverVisible, minimumTier, sof
       loop.wake(settled ? .8 : .1);
     };
     wake.current = seconds => {
-      if (seconds === undefined && !desk.moving && ambient.scheduled && canAnimate()) return;
+      if (seconds === undefined && !desk.moving && !changingRecords.has(scene) && ambient.scheduled && canAnimate()) return;
       loop.wake(seconds);
     };
     if (settled && onTierChange && warmed.current !== sample) {

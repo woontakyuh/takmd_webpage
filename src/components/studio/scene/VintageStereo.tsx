@@ -1,11 +1,11 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { BoxGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, Frustum, MathUtils, Matrix4, SRGBColorSpace } from 'three';
+import { BoxGeometry, CanvasTexture, Color, CylinderGeometry, Float32BufferAttribute, Frustum, MathUtils, Matrix4, SRGBColorSpace } from 'three';
 import type { BufferGeometry, Group, Mesh } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { useRenderTier } from './Device';
-import { FLOATING_LP_CENTER } from './LpRack';
-import { MUSIC_ALBUMS } from './MusicAlbums';
+import { changingRecords, recordPose, slotX, slotY } from './recordCue';
+import { ALBUM_IDS, MUSIC_ALBUMS } from './MusicAlbums';
 import type { AlbumId } from './MusicAlbums';
 import type { useStereo } from './useStereo';
 import { dialAngle, dialNames, dials } from './receiver';
@@ -111,9 +111,12 @@ function receiverFace(on: boolean) {
   });
 }
 
-function vinyl(album: AlbumId) {
-  const info = MUSIC_ALBUMS[album];
-  const texture = surface(768, 768, c => {
+function vinylAtlas() {
+  return surface(2048, 1536, c => ALBUM_IDS.forEach((album, i) => {
+    const info = MUSIC_ALBUMS[album];
+    c.save();
+    c.translate((i % 4) * 512, Math.floor(i / 4) * 512);
+    c.scale(2 / 3, 2 / 3);
     c.translate(384, 384);
     c.fillStyle = '#141518'; c.fillRect(-384, -384, 768, 768);
     for (let i = 138; i < 380; i += 2) {
@@ -127,9 +130,8 @@ function vinyl(album: AlbumId) {
     c.font = '13px Arial'; c.fillText('SIDE A', -71, 6); c.fillText('33⅓ RPM', 69, 6);
     c.fillText(info.album, 0, 46, 178);
     c.fillText(String(info.year), 0, 72);
-  });
-  texture.name = info.album;
-  return texture;
+    c.restore();
+  }));
 }
 
 function parts() {
@@ -211,6 +213,7 @@ function turntable() {
   p.round(168, 81, -94, 25, 27, black);
   p.round(168, 98, -94, 16, 10, steel);
   p.round(168, 108, -94, 12, 12, black);
+  p.round(180, 87, -54, 5, 41, steel);
   p.round(168, 90, 52, 4, 46, nickel);
   p.box(168, 114, 52, 18, 4, 6, black);
   p.box(-184, 70, 139, 28, 6, 13, black);
@@ -242,92 +245,111 @@ function tonearm() {
   return p.finish();
 }
 
+// The ten discs use fixed UVs on one texture. A change of record never
+// replaces a material or uploads a label in the middle of a transfer.
+function pressing(id: AlbumId) {
+  const disc = new CylinderGeometry(149, 149, 1.4, 80).rotateX(Math.PI / 2);
+  const { position, uv } = disc.attributes;
+  const x = (id - 1) % 4, y = 2 - Math.floor((id - 1) / 4);
+  for (let i = 0; i < position.count; i++) {
+    uv.setXY(i, (x + .5 + position.getX(i) / 304) / 4, (y + .5 + position.getY(i) / 304) / 3);
+  }
+  return disc;
+}
+
 type StereoProps = {
   readonly player: ReturnType<typeof useStereo>;
   readonly focused: boolean;
-  readonly album: AlbumId; readonly reducedMotion: boolean;
+  readonly reducedMotion: boolean;
 };
 
-export function VintageStereo({ player, focused, album, reducedMotion }: StereoProps) {
-  const { active, cue, needleDown } = player;
+export function VintageStereo({ player, focused, reducedMotion }: StereoProps) {
+  const { active, cue } = player;
   const low = useRenderTier() === 'low';
   const invalidate = useThree(state => state.invalidate);
+  const scene = useThree(state => state.scene);
+  const restoreAt = useRef(0);
   const rotation = useMemo(() => animationCadence(low ? 30 : 60, invalidate, window), [low, invalidate]);
-  useLayoutEffect(() => rotation.stop, [rotation, active, cue]);
+  useLayoutEffect(() => rotation.stop, [rotation, active, cue.id, reducedMotion]);
   useLayoutEffect(() => { invalidate(); }, [invalidate, player.settings]);
-  const arm = useRef<Group>(null), record = useRef<Group>(null);
-  const disc = useRef<Mesh>(null);
-  const motion = useRef({ previous: 0, start: 0, landed: 0, low, reducedMotion, resting: false });
-  const view = useMemo(() => ({ frustum: new Frustum(), matrix: new Matrix4() }), []);
-  const label = useMemo(() => vinyl(album), [album]);
-  useEffect(() => () => label.dispose(), [label]);
-  const assets = useMemo(() => ({
-    wood: walnut(), panel: receiver(), dial: knob(), button: loudnessButton(), deck: turntable(), platter: platter(), arm: tonearm(),
-    unlit: receiverFace(false), lit: receiverFace(true),
-    badge: surface(96, 72, c => {
-      c.fillStyle = '#cfb279'; c.fillRect(0, 0, 96, 72);
-      c.fillStyle = '#292218'; c.font = 'bold 57px Georgia'; c.textAlign = 'center';
-      c.fillText('AR', 48, 56);
-    }),
-  }), []);
-  const renderer = useThree(state => state.gl);
-  // The first needle drop should only switch between resident dial maps.
   useLayoutEffect(() => {
-    if (low) renderer.initTexture(assets.lit);
+    if (low && !reducedMotion && !cue.settled) {
+      restoreAt.current = 0;
+      changingRecords.add(scene);
+    }
+    invalidate();
+    return () => { changingRecords.delete(scene); };
+  }, [scene, invalidate, low, cue, cue.id, reducedMotion]);
+  const arm = useRef<Group>(null), record = useRef<Group>(null);
+  const lever = useRef<Mesh>(null);
+  const discs = useRef<(Mesh | null)[]>([]);
+  const view = useMemo(() => ({ frustum: new Frustum(), matrix: new Matrix4() }), []);
+  const pressings = useMemo(() => ALBUM_IDS.map(pressing), []);
+  useEffect(() => () => pressings.forEach(g => g.dispose()), [pressings]);
+  const assets = useMemo(() => {
+    const face = surface(1600, 768, c => {
+      for (const on of [false, true]) {
+        const tile = receiverFace(on);
+        c.drawImage(tile.image, 0, on ? 0 : 384);
+        tile.dispose();
+      }
+    });
+    face.repeat.y = .5;
+    return {
+      wood: walnut(), panel: receiver(), dial: knob(), button: loudnessButton(), deck: turntable(), platter: platter(), arm: tonearm(),
+      face, labels: vinylAtlas(),
+      badge: surface(96, 72, c => {
+        c.fillStyle = '#cfb279'; c.fillRect(0, 0, 96, 72);
+        c.fillStyle = '#292218'; c.font = 'bold 57px Georgia'; c.textAlign = 'center';
+        c.fillText('AR', 48, 56);
+      }),
+    };
+  }, []);
+  const renderer = useThree(state => state.gl);
+  // Both dial states and all labels must be resident before the first play.
+  useLayoutEffect(() => {
+    if (!low) return;
+    renderer.initTexture(assets.face);
+    renderer.initTexture(assets.labels);
   }, [renderer, assets, low]);
   useEffect(() => () => Object.values(assets).forEach(asset => asset.dispose()), [assets]);
-  useLayoutEffect(() => {
-    const state = motion.current;
-    state.previous = performance.now();
-    state.start = state.previous;
-    state.resting = false;
-    state.low = low;
-    state.reducedMotion = reducedMotion;
-    if (active && cue.transfer) record.current?.rotation.set(0, 0, 0);
-    invalidate();
-  }, [active, cue, invalidate]);
+  useLayoutEffect(() => { assets.face.offset.y = active ? .5 : 0; }, [assets, active]);
+
   useFrame(({ camera }) => {
-    const state = motion.current;
-    if (state.resting || !arm.current || !record.current || !disc.current) return;
-    state.resting = !active;
+    if (!arm.current || !record.current || !lever.current || cue.phase === 'idle') return;
+    const previous = cue.album;
     const now = performance.now();
-    const seconds = (now - state.previous) / 1000;
-    state.previous = now;
-    const elapsed = now - state.start;
-    const flight = cue.transfer && !state.reducedMotion ? (state.low ? 500 : 1250) : 0;
-    const short = state.low || cue.resume;
-    const spin = short ? 150 : 400;
-    const progress = active && flight ? Math.min(1, elapsed / flight) : 1;
-    const flying = progress < 1;
-    if (flying) {
-      const [x, y, z] = FLOATING_LP_CENTER;
-      const across = MathUtils.smootherstep(progress, .26, .84);
-      const lift = MathUtils.smootherstep(progress, 0, .36);
-      const down = MathUtils.smootherstep(progress, .6, 1);
-      disc.current.position.set(
-        MathUtils.lerp(1000 * x - 250, -49, across),
-        MathUtils.lerp(MathUtils.lerp(1000 * y, 400, lift), 99.6, down),
-        1000 * z * (1 - across),
-      );
-      disc.current.rotation.set(-Math.PI / 2 * MathUtils.smootherstep(progress, .31, .77), 0, 0);
+    player.advance(now, reducedMotion);
+    if (low && cue.settled && changingRecords.has(scene)) {
+      // Keep the small render surface through the 200 ms contact fade.
+      // The first full-size draw can otherwise stall the last few frames.
+      if (!restoreAt.current) restoreAt.current = now + 250;
+      if (cue.phase !== 'contact' || now >= restoreAt.current) changingRecords.delete(scene);
+    }
+    if (previous && previous !== cue.album) {
+      const stored = discs.current[previous - 1]!;
+      stored.position.set(slotX(previous), slotY, 0);
+      stored.rotation.set(0, Math.PI / 2, 0);
+      stored.scale.setScalar(0); // fully enclosed by the jacket
+    }
+    const disc = cue.album && discs.current[cue.album - 1];
+    if (disc && cue.album) {
+      const p = recordPose(cue.album, cue.travel, cue.angle);
+      disc.position.set(p.x, p.y, p.z);
+      disc.rotation.set(p.pitch, p.yaw, p.roll, 'YXZ');
+      disc.scale.setScalar(cue.travel ? 1 : 0);
+    }
+    record.current.rotation.y = cue.angle;
+    const swing = MathUtils.smoothstep(cue.arm, 0, 1);
+    const lift = MathUtils.smoothstep(cue.lift, 0, 1);
+    arm.current.rotation.y = -.53 * swing;
+    arm.current.rotation.x = MathUtils.lerp(.023 + .035 * swing, -.058, lift);
+    lever.current.rotation.x = -.68 * cue.lever;
+    if (cue.phase !== 'contact') {
       invalidate();
-    } else if (active && !state.reducedMotion) {
-      const speed = MathUtils.smoothstep(elapsed - flight, 0, spin) * Math.PI * 10 / 9;
-      record.current.rotation.y = (record.current.rotation.y - seconds * speed) % (Math.PI * 2);
+    } else if (!reducedMotion && disc) {
       const projected = view.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-      if (player.status !== 'playing') invalidate();
-      else rotation.schedule(view.frustum.setFromProjectionMatrix(projected).intersectsObject(disc.current));
-    }
-    if (!flying) {
-      disc.current.position.set(-49, 99.6, 0);
-      disc.current.rotation.set(-Math.PI / 2, record.current.rotation.y, 0, 'YXZ');
-    }
-    const t = !active ? 0 : state.reducedMotion ? 1 : MathUtils.clamp((elapsed - flight - spin) / (short ? 400 : 1200), 0, 1);
-    arm.current.rotation.y = -.53 * MathUtils.smoothstep(t, .1, .77);
-    arm.current.rotation.x = .023 - .081 * MathUtils.smoothstep(t, 0, .14) + .116 * MathUtils.smoothstep(t, .76, 1);
-    if (t === 1 && state.landed !== cue.id) {
-      state.landed = cue.id;
-      needleDown(cue.id);
+      rotation.schedule(view.frustum.setFromProjectionMatrix(projected).intersectsObject(disc));
     }
   });
   return <group name="Fisher and Acoustic Research components" scale={.001} userData={{ playbackStage: true }}>
@@ -350,7 +372,7 @@ export function VintageStereo({ player, focused, album, reducedMotion }: StereoP
       {focused && <Suspense fallback={null}><ReceiverTargets player={player} /></Suspense>}
       <mesh name="Fisher FM AM dial and signal meter" position={[0, 65, 185.2]}>
         <planeGeometry args={[400, 96]} />
-        <meshBasicMaterial map={active ? assets.lit : assets.unlit} toneMapped={false} />
+        <meshBasicMaterial map={assets.face} toneMapped={false} />
       </mesh>
     </group>
     <group name="Acoustic Research AR-XA" position={[250, 0, 0]}>
@@ -370,9 +392,14 @@ export function VintageStereo({ player, focused, album, reducedMotion }: StereoP
           <meshStandardMaterial vertexColors roughness={.35} metalness={.47} />
         </mesh>
       </group>
-      <mesh name="AR-XA vinyl" ref={disc} position={[-49, 99.6, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[149, 80]} />
-        <meshStandardMaterial map={label} side={DoubleSide} roughness={.32} metalness={.16} />
+      {ALBUM_IDS.map((id, i) => <mesh key={id} name={i ? `AR-XA vinyl ${id}` : 'AR-XA vinyl'}
+        ref={mesh => { discs.current[i] = mesh; }} geometry={pressings[i]} userData={movingControl}
+        position={[slotX(id), slotY, 0]} rotation={[0, Math.PI / 2, 0]} scale={0}>
+        <meshStandardMaterial map={assets.labels} roughness={.32} metalness={.16} />
+      </mesh>)}
+      <mesh name="AR-XA cue lever" ref={lever} position={[180, 108, -38]}>
+        <boxGeometry args={[4, 5, 32]} />
+        <meshStandardMaterial color={nickel} roughness={.31} metalness={.59} />
       </mesh>
       <group name="AR-XA tonearm" ref={arm} position={[168, 123, -94]}>
         <mesh geometry={assets.arm}>

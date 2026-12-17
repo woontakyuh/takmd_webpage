@@ -3,10 +3,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { CanvasTexture, LinearFilter, MathUtils, Matrix4, Quaternion, SRGBColorSpace, Vector3 } from 'three';
 import type { InstancedMesh, MeshBasicMaterial, WebGLProgramParametersWithUniforms } from 'three';
 import { ALBUM_IDS, MUSIC_ALBUMS, type AlbumId } from './MusicAlbums';
+import { slotX, slotY, type RecordCue } from './recordCue';
 import { useRoomReady } from './DeferredAssets';
 import { whenMotionIdle } from './motionIdle';
 
-export const RACK_CENTER = [0, -.1855, 0] as const;
+export const RACK_CENTER = [0, slotY / 1000, 0] as const;
 export const FLOATING_LP_CENTER = [0, .06, .52] as const;
 const sleeve = .314;
 const inks = ['#d4bd98', '#9e4738', '#dedbcc', '#26292b', '#53787c', '#b68e65', '#454f5c', '#a33829', '#dbd9d0', '#81917a'];
@@ -70,13 +71,13 @@ function atlasUV(shader: WebGLProgramParametersWithUniforms) {
 }
 
 export type CoverAtlas = { readonly image: HTMLImageElement; uploaded: boolean };
-type RackProps = { readonly album: AlbumId; readonly focused: boolean; readonly selected: boolean; readonly reducedMotion: boolean; readonly atlas: CoverAtlas };
+type RackProps = { readonly cue: RecordCue; readonly album: AlbumId; readonly focused: boolean; readonly selected: boolean; readonly reducedMotion: boolean; readonly atlas: CoverAtlas };
 
 const up = new Vector3(0, 1, 0);
 const front = new Vector3(0, 0, 1);
 const floating = new Vector3(...FLOATING_LP_CENTER).sub(new Vector3(...RACK_CENTER));
 
-export function LpRack({ album, focused, selected, reducedMotion, atlas }: RackProps) {
+export function LpRack({ cue, album, focused, selected, reducedMotion, atlas }: RackProps) {
   const ready = useRoomReady();
   const staged = useRef(false);
   const { width, height } = useThree(state => state.size);
@@ -148,12 +149,14 @@ export function LpRack({ album, focused, selected, reducedMotion, atlas }: RackP
 
   useFrame(({ camera }, delta) => {
     const mesh = jackets.current;
-    if (!mesh || !paper.current || (!state.dirty && !focused)) return;
+    // Slide the original jacket out slightly as the record crosses its lip.
+    const transfer = cue.phase === 'fetch' || cue.phase === 'return';
+    if (!mesh || !paper.current || (!state.dirty && !focused && !transfer)) return;
     const { inverse, matrix, point, rotation, scale, tilt } = state;
     const time = state.duration ? Math.min(1, (performance.now() - state.start) / state.duration) : 1;
     const t = reducedMotion ? Number(time >= .5) : MathUtils.smootherstep(time, 0, 1);
     paper.current.opacity = reducedMotion ? Math.abs(2 * time - 1) : 1;
-    let moving = time < 1;
+    let moving = time < 1 || transfer;
     mesh.updateWorldMatrix(true, false);
     camera.updateMatrixWorld();
     inverse.copy(mesh.matrixWorld).invert().multiply(camera.matrixWorld);
@@ -176,7 +179,9 @@ export function LpRack({ album, focused, selected, reducedMotion, atlas }: RackP
         rotation.identity();
         scale.setScalar(1);
       } else {
-        point.set((i - 4.5) * .023, 0, 0);
+        const pull = transfer && ALBUM_IDS[i] === cue.album
+          ? .055 * MathUtils.smoothstep(cue.travel, 0, .19) * (1 - MathUtils.smoothstep(cue.travel, .28, .48)) : 0;
+        point.set((slotX(ALBUM_IDS[i]) + 250) / 1000, 0, pull);
         rotation.setFromAxisAngle(up, Math.PI / 2);
         scale.setScalar(1);
       }

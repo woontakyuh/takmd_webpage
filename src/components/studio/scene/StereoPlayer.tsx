@@ -84,7 +84,8 @@ export function StereoPlayer({ reducedMotion }: { readonly reducedMotion: boolea
     return () => canvas.removeEventListener('office:seated-lp', browse);
   }, [canvas, inspection, browse]);
   const play = (index: number) => {
-    player.play(index, true);
+    if (index === player.index && player.status === 'paused' && player.cue.album === playingAlbum) player.toggle();
+    else player.play(index, true);
     setSelected(false);
     inspect(false);
   };
@@ -123,7 +124,7 @@ export function StereoPlayer({ reducedMotion }: { readonly reducedMotion: boolea
       <ProposalMemoryFrame {...proposalMemory} position={[0, 0, 0]} posterSrc="/models/proposal-memory/poster-room.webp" reducedMotion={reducedMotion} />
     </group>}
     <group name="Inspect vintage stereo" {...action.handlers}>
-      <VintageStereo player={player} focused={focused} album={playingAlbum} reducedMotion={reducedMotion} />
+      <VintageStereo player={player} focused={focused} reducedMotion={reducedMotion} />
       {!editing && !focused && <Html center position={[0, .08, .18]} style={{ pointerEvents: 'none' }}>
         <button className="whisky-lecture-trigger" type="button" aria-label="Inspect vintage stereo"
           onClick={event => { event.stopPropagation(); if (event.detail === 0) inspect(false); }} />
@@ -135,7 +136,7 @@ export function StereoPlayer({ reducedMotion }: { readonly reducedMotion: boolea
       <mesh name="LP rack tap surface" visible={false} position={[...RACK_CENTER]}>
         <boxGeometry args={[.46, .32, .36]} />
       </mesh>
-      <LpRack atlas={atlas} album={preview ?? album} focused={browsing} selected={browsing && selected} reducedMotion={reducedMotion} />
+      <LpRack cue={player.cue} atlas={atlas} album={preview ?? album} focused={browsing} selected={browsing && selected} reducedMotion={reducedMotion} />
       {!editing && !browsing && <Html center position={[...RACK_CENTER]} style={{ pointerEvents: 'none' }}>
         <button className="whisky-lecture-trigger" type="button" aria-label="Inspect LP rack"
           onClick={event => { event.stopPropagation(); if (event.detail === 0) browse(); }} />

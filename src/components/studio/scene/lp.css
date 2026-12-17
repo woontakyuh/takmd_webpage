@@ -50,6 +50,20 @@
   pointer-events: auto;
   cursor: pointer;
 }
+.lp-index button[data-playing]::after {
+  content: "▶";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  background: #204339;
+  color: #fff;
+  font-size: 11px;
+  line-height: 23px;
+  width: 23px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #ffffffb3;
+  pointer-events: none;
+}
 .lp-index canvas { flex: none; pointer-events: none; }
 .lp-index button:focus-visible {
   outline: 2px solid var(--studio-light);

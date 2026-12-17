@@ -58,13 +58,14 @@ function PendingFace({ image, index, active, layout }: { image: HTMLImageElement
     style={{ width: size, height: size, transform: active ? 'scale(1.1)' : `rotate(${angle}rad)` }} />;
 }
 
-function AlbumIndex({ album, preview, pick, layout, pendingCover }: Pick<Props, 'album' | 'preview' | 'pick' | 'pendingCover'> & Layout) {
+function AlbumIndex({ album, player, preview, pick, layout, pendingCover }: Pick<Props, 'album' | 'player' | 'preview' | 'pick' | 'pendingCover'> & Layout) {
   return <div className="lp-index" role="group" aria-label="Albums">
     {ALBUM_IDS.map((id, index) => {
       const { album: title, artist } = MUSIC_ALBUMS[id];
       const { x, y, size, pitch } = layout[index];
       return <button key={id} data-lp-id={id} type="button" aria-current={id === album || undefined}
         style={{ left: x - (pitch - 4) / 2, top: y - size / 2, width: pitch - 4, height: size }}
+        data-playing={player.active && stereoTracks[player.index].albumId === id || undefined}
         aria-label={`${title} · ${artist}`} onClick={() => pick(id)}
         onPointerEnter={event => { if (event.pointerType === 'mouse' && !event.buttons) preview(id); }}
         onPointerLeave={() => preview(null)}
@@ -83,8 +84,9 @@ function RackPanel({ album, hovered, selected, player, flip, preview, pick, sele
   const primary = useRef<HTMLButtonElement>(null);
   const currentAlbum = selected ? album : hovered ?? album;
   const record = MUSIC_ALBUMS[currentAlbum];
-  const first = stereoTracks.findIndex(track => track.albumId === album);
-  const playing = player.active && stereoTracks[player.index]?.albumId === album;
+  const currentAlbumLoaded = stereoTracks[player.index]?.albumId === album;
+  const first = currentAlbumLoaded ? player.index : stereoTracks.findIndex(track => track.albumId === album);
+  const playing = player.active && currentAlbumLoaded;
   const counter = `${digits(ALBUM_IDS.indexOf(currentAlbum) + 1)} / ${digits(ALBUM_IDS.length)}`;
 
   useLayoutEffect(() => {
@@ -107,7 +109,7 @@ function RackPanel({ album, hovered, selected, player, flip, preview, pick, sele
       if (event.target === event.currentTarget) close();
     }} onDoubleClick={stop} onKeyDown={keepFocus}>
     <button className="lp-close" type="button" aria-label="Close LP rack" onClick={close}><OfficeIcon name="close" /></button>
-    {!selected && <AlbumIndex album={currentAlbum} preview={preview} pick={pick} layout={layout} pendingCover={pendingCover} />}
+    {!selected && <AlbumIndex player={player} album={currentAlbum} preview={preview} pick={pick} layout={layout} pendingCover={pendingCover} />}
     {selected ? <section className="lp-booklet" aria-label={record.album}>
       <header>
         <button className="lp-back" type="button" aria-label="Back to albums" onClick={back}><Arrow />Albums</button>
