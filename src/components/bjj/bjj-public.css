@@ -13,6 +13,11 @@
 .bjj-rank strong { text-transform: capitalize; }
 .bjj-rank div > span { margin-top: 3px; color: #777c78; font-size: 12px; }
 .bjj-belt { position: relative; display: flex; width: 112px; height: 22px; flex: 0 0 auto; background: linear-gradient(180deg, #4269b0, #274681); box-shadow: 0 6px 14px rgba(39,70,129,.18); }
+.bjj-belt[data-belt="white"] { background: #e4e3de; }
+.bjj-belt[data-belt="purple"] { background: #644889; }
+.bjj-belt[data-belt="brown"] { background: #714a35; }
+.bjj-belt[data-belt="black"] { background: #171918; }
+.bjj-belt[data-belt="black"] .bjj-belt__bar { background: #ae3932; }
 .bjj-belt__bar { width: 28px; margin-left: auto; background: #171918; }
 .bjj-belt__rank { position: absolute; top: 0; right: 1px; display: flex; height: 100%; align-items: center; gap: 3px; padding: 0 4px; }
 .bjj-belt__rank i { display: block; width: 3px; height: 16px; background: #f7f4ed; }

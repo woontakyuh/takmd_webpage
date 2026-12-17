@@ -1,3 +1,4 @@
+import { profile } from '../../data/bjj-public.json';
 import { appointment } from '../../data/appointment';
 
 export const PERSONAL_LINKS = {
@@ -32,13 +33,15 @@ export const SURFBOARD_STORY = {
   photoHeight: 1200,
 } as const;
 
+const stripe = ['no stripes', 'first stripe', 'second stripe', 'third stripe', 'fourth stripe'][profile.stripes];
+
 export const personalInterests = {
   bjj: {
     title: 'Jiu-jitsu.',
     eyebrow: 'Outside the office / On the mat',
     introduction: 'Brazilian jiu-jitsu is part of Woon Tak Yuh’s life outside clinical practice.',
     object: 'The gi & the belt',
-    description: 'A white Control gi and a blue belt with three stripes hang beside the short white coat. Training is another part of life beyond the hospital.',
+    description: `I train in a white Control gi. My current rank is ${profile.belt} belt · ${stripe}. Training is another part of life beyond the hospital.`,
     route: '/jiu-jitsu',
     action: 'About jiu-jitsu',
     emailSubject: 'Jiu-jitsu — hello from your office',

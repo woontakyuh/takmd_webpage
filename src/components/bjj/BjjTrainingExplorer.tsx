@@ -107,9 +107,9 @@ function monthLabel(value: string): string {
     .format(new Date(`${value}-01T00:00:00Z`))
 }
 
-function StripeMarks({ count }: { readonly count: number }) {
+function StripeMarks({ count, belt }: { readonly count: number; readonly belt: string }) {
   return (
-    <span className="bjj-belt" aria-label={`Blue belt, ${count} stripes`}>
+    <span className="bjj-belt" data-belt={belt} aria-label={`${belt} belt, ${count} ${count===1?"stripe":"stripes"}`}>
       <span className="bjj-belt__bar" />
       <span className="bjj-belt__rank">
         {Array.from({ length: count }, (_, index) => <i key={index} />)}
@@ -152,9 +152,9 @@ function TrainingExplorer({ data }: { readonly data: BjjPublicData }) {
             A living record of showing up, learning one position at a time, and returning to the mat.
           </p>
           <div className="bjj-rank">
-            <StripeMarks count={data.profile.stripes} />
+            <StripeMarks count={data.profile.stripes} belt={data.profile.belt} />
             <div>
-              <strong>{data.profile.belt} belt · {data.profile.stripes} stripes</strong>
+              <strong>{data.profile.belt} belt · {data.profile.stripes} {data.profile.stripes===1?"stripe":"stripes"}</strong>
               <span>{data.profile.displayName} · training since {data.profile.trainingStartDate.slice(0, 4)}</span>
             </div>
           </div>

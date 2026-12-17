@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises"
+import { readFile, rename, rm, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
 
 const SOURCE_ROOT = process.env.SPINOSCOPY_DASHBOARD_ROOT?.trim()
@@ -157,14 +157,21 @@ async function main(): Promise<void> {
     .map(([month, counts]) => ({ month, ...counts, total: counts.gi + counts.nogi }))
     .sort((left, right) => left.month.localeCompare(right.month))
 
+  const stripes = object(profileProps.Stripes, "stripes property").number
+  const belt = selectValue(profileProps.Belt).trim().toLowerCase()
+  if (!["white", "blue", "purple", "brown", "black"].includes(belt) ||
+      typeof stripes !== "number" || !Number.isInteger(stripes) || stripes < 0 || stripes > 4) {
+    throw new PublicBjjFetchError("Expected an adult belt and zero to four stripes")
+  }
+  if (!sessions.length) throw new PublicBjjFetchError("No dated training sessions returned")
   const publicData = {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
     source: "Notion · BJJ training + Lo Profile",
     profile: {
       displayName: "Woon Tak Yuh",
-      belt: selectValue(profileProps.Belt).toLowerCase(),
-      stripes: Number(object(profileProps.Stripes, "stripes property").number ?? 0),
+      belt,
+      stripes,
       trainingStartDate: dateValue(profileProps["Training Start Date"]),
       characterImage: "/images/bjj/character-full.webp",
     },
@@ -179,10 +186,13 @@ async function main(): Promise<void> {
     monthly,
     sessions,
   }
-  if (publicData.profile.belt !== "blue" || publicData.profile.stripes !== 3) {
-    throw new PublicBjjFetchError("Profile boundary check failed: expected current blue belt with three stripes")
+  const staging = OUTPUT_PATH + "." + process.pid + ".tmp"
+  try {
+    await writeFile(staging, `${JSON.stringify(publicData, null, 2)}\n`, "utf8")
+    await rename(staging, OUTPUT_PATH)
+  } finally {
+    await rm(staging, { force: true })
   }
-  await writeFile(OUTPUT_PATH, `${JSON.stringify(publicData, null, 2)}\n`, "utf8")
   console.log(`Wrote ${sessions.length} public-safe sessions to ${OUTPUT_PATH}`)
 }
 
@@ -190,6 +200,6 @@ try {
   await main()
 } catch (error) {
   const message = error instanceof Error ? error.message : "Unknown public BJJ fetch failure"
-  console.error(message)
-  process.exitCode = 1
+  console.warn("BJJ refresh failed. Keeping the saved public snapshot.", message)
+  if (!process.argv.includes("--keep-snapshot")) process.exitCode = 1
 }

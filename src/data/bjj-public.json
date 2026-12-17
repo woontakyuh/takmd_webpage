@@ -1,37 +1,91 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-09-06T23:58:31.628Z",
+  "generatedAt": "2026-12-17T12:15:25.109Z",
   "source": "Notion · BJJ training + Lo Profile",
   "profile": {
     "displayName": "Woon Tak Yuh",
     "belt": "blue",
-    "stripes": 3,
+    "stripes": 4,
     "trainingStartDate": "2019-11-27",
     "characterImage": "/images/bjj/character-full.webp"
   },
   "totals": {
-    "loggedSessions": 67,
-    "gi": 57,
-    "nogi": 10,
-    "class": 65,
-    "openmat": 2
+    "loggedSessions": 106,
+    "gi": 86,
+    "nogi": 20,
+    "class": 103,
+    "openmat": 3
   },
   "dateRange": {
-    "from": "2026-01-05",
-    "to": "2026-09-04"
+    "from": "2024-04-16",
+    "to": "2026-12-15"
   },
   "monthly": [
     {
-      "month": "2026-01",
-      "gi": 7,
+      "month": "2024-04",
+      "gi": 1,
+      "nogi": 0,
+      "total": 1
+    },
+    {
+      "month": "2024-05",
+      "gi": 0,
       "nogi": 1,
-      "total": 8
+      "total": 1
+    },
+    {
+      "month": "2024-06",
+      "gi": 1,
+      "nogi": 0,
+      "total": 1
+    },
+    {
+      "month": "2024-07",
+      "gi": 0,
+      "nogi": 1,
+      "total": 1
+    },
+    {
+      "month": "2024-09",
+      "gi": 1,
+      "nogi": 0,
+      "total": 1
+    },
+    {
+      "month": "2024-10",
+      "gi": 2,
+      "nogi": 1,
+      "total": 3
+    },
+    {
+      "month": "2024-11",
+      "gi": 0,
+      "nogi": 1,
+      "total": 1
+    },
+    {
+      "month": "2025-01",
+      "gi": 1,
+      "nogi": 0,
+      "total": 1
+    },
+    {
+      "month": "2025-03",
+      "gi": 1,
+      "nogi": 0,
+      "total": 1
+    },
+    {
+      "month": "2026-01",
+      "gi": 8,
+      "nogi": 1,
+      "total": 9
     },
     {
       "month": "2026-02",
-      "gi": 4,
+      "gi": 6,
       "nogi": 0,
-      "total": 4
+      "total": 6
     },
     {
       "month": "2026-03",
@@ -65,18 +119,299 @@
     },
     {
       "month": "2026-08",
-      "gi": 10,
+      "gi": 9,
       "nogi": 1,
-      "total": 11
+      "total": 10
     },
     {
       "month": "2026-09",
-      "gi": 3,
-      "nogi": 1,
-      "total": 4
+      "gi": 11,
+      "nogi": 3,
+      "total": 14
+    },
+    {
+      "month": "2026-10",
+      "gi": 5,
+      "nogi": 2,
+      "total": 7
+    },
+    {
+      "month": "2026-11",
+      "gi": 2,
+      "nogi": 0,
+      "total": 2
+    },
+    {
+      "month": "2026-12",
+      "gi": 5,
+      "nogi": 2,
+      "total": 7
     }
   ],
   "sessions": [
+    {
+      "date": "2026-12-15",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "Armbar",
+        "DLR",
+        "Gogo",
+        "Lasso",
+        "Omo"
+      ]
+    },
+    {
+      "date": "2026-12-14",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "DLR",
+        "Omo"
+      ]
+    },
+    {
+      "date": "2026-12-11",
+      "mode": "gi",
+      "type": "class",
+      "techniques": []
+    },
+    {
+      "date": "2026-12-10",
+      "mode": "gi",
+      "type": "class",
+      "techniques": []
+    },
+    {
+      "date": "2026-12-09",
+      "mode": "nogi",
+      "type": "class",
+      "techniques": [
+        "DeepHalf",
+        "HalfPass",
+        "HG",
+        "RollUnder",
+        "WG"
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "BackTake",
+        "DeepHalf",
+        "HG",
+        "WG",
+        "XG"
+      ]
+    },
+    {
+      "date": "2026-12-02",
+      "mode": "nogi",
+      "type": "class",
+      "techniques": [
+        "BackTake",
+        "DLR",
+        "HG",
+        "RollUnder",
+        "SitG"
+      ]
+    },
+    {
+      "date": "2026-11-23",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "HalfPass",
+        "Whizzer"
+      ]
+    },
+    {
+      "date": "2026-11-16",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "DLR",
+        "HalfPass",
+        "Open",
+        "SLX"
+      ]
+    },
+    {
+      "date": "2026-10-21",
+      "mode": "nogi",
+      "type": "class",
+      "techniques": [
+        "Armbar",
+        "BackTake",
+        "HG"
+      ]
+    },
+    {
+      "date": "2026-10-20",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "SLX",
+        "Spider",
+        "Triangle"
+      ]
+    },
+    {
+      "date": "2026-10-19",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "DLR",
+        "Spider"
+      ]
+    },
+    {
+      "date": "2026-10-15",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "BackTake",
+        "DLR",
+        "Lapel",
+        "ShinToShin",
+        "Worm"
+      ]
+    },
+    {
+      "date": "2026-10-07",
+      "mode": "nogi",
+      "type": "class",
+      "techniques": [
+        "DLR",
+        "Lasso"
+      ]
+    },
+    {
+      "date": "2026-10-06",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "DLR",
+        "Lasso",
+        "Omoplata"
+      ]
+    },
+    {
+      "date": "2026-10-02",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "HG",
+        "HQ",
+        "Triangle",
+        "XG"
+      ]
+    },
+    {
+      "date": "2026-09-28",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "Dogfight",
+        "HG",
+        "RollUnder",
+        "SingleLeg",
+        "Whizzer"
+      ]
+    },
+    {
+      "date": "2026-09-24",
+      "mode": "gi",
+      "type": "openmat",
+      "techniques": [
+        "김진우",
+        "박명준",
+        "조준용",
+        "황인수",
+        "흰띠 4그랄(이름미상)"
+      ]
+    },
+    {
+      "date": "2026-09-23",
+      "mode": "nogi",
+      "type": "class",
+      "techniques": [
+        "HG",
+        "KneeTorque",
+        "ShinToShin",
+        "SLX"
+      ]
+    },
+    {
+      "date": "2026-09-22",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "BackTake",
+        "DeepHalf",
+        "Fishnet",
+        "HG",
+        "LegDrag",
+        "TopBolo"
+      ]
+    },
+    {
+      "date": "2026-09-18",
+      "mode": "gi",
+      "type": "class",
+      "techniques": []
+    },
+    {
+      "date": "2026-09-17",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "HalfPass",
+        "HG",
+        "HQ",
+        "Sit-up"
+      ]
+    },
+    {
+      "date": "2026-09-16",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "Armbar",
+        "HalfPass",
+        "HG"
+      ]
+    },
+    {
+      "date": "2026-09-14",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "HalfPass",
+        "HG",
+        "HP"
+      ]
+    },
+    {
+      "date": "2026-09-10",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "HG",
+        "Lasso",
+        "Open"
+      ]
+    },
+    {
+      "date": "2026-09-09",
+      "mode": "nogi",
+      "type": "class",
+      "techniques": [
+        "HG"
+      ]
+    },
     {
       "date": "2026-09-04",
       "mode": "gi",
@@ -164,12 +499,6 @@
         "HalfPass",
         "HG"
       ]
-    },
-    {
-      "date": "2026-08-13",
-      "mode": "gi",
-      "type": "class",
-      "techniques": []
     },
     {
       "date": "2026-08-11",
@@ -380,6 +709,7 @@
       "mode": "gi",
       "type": "class",
       "techniques": [
+        "HalfPass",
         "HG",
         "Long step"
       ]
@@ -407,6 +737,7 @@
       "mode": "gi",
       "type": "class",
       "techniques": [
+        "Armbar",
         "Lapel",
         "SideCtrl"
       ]
@@ -457,6 +788,7 @@
       "mode": "gi",
       "type": "class",
       "techniques": [
+        "Armbar",
         "HG",
         "KCP",
         "SideCtrl",
@@ -476,7 +808,8 @@
       "mode": "gi",
       "type": "class",
       "techniques": [
-        "ArmB"
+        "ArmB",
+        "XG"
       ]
     },
     {
@@ -511,7 +844,9 @@
       "techniques": [
         "HG",
         "Lasso",
-        "Shaolin Sweep"
+        "Shaolin Sweep",
+        "SideCtrl",
+        "Torreando"
       ]
     },
     {
@@ -522,6 +857,7 @@
         "DoubleLeg",
         "HG",
         "Lasso",
+        "Omo",
         "Open",
         "RDLR",
         "Spider",
@@ -536,6 +872,7 @@
         "DLR",
         "DoubleLeg",
         "HG",
+        "Lasso",
         "Open",
         "XG"
       ]
@@ -547,6 +884,7 @@
       "techniques": [
         "Armbar",
         "HG",
+        "Lasso",
         "Spider"
       ]
     },
@@ -596,7 +934,35 @@
       "mode": "gi",
       "type": "class",
       "techniques": [
+        "HalfPass",
+        "KCP",
         "Sit-up"
+      ]
+    },
+    {
+      "date": "2026-02-06",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "HG",
+        "Lapel",
+        "XG"
+      ]
+    },
+    {
+      "date": "2026-02-02",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "Open"
+      ]
+    },
+    {
+      "date": "2026-01-26",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "HalfPass"
       ]
     },
     {
@@ -605,6 +971,7 @@
       "type": "class",
       "techniques": [
         "Gogoplata",
+        "HG",
         "Omo",
         "Rubber",
         "Triangle"
@@ -617,6 +984,7 @@
       "techniques": [
         "HalfPass",
         "HG",
+        "KCP",
         "Sit-up",
         "Worm"
       ]
@@ -637,6 +1005,7 @@
       "mode": "gi",
       "type": "class",
       "techniques": [
+        "DLR",
         "DoubleLeg",
         "Lapel",
         "RWorm",
@@ -682,6 +1051,91 @@
         "Open",
         "Sit-up"
       ]
+    },
+    {
+      "date": "2025-03-20",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "CrabRide"
+      ]
+    },
+    {
+      "date": "2025-01-13",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "HG",
+        "SideCtrl"
+      ]
+    },
+    {
+      "date": "2024-11-06",
+      "mode": "nogi",
+      "type": "class",
+      "techniques": []
+    },
+    {
+      "date": "2024-10-28",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "HG"
+      ]
+    },
+    {
+      "date": "2024-10-21",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "HalfPass"
+      ]
+    },
+    {
+      "date": "2024-10-16",
+      "mode": "nogi",
+      "type": "class",
+      "techniques": [
+        "HalfPass"
+      ]
+    },
+    {
+      "date": "2024-09-30",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "Spider",
+        "XG"
+      ]
+    },
+    {
+      "date": "2024-07-17",
+      "mode": "nogi",
+      "type": "class",
+      "techniques": [
+        "DLR",
+        "SitG"
+      ]
+    },
+    {
+      "date": "2024-06-24",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "HG"
+      ]
+    },
+    {
+      "date": "2024-05-22",
+      "mode": "nogi",
+      "type": "class",
+      "techniques": []
+    },
+    {
+      "date": "2024-04-16",
+      "mode": "gi",
+      "type": "class",
+      "techniques": []
     }
   ]
 }
