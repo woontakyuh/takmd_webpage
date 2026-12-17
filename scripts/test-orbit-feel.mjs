@@ -1,5 +1,6 @@
 import { chromium, devices } from 'playwright-core';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { strict as assert } from 'node:assert';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { startPublicPreview } from './preview-public-build.mjs';
 import { observeScene } from './office-test-scene.mjs';
 
@@ -27,7 +28,9 @@ function monitor(){
  let active=null;
  function pose(){
    camera.updateMatrixWorld();
-   return {t:performance.now(),p:camera.position.toArray(),q:controls.target.toArray(),v:camera.getWorldDirection(dir).toArray(),fov:camera.fov,enabled:controls.enabled};
+   // Lens shift moves the central viewing ray even when the optical axis stays level.
+   const sight = point.set(0,0,-1).unproject(camera).sub(camera.position).normalize().toArray();
+   return {t:performance.now(),p:camera.position.toArray(),q:controls.target.toArray(),v:camera.getWorldDirection(dir).toArray(),sight,fov:camera.fov,enabled:controls.enabled};
  }
  function frame(){
    if(active){
@@ -61,6 +64,42 @@ function monitor(){
  window.orbitProbe={pose,begin:()=>{active={phase:'hold',samples:[]}},phase:id=>{active.phase=id},
    end:()=>{const result=active.samples;active=null;return result}};
  requestAnimationFrame(frame);
+}
+// Run once against the production build with --vertical, then use
+// --vertical --reference=<production output directory> on the new build.
+async function verticalDirection(page, mobile, touch, preset, device) {
+ const {width,height}=page.viewportSize();
+ const x=Math.round(width/2), y=Math.round(height/2);
+ const read=()=>page.evaluate(()=>window.orbitProbe.pose());
+ const elevation=pose=>Math.asin(pose.sight[1])*180/Math.PI;
+ const reference=process.argv.find(arg=>arg.startsWith('--reference='))?.slice('--reference='.length);
+ const file=device+'-vertical.json';
+ const baseline=reference ? JSON.parse(await readFile(reference+'/'+file,'utf8')) : null;
+ const rows={};
+ for(const [name,sign] of [['down',1],['up',-1]]){
+   const start=await preset('Front');
+   if(mobile)await touch('touchStart',[[x,y]]);
+   else {await page.mouse.move(x,y);await page.mouse.down()}
+   for(let i=1;i<=16;i++){
+     const endY=y+sign*4*i;
+     if(mobile)await touch('touchMove',[[x,endY]]);
+     else await page.mouse.move(x,endY);
+   }
+   if(mobile)await touch('touchEnd',[]);
+   else await page.mouse.up();
+   await page.waitForTimeout(850);
+   const end=await read();
+   const change=elevation(end)-elevation(start);
+   rows[name]={start,end,change};
+   console.log(device,name,'centre elevation change',change.toFixed(3));
+   await writeFile(out+'/'+file,JSON.stringify(rows,null,2));
+   assert.ok(-sign*change>1,device+' drag '+name+' must aim '+name);
+   if(baseline)assert.equal(Math.sign(change),Math.sign(baseline[name].change),device+' '+name+' vs production');
+   if(source==='dist'){
+     assert.ok(distance(start.p,end.p)<.001,device+' vertical drag moved the eye');
+     assert.ok(Math.abs(end.v[1])<1e-5,device+' vertical drag pitched the camera');
+   }
+ }
 }
 async function movement(page) {
  const result=[];
@@ -158,6 +197,10 @@ for(const mobile of [false,true]){
    continue;
  }
  const touch=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y],id)=>({x,y,id}))});
+ if(!process.argv.includes('--zoom')&&!process.argv.includes('--movement')){
+   await verticalDirection(page,mobile,touch,preset,device);
+   if(process.argv.includes('--vertical')){await page.close();continue}
+ }
  if (process.argv.includes('--zoom') && mobile) {
    const start=await preset('Front');
    const points=i=>[[105-i,420+i],[215+3*i,420+i]];
@@ -225,7 +268,7 @@ for(const mobile of [false,true]){
    frames.forEach((f,i)=>{
      if(f.hit)hits.add(f.hit);
      if(!i)return;
-     const prev=frames[i-1],m=distance(prev.p,f.p),a=angle(prev.v,f.v);
+     const prev=frames[i-1],m=distance(prev.p,f.p),a=angle(prev.sight,f.sight);
      peak=Math.max(peak,m);rotation=Math.max(rotation,a);
      if(m>.65||a>12)jumps++;
      if(f.phase.startsWith('horizontal')||f.phase.startsWith('vertical'))drift=Math.max(drift,distance(initial.q,f.q));

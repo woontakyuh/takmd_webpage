@@ -741,7 +741,8 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
         return;
       }
       if (verticalDrag?.id === e.pointerId && e.buttons) {
-        const dy = (verticalDrag.y - e.clientY) / canvas.clientHeight;
+        // Positive view offsets aim below the horizon, matching a downward orbit drag.
+        const dy = (e.clientY - verticalDrag.y) / canvas.clientHeight;
         verticalDrag.y = e.clientY;
         const next = MathUtils.clamp(lens.current + dy, -SHIFT_LIMIT, SHIFT_LIMIT);
         shift.current += next - lens.current;
