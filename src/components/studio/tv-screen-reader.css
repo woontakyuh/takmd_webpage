@@ -1,4 +1,5 @@
 .tv-screen-reader { --studio-ink: #202D2A; --studio-light: #F8F6F0; position: relative; color: var(--studio-light); font: 12px/1.4 var(--studio-sans, sans-serif); touch-action: manipulation; }
+.tv-screen-reader :is(.tv-lecture-tree, .tv-screen-thumbnails) { scrollbar-color: #adbbb4 #182824; touch-action: pan-y; }
 .tv-screen-reader button { min-width: 44px; min-height: 44px; border: 0; border-radius: 4px; color: inherit; background: transparent; font: inherit; cursor: pointer; }
 .tv-screen-reader button:hover:not(:disabled) { background: var(--studio-night-surface, #34463D); }
 .tv-screen-reader button:disabled { opacity: .35; cursor: default; }

@@ -20,7 +20,10 @@
   .tv-teaching-expanded { width: 100%; height: 100dvh; }
 }
 
+/* Keep the portal's full-screen wrappers transparent to hits. The TV itself
+   must own the whole scroll area, including text, figures and blank margins. */
 .studio-scene div:has(> .tv-teaching),
-.studio-scene div:has(> div > .tv-teaching),
-.tv-teaching { pointer-events: none !important; }
-.tv-teaching :is(button, a, input, summary, video) { pointer-events: auto; }
+.studio-scene div:has(> div > .tv-teaching) { pointer-events: none !important; }
+.tv-teaching { pointer-events: auto; overscroll-behavior: contain; }
+.tv-teaching-scroll { scrollbar-width: thin; scrollbar-color: #667d76 #eae8e1; }
+.tv-teaching-scroll:focus-visible { outline: 2px solid #355a50; outline-offset: -2px; }

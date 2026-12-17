@@ -18,7 +18,8 @@ const RETIRED_DETAIL = /^\/education(\/|#|\?|$)/;
 export function officeViewFromUrl(url: URL): OfficeView {
   const requested = url.searchParams.get('exhibit');
   const exhibit = requested === 'award' ? 'award-photo' : requested;
-  const detail = url.searchParams.get('detail');
+  const rawDetail = url.searchParams.get('detail');
+  const detail = exhibit === 'education' && rawDetail === 'ube' ? '/ube' : rawDetail;
   if (ACADEMIC_OFFICE && tvTeachingTopic(detail)) return { focused: 'education', selected: 'education', details: detail };
   return {
     focused: isExhibit(exhibit) ? exhibit : null,

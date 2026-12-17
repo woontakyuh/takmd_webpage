@@ -26,6 +26,10 @@ export function TvTeachingReader(props: Props) {
 function TeachingPanel({ path, onTalk, onClose, width }: Props & { readonly width: number }) {
   const [expanded, setExpanded] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const scroll = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!expanded) scroll.current?.focus({ preventScroll: true });
+  }, [path, expanded]);
   const content = <div className="office-details" key={path}>{path === '/ube'
     ? <ClinicalDetails onTalk={onTalk} />
     : path === '/workshops/cadaver' ? <CadaverExperience onTalk={onTalk} />
@@ -50,11 +54,11 @@ function TeachingPanel({ path, onTalk, onClose, width }: Props & { readonly widt
           <button aria-label="Expand teaching content" onClick={() => setExpanded(true)}><OfficeIcon name="overview" /></button>
           <button aria-label="Close teaching TV" onClick={onClose}><OfficeIcon name="close" /></button>
         </header>
-        <div className="tv-teaching-scroll" key={path}>{content}</div>
+        <div ref={scroll} className="tv-teaching-scroll" role="region" aria-label="Teaching content" tabIndex={0} key={path}>{content}</div>
       </section>
     {createPortal(<dialog ref={dialog} className="tv-teaching-expanded" onCancel={() => setExpanded(false)}>
       <header><span>UBE &amp; Teaching</span><button aria-label="Return to TV" onClick={() => setExpanded(false)}><OfficeIcon name="close" /></button></header>
-      {expanded && <div className="tv-teaching-scroll">{content}</div>}
+      {expanded && <div className="tv-teaching-scroll" role="region" aria-label="Expanded teaching content" tabIndex={0}>{content}</div>}
     </dialog>, document.body)}
   </>;
 }

@@ -23,6 +23,7 @@
 .studio-stage { position: relative; height: 100svh; min-height: min(560px, 100svh); overflow: hidden; transform: translateZ(0); color: var(--studio-ink); background: var(--studio-paper); transition: background var(--studio-panel); }
 .studio-scene { position: absolute; inset: 0; z-index: 1; touch-action: none; }
 .studio-scene canvas { touch-action: none; }
+.studio-scene:has(.tv-teaching, .tv-screen-reader) { touch-action: pan-y; }
 .studio[data-reading='ai'] .studio-scene { touch-action: pan-y pinch-zoom; }
 /* A pinch or double-tap that starts on the tabs, title or any overlay zoomed the whole page in iOS Safari: the 3D view
    blurred, the tabs grew past the screen and the room lagged. Outside the CV, where reading may want a zoom, the office

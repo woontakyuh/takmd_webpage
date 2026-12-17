@@ -10,6 +10,7 @@ describe('office addresses never resurrect the education page', () => {
     expect(view('?detail=%2Feducation%2F')).toEqual({ focused: null, selected: null, details: null });
   });
   it('keeps other stored details working', () => {
+    expect(view('?exhibit=education&detail=ube').details).toBe('/ube');
     expect(view('?detail=%2Fworkshops%2Fdummy').details).toBe('/workshops/dummy');
     expect(view('?detail=%2Fcv%23details').details).toBe('/cv#details');
   });
