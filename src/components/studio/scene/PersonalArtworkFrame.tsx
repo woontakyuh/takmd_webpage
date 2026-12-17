@@ -1,3 +1,4 @@
+import { printDepth } from './printDepth';
 import { useOfficeTextures } from './officeTextures';
 import { Html } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
@@ -44,7 +45,7 @@ export function PersonalArtworkFrame() {
     </mesh>
     <mesh name="Original painting, uncropped" position={[0, 0, .013]} rotation={[0, 0, -Math.PI / 2]}>
       <planeGeometry args={[PRINT, PRINT]} />
-      <meshStandardMaterial map={art} roughness={.96} />
+      <meshStandardMaterial {...printDepth} map={art} roughness={.96} />
     </mesh>
     {!active && !editing && <Html center position={[0, 0, .018]} style={{ pointerEvents: 'none' }}>
       <button type="button" className="whisky-lecture-trigger" aria-label="View original painting"

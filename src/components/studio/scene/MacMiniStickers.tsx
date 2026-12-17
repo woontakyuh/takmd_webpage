@@ -1,3 +1,4 @@
+import { printDepth } from './printDepth';
 import { useOfficeTextures } from './officeTextures';
 import { useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -43,11 +44,11 @@ export function MacMiniStickers({ onClaudeSticker }: { readonly onClaudeSticker:
         scheduleSceneSingleAction(gl.domElement, onClaudeSticker);
       }}>
       <planeGeometry args={[0.028, 0.02128]} />
-      <meshBasicMaterial map={textures[0]} transparent alphaTest={0.3} toneMapped={false} />
+      <meshBasicMaterial {...printDepth} map={textures[0]} transparent alphaTest={0.3} toneMapped={false} />
     </mesh>
     <mesh name="Codex pet sticker" position={[-0.003, 0.0502, 0.038]} rotation={[-Math.PI / 2, 0, 0.06]}>
       <planeGeometry args={[0.0248, 0.0237]} />
-      <meshBasicMaterial map={textures[1]} transparent alphaTest={0.3} toneMapped={false} />
+      <meshBasicMaterial {...printDepth} map={textures[1]} transparent alphaTest={0.3} toneMapped={false} />
     </mesh>
   </group>;
 }

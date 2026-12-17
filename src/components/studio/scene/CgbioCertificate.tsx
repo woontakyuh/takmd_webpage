@@ -1,3 +1,4 @@
+import { printDepth } from './printDepth';
 import { useCollectionTextures } from './officeTextures';
 import { useEffect, useMemo } from 'react';
 import { RepeatWrapping, SRGBColorSpace, Vector2 } from 'three';
@@ -72,11 +73,11 @@ function Leaf({ texture, back, grain, side, name }: {
     </mesh>
     <mesh name={`CGBIO ${name} original print`} position={[0, 0, COVER.depth / 2 + .0002]} receiveShadow>
       <planeGeometry args={[COVER.width - .007, (COVER.width - .007) * 210 / 297]} />
-      <meshStandardMaterial map={texture} roughness={.78} />
+      <meshStandardMaterial {...printDepth} map={texture} roughness={.78} />
     </mesh>
     {back && <mesh name="CGBIO original gold cover logo" position={[0, 0, -COVER.depth / 2 - .0001]} rotation={[0, Math.PI, 0]}>
       <planeGeometry args={[COVER.width - .002, COVER.height - .002]} />
-      <meshPhysicalMaterial map={back} roughness={.3} clearcoat={.38} clearcoatRoughness={.24} />
+      <meshPhysicalMaterial {...printDepth} map={back} roughness={.3} clearcoat={.38} clearcoatRoughness={.24} />
     </mesh>}
   </group>;
 }

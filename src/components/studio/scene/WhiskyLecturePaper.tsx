@@ -1,3 +1,4 @@
+import { printDepth } from './printDepth';
 import { useEffect, useMemo } from 'react';
 import { DoubleSide } from 'three';
 import type { Texture } from 'three';
@@ -22,7 +23,7 @@ export function WhiskyLecturePaper({ texture, focused, hovered, count }: {
         <meshStandardMaterial color={layer % 2 ? PALETTE.paper : PALETTE.paperLight} roughness={.97} side={DoubleSide} />
       </mesh>)}
       <mesh name="Printed whisky lecture cover" geometry={geometry} position={[0, 0, depth + .00002]} receiveShadow>
-        <meshStandardMaterial map={texture} color={hovered ? PALETTE.white : PALETTE.paperLight}
+        <meshStandardMaterial {...printDepth} map={texture} color={hovered ? PALETTE.white : PALETTE.paperLight}
           roughness={.96} side={DoubleSide} />
       </mesh>
     </>}

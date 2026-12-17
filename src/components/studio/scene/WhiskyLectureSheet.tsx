@@ -1,3 +1,4 @@
+import { printDepth } from './printDepth';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import type { RefObject } from 'react';
@@ -68,7 +69,7 @@ export function WhiskyLectureSheet({ page, count, cursor, texture, photo: source
         onUpdate={material => { material.needsUpdate = true; }} />
     </mesh>
     {photo && <mesh geometry={photo.geometry} receiveShadow>
-      <meshStandardMaterial map={texture ?? null} color={PALETTE.paperLight} side={FrontSide}
+      <meshStandardMaterial {...printDepth} map={texture ?? null} color={PALETTE.paperLight} side={FrontSide}
         roughness={.96} emissive={PALETTE.white} emissiveMap={texture ?? null} emissiveIntensity={texture ? .28 : 0} toneMapped={false}
         onUpdate={material => { material.needsUpdate = true; }} />
     </mesh>}

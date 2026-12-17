@@ -1,3 +1,4 @@
+import { printDepth } from './printDepth';
 import { useCursor, useTexture } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -143,7 +144,7 @@ export function FramedCredential({ credential, texture }: FramedCredentialProps)
       <meshStandardMaterial color="#e5dfd1" roughness={0.88} />
     </mesh>
     {AWARD_PRINTS[credential.id] ? <AwardPrintSurface id={credential.id} texture={texture} width={paperWidth} height={paperHeight} position={[0, credential.height / 2, FRAME.depth / 2 + 0.00045]} /> : <mesh name={`${credential.id}-document-paper`} geometry={paperGeometry} position={[0, credential.height / 2, FRAME.depth / 2 + 0.00045]} receiveShadow>
-      <meshStandardMaterial map={texture} color="#ffffff" roughness={0.76} />
+      <meshStandardMaterial {...printDepth} map={texture} color="#ffffff" roughness={0.76} />
     </mesh>}
     <mesh name={`${credential.id}-physical-glazing`} position={[0, credential.height / 2, FRAME.depth / 2 + 0.00082]}>
       <planeGeometry args={[credential.width - FRAME.face * 2 - 0.0008, credential.height - FRAME.face * 2 - 0.0008]} />

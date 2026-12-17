@@ -1,3 +1,4 @@
+import { printDepth } from './printDepth';
 import { useOfficeTextures } from './officeTextures';
 import { useEffect, useMemo, useRef } from 'react';
 import type { RefObject } from 'react';
@@ -67,7 +68,7 @@ export function BookSurfaceMesh({ surface, width, height, position, detail = fal
   });
   const photoMaterial = useMemo(() => bookPhotoMaterial(surface), [surface]);
   return <mesh name={name} geometry={geometry} position={[...position]} rotation={[...rotation]} castShadow receiveShadow>
-    <meshStandardMaterial map={texture} color={surface.albedo ?? '#ffffff'} roughness={bend ? .94 : .78} onBeforeCompile={photoMaterial}
+    <meshStandardMaterial {...printDepth} map={texture} color={surface.albedo ?? '#ffffff'} roughness={bend ? .94 : .78} onBeforeCompile={photoMaterial}
       customProgramCacheKey={() => 'book-photo'} />
   </mesh>;
 }

@@ -1,3 +1,4 @@
+import { printDepth } from './printDepth';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -88,7 +89,7 @@ export function PhysicalBook({ display, book, spineDetail, showDetails, page, op
       </group>
       <mesh name="inside-cover-paper" position={[w / 2, 0, leftDepth - .00004]} rotation={[0, Math.PI, 0]}>
         <planeGeometry args={[pageWidth, pageHeight]} />
-        <meshStandardMaterial color={book.id === 'woodpecker' ? '#d5cd29' : '#e6dfcf'} roughness={.94} />
+        <meshStandardMaterial {...printDepth} color={book.id === 'woodpecker' ? '#d5cd29' : '#e6dfcf'} roughness={.94} />
       </mesh>
       {showDetails && <Suspense fallback={null}>
         {page?.left && <BookSurfaceMesh surface={page.left} width={pageWidth} height={pageHeight} bend={bend} spineAtRight

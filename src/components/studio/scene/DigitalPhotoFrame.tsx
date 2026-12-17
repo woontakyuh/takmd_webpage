@@ -1,3 +1,4 @@
+import { printDepth } from './printDepth';
 import { useOfficeTextures } from './officeTextures';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
@@ -39,7 +40,7 @@ function VideoScreen({ texture, width, height }: { texture: VideoTexture | null;
   }, [texture, invalidate]);
   return <mesh visible={!!texture} position={[0, 0, .0102]}>
     <planeGeometry args={[width, height]} />
-    <meshBasicMaterial map={texture ?? standby} toneMapped={false} />
+    <meshBasicMaterial {...printDepth} map={texture ?? standby} toneMapped={false} />
   </mesh>;
 }
 
@@ -69,7 +70,7 @@ function Photograph({ src, hovered, active, reducedMotion, width, height, screen
   return <>
     <mesh name="digital-photo-screen" position={[0, 0, .0102]} visible={!screenTexture}>
       <planeGeometry args={[photoWidth, photoWidth / ratio]} />
-      <meshStandardMaterial ref={material} map={texture} emissiveMap={texture} emissive="#ffffff"
+      <meshStandardMaterial {...printDepth} ref={material} map={texture} emissiveMap={texture} emissive="#ffffff"
         emissiveIntensity={0.1} roughness={0.4} />
     </mesh>
     {screenTexture !== undefined && <VideoScreen texture={screenTexture} width={photoWidth} height={photoWidth / ratio} />}
