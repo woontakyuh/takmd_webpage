@@ -1,5 +1,6 @@
-import { useEffect, useMemo } from 'react';
-import { BackSide, BufferGeometry, CatmullRomCurve3, ExtrudeGeometry, Float32BufferAttribute, Shape, TubeGeometry, Vector3 } from 'three';
+import { useEffect, useMemo, useRef } from 'react';
+import { useStandLamp } from './useStandLamp';
+import { type MeshStandardMaterial, BackSide, BufferGeometry, CatmullRomCurve3, ExtrudeGeometry, Float32BufferAttribute, Shape, TubeGeometry, Vector3 } from 'three';
 import type { Point } from './config';
 import { LIGHTING } from './config';
 import { Rod } from './Primitives';
@@ -68,6 +69,11 @@ const SHADE_SEGMENTS = 36;
 export function AjLamp({ powered, variant = 'floor' }: AjLampProps) {
   const dimensions = AJ_LAMP[variant];
   const power = Math.min(1, Math.max(0, powered));
+  const initial = useRef(power).current;
+  const reflector = useRef<MeshStandardMaterial>(null);
+  const handlers = useStandLamp(power, level => {
+    if (reflector.current) reflector.current.emissiveIntensity = .035 + level * .34;
+  });
   const base = useMemo(() => createPiercedBase(dimensions), [dimensions]);
   const shade = useMemo(() => createShade(dimensions), [dimensions]);
   const cable = useMemo(() => createCable(dimensions), [dimensions]);
@@ -81,7 +87,7 @@ export function AjLamp({ powered, variant = 'floor' }: AjLampProps) {
   }, [base, cable, shade]);
 
   return (
-    <group name={`AJ ${variant} lamp`}>
+    <group name={`AJ ${variant} lamp`} {...handlers} userData={{ batchRoot: true }}>
       <mesh name="AJ pierced oval base" geometry={base} castShadow receiveShadow>
         <meshPhysicalMaterial color={LIGHTING.finish} roughness={0.48} metalness={0.52}
           clearcoat={0.08} clearcoatRoughness={0.58} />
@@ -96,8 +102,8 @@ export function AjLamp({ powered, variant = 'floor' }: AjLampProps) {
             clearcoat={0.05} clearcoatRoughness={0.7} />
         </mesh>
         <mesh name="AJ ivory shade reflector" geometry={shade.reflector}>
-          <meshStandardMaterial color={LIGHTING.reflector} emissive={LIGHTING.warmWhite}
-            emissiveIntensity={0.035 + power * 0.34} roughness={0.72} side={BackSide} />
+          <meshStandardMaterial ref={reflector} color={LIGHTING.reflector} emissive={LIGHTING.warmWhite}
+            emissiveIntensity={0.035 + initial * 0.34} roughness={0.72} side={BackSide} />
         </mesh>
         <mesh name="AJ slanted shade rim" geometry={shade.rim} castShadow receiveShadow>
           <meshStandardMaterial color={LIGHTING.finish} roughness={0.45} metalness={0.5} />

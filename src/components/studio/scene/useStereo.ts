@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ALBUM_IDS, MUSIC_ALBUMS } from './MusicAlbums';
 import { clampDial, readSettings, receiverGraph, storageKey, type Dial, type Settings } from './receiver';
+import { speakerBass } from './speakerBass';
 import { trackAudio } from './MusicTracks';
 
 export const stereoTracks = ALBUM_IDS.flatMap(id => {
@@ -24,8 +25,14 @@ function createPlayer() {
   const gain = context?.createGain();
   if (envelope) envelope.gain.value = 0;
   const tune = context && envelope && gain ? receiverGraph(context, audio, envelope, gain) : null;
+  let bass: ReturnType<typeof speakerBass> | undefined;
   return {
     audio, context,
+    readBass(channel: number) {
+      if (!gain || context?.state !== 'running' || audio.paused || audio.muted || !audio.volume) return null;
+      bass ??= speakerBass(gain);
+      return bass(channel);
+    },
     output(open: boolean) {
       if (!envelope || !context) {
         audio.muted = !open;
@@ -168,7 +175,8 @@ export function useStereo() {
     if (current.current[name] !== clamped) update({ [name]: clamped });
   }
 
-  return { status, active, cue, needleDown, index, play, toggle, settings, tune,
+  const readBass = status === 'playing' && settings.volume ? media.current?.readBass : undefined;
+  return { readBass, status, active, cue, needleDown, index, play, toggle, settings, tune,
     toggleLoudness: () => update({ loudness: !current.current.loudness }),
     volume: settings.volume, changeVolume: (value: number) => tune('volume', value) };
 }

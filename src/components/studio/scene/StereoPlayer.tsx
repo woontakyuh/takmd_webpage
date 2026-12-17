@@ -3,19 +3,21 @@ import { ProposalMemoryFrame } from './ProposalMemoryFrame';
 import { ACADEMIC_OFFICE } from './roomEdition';
 import { Html } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useArrangement } from '../arrangement';
 import { focusFov, ROOM } from './config';
 import { useSceneInspection } from './SceneInspection';
 import { cancelSceneSingleAction } from './sceneGesture';
 import { StereoControls } from './StereoControls';
 import { useSceneAction } from './useSceneAction';
-import { LpControls } from './LpControls';
 import { LpRack, RACK_CENTER } from './LpRack';
 import { ALBUM_IDS, type AlbumId } from './MusicAlbums';
 import { stereoTracks, useStereo } from './useStereo';
+import { AR3aPair } from './AR3a';
 import { VintageStereo } from './VintageStereo';
 import './whisky-lecture.css';
+
+const LpControls = lazy(() => import('./LpControls').then(({ LpControls }) => ({ default: LpControls })));
 
 export function StereoPlayer({ reducedMotion }: { readonly reducedMotion: boolean }) {
   const { width, height } = useThree(state => state.size);
@@ -130,9 +132,10 @@ export function StereoPlayer({ reducedMotion }: { readonly reducedMotion: boolea
     </group>
   </group>
   <group position={[...ROOM.stereo.position]} rotation={[0, ROOM.stereo.rotation, 0]}>
-    {browsing ? <LpControls album={album} hovered={preview} selected={selected} player={player} flip={flip}
+    {browsing ? <Suspense fallback={null}><LpControls album={album} hovered={preview} selected={selected} player={player} flip={flip}
       pendingCover={atlas.uploaded ? undefined : atlas.image}
-      preview={setPreview} pick={pick} select={() => pick(album)} back={() => setSelected(false)} close={close} play={play} />
+      preview={setPreview} pick={pick} select={() => pick(album)} back={() => setSelected(false)} close={close} play={play} /></Suspense>
       : <StereoControls player={player} equalizing={equalizing} toggleEQ={() => inspect(false, !equalizing)} focused={focused} close={close} browse={browse} />}
-  </group></>;
+  </group>
+  <AR3aPair readBass={reducedMotion ? undefined : player.readBass} /></>;
 }

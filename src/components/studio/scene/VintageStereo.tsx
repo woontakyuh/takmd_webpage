@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BoxGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, Frustum, MathUtils, Matrix4, SRGBColorSpace } from 'three';
 import type { BufferGeometry, Group, Mesh } from 'three';
@@ -9,8 +9,9 @@ import { MUSIC_ALBUMS } from './MusicAlbums';
 import type { AlbumId } from './MusicAlbums';
 import type { useStereo } from './useStereo';
 import { dialAngle, dialNames, dials } from './receiver';
-import { ReceiverTargets } from './ReceiverControls';
 import { animationCadence } from './riverCadence';
+
+const ReceiverTargets = lazy(() => import('./ReceiverControls').then(module => ({ default: module.ReceiverTargets })));
 
 const nickel = '#dbd6c9', steel = '#928d82', black = '#262422', trim = '#544e42';
 const movingControl = { staticMerge: 'receiver-control' };
@@ -341,7 +342,7 @@ export function VintageStereo({ player, focused, album, reducedMotion }: StereoP
       <mesh name="Fisher loudness" geometry={assets.button} userData={movingControl} position={[115, 38, player.settings.loudness ? 187 : 191]}>
         <meshStandardMaterial vertexColors color={player.settings.loudness ? '#ffb450' : steel} roughness={.38} metalness={.43} />
       </mesh>
-      {focused && <ReceiverTargets player={player} />}
+      {focused && <Suspense fallback={null}><ReceiverTargets player={player} /></Suspense>}
       <mesh name="Fisher FM AM dial and signal meter" position={[0, 65, 185.2]}>
         <planeGeometry args={[400, 96]} />
         <meshBasicMaterial map={active ? assets.lit : assets.unlit} toneMapped={false} />

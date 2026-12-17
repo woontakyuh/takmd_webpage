@@ -83,7 +83,7 @@ export type StudioSceneProps = {
   readonly progress: RefObject<number>;
   readonly selected: ExhibitId | null;
   readonly night: boolean;
-  readonly lighting: OfficeLight;
+  readonly lighting: OfficeLight & { readonly roomCommand?: number };
   readonly roomPalette: RoomLightPalette;
   readonly blindLift: BlindLift;
   readonly halo: { readonly power: number; readonly brightness: number; readonly temperature: number };

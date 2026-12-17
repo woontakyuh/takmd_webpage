@@ -77,15 +77,16 @@ function OfficeExperience(content: StudioContent) {
   const [viewCommand, setViewCommand] = useState<{ readonly sequence: number; readonly view: 0 | 1 | 2 | 3 | 4 }>({ sequence: 0, view: ACADEMIC_OFFICE ? 1 : 0 });
   const [lightMode, setLightMode] = useState<LightMode>('local');
   const localLighting = useOfficeLight(lightMode);
-  const [manualLights, setManualLights] = useState<boolean | null>(null);
+  const [{ value: manualLights, command }, setRoomLights] = useState<{ value: boolean | null; command: number }>({ value: null, command: 0 });
+  const setManualLights = (value: boolean | null) => setRoomLights(previous => ({ value, command: previous.command + 1 }));
   const [lightPreset, setLightPreset] = useState<LightPreset>('warm');
   const [roomBrightness, setRoomBrightness] = useState(1);
   const [haloSettings, setHaloSettings] = useState<HaloSettings>({ enabled: null, brightness: 0.65, temperature: 3500 });
   const [roomControl, setRoomControl] = useState<RoomControl | null>(null);
   const roomControlPanel = useRef<HTMLDivElement>(null);
   const lighting = useMemo(() => localLighting
-    ? { ...localLighting, sun: { ...localLighting.sun, lamp: (manualLights === null ? localLighting.sun.lamp : Number(manualLights)) * roomBrightness } }
-    : null, [localLighting, manualLights, roomBrightness]);
+    ? { ...localLighting, roomCommand: command, sun: { ...localLighting.sun, lamp: (manualLights === null ? localLighting.sun.lamp : Number(manualLights)) * roomBrightness } }
+    : null, [localLighting, command, manualLights, roomBrightness]);
   const halo = {
     power: (haloSettings.enabled === null ? localLighting?.sun.lamp ?? 0 : Number(haloSettings.enabled)) * haloSettings.brightness,
     brightness: haloSettings.brightness,

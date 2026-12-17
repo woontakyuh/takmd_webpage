@@ -5,7 +5,8 @@ import type { RoomLightPalette } from '../lightingPresets';
 import type { BlindLift } from '../types';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import type { MeshStandardMaterial, RectAreaLight } from 'three';
+import { useStandLamp } from './useStandLamp';
+import type { MeshBasicMaterial, MeshStandardMaterial, PointLight, RectAreaLight } from 'three';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { MantisFloor } from './MantisFloor';
 import { SigneFloor } from './SigneFloor';
@@ -33,11 +34,12 @@ export function WindowDaylight({ daylight, blindLift }: { readonly daylight: num
   </group>;
 }
 
-export function OfficeLighting({ power, palette, tvFocused, reducedMotion }: {
+export function OfficeLighting({ power, palette, tvFocused, reducedMotion, command }: {
+  readonly command?: number;
   readonly power: number; readonly palette: RoomLightPalette; readonly tvFocused: boolean; readonly reducedMotion: boolean;
 }) {
   return <group name="warm-office-lighting">
-    {ACADEMIC_OFFICE ? [-1, 1].map(s => <Lamp key={s} x={s * lampX} power={power} color={palette.color} />) : <>
+    {ACADEMIC_OFFICE ? [-1, 1].map(s => <Lamp command={command} key={s} x={s * lampX} power={power} color={palette.color} />) : <>
       <Movable id="mantis"><group position={[0, 0, TV_WALL_SHIFT]}><MantisFloor power={power} color={palette.color} /></group></Movable>
       <Movable id="signe"><SigneFloor power={power} palette={palette} /></Movable>
       <UnderStorageWash power={power} color={palette.gradient[0]} />
@@ -56,7 +58,19 @@ function painted(w:number, h:number, draw:(c:CanvasRenderingContext2D)=>void) {
   return texture;
 }
 
-function Lamp({x,power,color}:{x:number;power:number;color:string}){
+const rimOff = new Color('#c6b299'), rimOn = new Color('#ffe2b2');
+
+function Lamp({ x, power, color, command }: { x: number; power: number; color: string; command?: number }) {
+  const initial = useRef(power).current;
+  const initialRim = useMemo(() => new Color().lerpColors(rimOff, rimOn, initial), [initial]);
+  const bulb = useRef<PointLight>(null);
+  const linen = useRef<MeshStandardMaterial>(null);
+  const rims = useRef<(MeshBasicMaterial | null)[]>([]);
+  const handlers = useStandLamp(power, level => {
+    if (bulb.current) bulb.current.intensity = level * 3.8;
+    if (linen.current) linen.current.emissiveIntensity = level * 2.28;
+    for (const rim of rims.current) rim?.color.lerpColors(rimOff, rimOn, level);
+  }, command);
   const shade=useMemo(()=>painted(256,128,c=>{
     const g=c.createLinearGradient(0,0,0,128);
     g.addColorStop(0,'#ad9374');g.addColorStop(.47,'#efe3cf');g.addColorStop(1,'#bea584');
@@ -65,11 +79,14 @@ function Lamp({x,power,color}:{x:number;power:number;color:string}){
   }),[]);
   useEffect(()=>()=>shade.dispose(),[shade]);
   const body = useRef<Group>(null);
+  const lastOpacity = useRef(-1);
   useFrame(({ camera }) => {
     if (!body.current) return;
     const p = camera.position;
     const distance = Math.hypot(p.x - x, Math.max(0, p.y - 1.86), p.z - lampZ);
     const opacity = MathUtils.smoothstep(distance, 1.32, 1.84);
+    if (lastOpacity.current === opacity) return;
+    lastOpacity.current = opacity;
     body.current.visible = opacity > 0;
     body.current.traverse(part => {
       if (!(part instanceof Mesh)) return;
@@ -79,14 +96,15 @@ function Lamp({x,power,color}:{x:number;power:number;color:string}){
     });
   }, .5);
   return <group position={[x,.019,lampZ]} name="Linen floor lamp">
-    <group ref={body} userData={{ batchRoot: true }}>
+    <group ref={body} userData={{ batchRoot: true }} {...handlers}
+      raycast={() => lastOpacity.current < .2 ? false : undefined}>
     <mesh position={[0,.018,0]}><cylinderGeometry args={[.158,.175,.036,48]}/><meshStandardMaterial metalness={.76} color="#726961"/></mesh>
     {[-1,1].map(s=><Block color="#3b3835" key={s} position={[s*.073,.58,0]} size={[.014,1.11,.014]}/>)}
     <Block color="#3b3835" position={[0,1.14,0]} size={[.16,.018,.016]}/><Block color="#3b3835" position={[0,1.41,0]} size={[.014,.56,.014]}/>
-    <mesh position={[0,1.68,0]}><cylinderGeometry args={[.235,.24,.315,56,1,true]}/><meshStandardMaterial side={DoubleSide} map={shade} emissive={color} emissiveMap={shade} emissiveIntensity={.18 + power * 2.1}/></mesh>
-    {[-1,1].map(s=><mesh key={s} position={[0,1.68+s*.157,0]}><cylinderGeometry args={[.237,.238,.005,48]}/><meshBasicMaterial color={power > 0 ?'#ffe2b2':'#c6b299'} toneMapped={false}/></mesh>)}
+    <mesh position={[0,1.68,0]}><cylinderGeometry args={[.235,.24,.315,56,1,true]}/><meshStandardMaterial ref={linen} side={DoubleSide} map={shade} emissive={color} emissiveMap={shade} emissiveIntensity={initial * 2.28}/></mesh>
+    {[-1,1].map(s=><mesh key={s} position={[0,1.68+s*.157,0]}><cylinderGeometry args={[.237,.238,.005,48]}/><meshBasicMaterial ref={m => { rims.current[s > 0 ? 1 : 0] = m; }} color={initialRim} toneMapped={false}/></mesh>)}
     </group>
-    <pointLight position={[0,1.54,.04]} color={color} intensity={power * 3.8} distance={3.6} decay={2}/>
+    <pointLight ref={bulb} position={[0,1.54,.04]} color={color} intensity={initial * 3.8} distance={3.6} decay={2}/>
   </group>;
 }
 

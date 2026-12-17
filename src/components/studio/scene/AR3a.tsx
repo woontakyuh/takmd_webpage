@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { BoxGeometry, CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three';
 import { AR3A as B, AR3A_PAIR, cabinetY, supportY } from './AR3aLayout';
 import { block, join, useDisposeGeometry } from './SeatingGeometry';
+import { useGrille, type ReadBass } from './useGrille';
 import { Block } from './Primitives';
 
 function finish(kind: 'walnut' | 'linen' | 'badge') {
@@ -100,14 +101,15 @@ function standGeometry() {
   return join(parts);
 }
 
-export function AR3aPair() {
+export function AR3aPair({ readBass }: { readBass?: ReadBass }) {
   const surfaces = useMemo(() => ({ wood: finish('walnut'), cloth: finish('linen'), badge: finish('badge') }), []);
   useEffect(() => () => Object.values(surfaces).forEach(texture => texture.dispose()), [surfaces]);
   const geometry = useMemo(() => ({ stand: standGeometry(), frame: frameGeometry() }), []);
   useDisposeGeometry(geometry);
+  const grille = useGrille(surfaces.cloth, readBass);
   const front = B.depth / 2 - .018;
   return <group name="Acoustic Research AR-3a stereo pair">
-    {AR3A_PAIR.map(speaker => <group key={speaker.channel} name={`AR-3a ${speaker.channel}`}
+    {AR3A_PAIR.map((speaker, index) => <group key={speaker.channel} name={`AR-3a ${speaker.channel}`}
       position={[...speaker.position]} rotation={[0, speaker.rotation, 0]}>
       <mesh name="Black steel speaker stand" geometry={geometry.stand} castShadow receiveShadow>
         <meshStandardMaterial color="#292825" metalness={.48} roughness={.48} />
@@ -118,9 +120,9 @@ export function AR3aPair() {
         <mesh name="Mitred walnut surround" geometry={geometry.frame} position={[0, 0, front]} castShadow receiveShadow>
           <meshStandardMaterial color="#e6d1c3" map={surfaces.wood} roughness={.46} />
         </mesh>
-        <Block size={[B.width - .063, B.height - .063, .004]} position={[0, 0, front + .002]}
-          color="#ffffff" texture={surfaces.cloth} radius={.0015} roughness={.96}
-          material={{ bumpMap: surfaces.cloth, bumpScale: .00025 }} />
+        <mesh name={`AR-3a ${speaker.channel} linen grille`} ref={mesh => { grille.meshes[index] = mesh; }}
+          userData={{ batchRoot: true }} position={[0, 0, front + .004]} castShadow receiveShadow
+          geometry={grille.geometry[index]} material={grille.material} />
         <mesh name="AR 3a brass badge" position={[-.121, .267, front + .0046]}>
           <planeGeometry args={[.042, .021]} />
           <meshStandardMaterial map={surfaces.badge} metalness={.42} roughness={.38} />

@@ -6,7 +6,6 @@ import { LoungeSofa } from './LoungeSofa';
 import { EamesLounge } from './EamesLounge';
 import { NoguchiTable } from './NoguchiTable';
 import { StereoPlayer } from './StereoPlayer';
-import { AR3aPair } from './AR3a';
 import { ROOM } from './config';
 
 export function preloadLounge() {
@@ -23,6 +22,5 @@ export function OfficeLounge({ reducedMotion, night }: { readonly night: boolean
     </group></Movable>
 
     <StereoPlayer reducedMotion={reducedMotion} />
-    <AR3aPair />
   </group>;
 }

@@ -25,7 +25,7 @@ export function RoomContents(props: StudioSceneProps & { readonly phone: boolean
     {RIVER_SHELL && <WindowDaylight daylight={props.daylight} blindLift={props.blindLift} />}
     <Furniture {...props} lamp={props.lighting.sun.lamp} />
     {(RIVER_SHELL || !ACADEMIC_OFFICE) && <OfficeLounge night={props.night} reducedMotion={props.reducedMotion} />}
-    <OfficeLighting palette={props.roomPalette} power={props.lighting.sun.lamp} tvFocused={props.selected === 'education'} reducedMotion={props.reducedMotion} />
+    <OfficeLighting command={props.lighting.roomCommand} palette={props.roomPalette} power={props.lighting.sun.lamp} tvFocused={props.selected === 'education'} reducedMotion={props.reducedMotion} />
     <RoomSwitches lit={props.lighting.sun.lamp > 0} blinds={props.blindLift} onControl={props.onRoomControl} panel={props.roomControlPanel} />
     <group {...library}><BookshelfBooks selected={props.selected} selectedBook={props.selectedBook} pageIndex={props.bookPageIndex} reducedMotion={props.reducedMotion} onBookSelect={props.onBookSelect} onBookStep={props.onBookStep} onApproach={props.onBookshelfApproach} shelfReady={props.bookshelfReady} onShelfReady={props.onBookshelfReady} /></group>
     <CalendarClock reducedMotion={props.reducedMotion} />
