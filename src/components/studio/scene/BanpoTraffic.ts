@@ -10,11 +10,11 @@ import { JAMSU, jamsuHeight } from './BanpoJamsu';
 
 const samples = 1024;
 const routes = [
-  { name: 'Banpo', points: banpoSpine.map(([, x, y]) => [x, y, 21]), lanes: [4.4, 10.4], speed: 18, spacing: 37 },
+  { name: 'Banpo', points: banpoSpine.map(([, x, y]) => [x, y, 21]), lanes: [2.25, 9.45], speed: 18, spacing: 37 },
   { name: 'Jamsu', points: Array.from({ length: JAMSU.length / 15 + 1 }, (_, i) =>
-    [...bridgePoint(JAMSU.southStation + i * 15), jamsuHeight(i * 15)]), lanes: [2.8], speed: 10, spacing: 41 },
-  { name: 'Olympic-daero', points: expressways[0], lanes: [4], speed: 23, spacing: 53 },
-  { name: 'Gangbyeonbuk-ro', points: expressways[1], lanes: [4], speed: 21, spacing: 53 },
+    [...bridgePoint(JAMSU.southStation + i * 15), jamsuHeight(i * 15)]), lanes: [2.8], speed: 10, spacing: 30 },
+  { name: 'Olympic-daero', points: expressways[0], lanes: [2.25], speed: 23, spacing: 53 },
+  { name: 'Gangbyeonbuk-ro', points: expressways[1], lanes: [2.25], speed: 21, spacing: 53 },
   ...crossings.filter(r => !r.kind.startsWith('rail') && !['Dangsan', 'Magok'].includes(r.name))
     .map(({ name, from, to, kind }) => ({
       name, points: [from, to].map(p => [...p, crossingHeight(name)]),
@@ -44,10 +44,13 @@ function sampleRoute(points: number[][], table: Float32Array, row: number) {
 const vertexShader = `
   uniform sampler2D roads;
   ${riverProjection}
-  uniform float time;
+  uniform float time, density;
   attribute vec4 lane;
   varying vec3 pane, body, local;
   void main() {
+    // Stable per-vehicle sampling. Signed velocities reverse both the
+    // headlamps and the right-hand lane offset on the return carriageway.
+    if (fract(float(gl_InstanceID) * .618034) > density) { gl_Position=vec4(2.,2.,2.,1.); return; }
     float distanceAlong = fract(lane.y + time * lane.z) * ${samples}.;
     ivec2 address = ivec2(min(floor(distanceAlong), ${samples - 1}.), lane.x);
     vec3 a = texelFetch(roads, address, 0).xyz;
@@ -108,8 +111,9 @@ export function createBanpoTraffic(uniforms: TrafficUniforms) {
   const pixels = new Float32Array((samples + 1) * routes.length * 4);
   const roads = new DataTexture(pixels, samples + 1, routes.length, RGBAFormat, FloatType);
   roads.needsUpdate = true;
+  const density = { value: 1 };
   const material = new ShaderMaterial({
-    uniforms: { ...uniforms, roads: { value: roads } }, vertexShader, fragmentShader,
+    uniforms: { ...uniforms, density, roads: { value: roads } }, vertexShader, fragmentShader,
     side: DoubleSide, toneMapped: false,
   });
   let seed = 737;
@@ -129,6 +133,18 @@ export function createBanpoTraffic(uniforms: TrafficUniforms) {
     }
     return { name, length, first, count: lanes.length / 4 - first };
   });
+  const base = lanes.length / 4;
+  // The additional rows are tails of the same immutable instance buffer.
+  // Draw them only in a close view without recreating the visible traffic.
+  for (const id of [0, 2, 3]) {
+    const { length } = metadata[id];
+    const { speed, spacing } = routes[id];
+    const count = Math.floor(length / spacing);
+    for (const sign of [-1, 1]) for (const offset of id === 0 ? [5.85, 13.05] : [6.25]) {
+      const phase = random();
+      for (let i = 0; i < count; i++) lanes.push(id, (phase + (i + random() * .5) / count) % 1, speed * sign / length, offset);
+    }
+  }
   const geometry = vehicleBody();
   geometry.setAttribute('lane', new InstancedBufferAttribute(new Float32Array(lanes), 4));
   const mesh = new InstancedMesh(geometry, material, lanes.length / 4);
@@ -147,5 +163,11 @@ export function createBanpoTraffic(uniforms: TrafficUniforms) {
   function simplify(active: boolean) {
     geometry.setDrawRange(active ? detailed : 0, active ? geometry.index!.count - detailed : detailed);
   }
-  return { mesh, simplify, dispose() { mesh.dispose(); geometry.dispose(); material.dispose(); roads.dispose(); } };
+  const fullCount = mesh.count;
+  function setFlow(close: boolean, flow: number) {
+    mesh.count = close ? fullCount : base;
+    density.value = flow;
+  }
+  setFlow(false, 1);
+  return { mesh, simplify, setFlow, dispose() { mesh.dispose(); geometry.dispose(); material.dispose(); roads.dispose(); } };
 }

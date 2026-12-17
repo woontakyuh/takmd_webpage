@@ -1,5 +1,5 @@
 import { riverProjection, glassOpening } from './riverProjection';
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { BackSide, Box3, Color, DoubleSide, Frustum, Matrix4, PerspectiveCamera, ShaderMaterial, Vector3, Vector4 } from 'three';
 import type { Group, WebGLRenderer } from 'three';
@@ -9,9 +9,10 @@ import { createRiverCuller } from './riverSectors';
 import { setRiverUploadEnabled, streamRiver } from './streamRiver';
 import { useRoomReady } from './DeferredAssets';
 import { useSceneInspection } from './SceneInspection';
-import { cameraMoving } from './motionIdle';
+import { cameraMoving, useIdleDetail, whenMotionIdle } from './motionIdle';
 import { ROOM } from './config';
 import { useRenderTier } from './Device';
+import { riverTime } from './riverTime';
 import { createBanpoTraffic } from './BanpoTraffic';
 
 const { leftX, farZ, window: opening } = ROOM.architecture;
@@ -91,7 +92,7 @@ const vertexShader = `
 `;
 
 const fragmentShader = `
-  uniform float night, time;
+  uniform float night, time, waterDetail;
   ${glassOpening}
   uniform vec3 horizon;
   varying vec3 geo, pane;
@@ -162,11 +163,24 @@ const fragmentShader = `
       float city = pow(hash(vec2(floor(across * 52. + ripple * .8), 1.)), 3.);
       vec3 day = mix(vec3(.16,.48,.58), vec3(.53,.73,.79), smoothstep(500., 3300., reach));
       color = mix(day, vec3(.055,.15,.25), night) + (.019 * wave + .07 * (ripple - .5)) * detail;
+      // Average out subpixel ripples at a grazing angle, but preserve the
+      // much broader, slowly moving bands visible between distant buildings.
+      color += .014 * (1. - detail) * (1. - night) * sin(reach*.012 + geo.x*.018 + .92*time);
       color += vec3(1.,.65,.25) * glint * (.24 + .74 * ripple) * night;
       color += vec3(.38,.57,.88) * exp(-dongjak * .021) * ripple * night;
       color += (vec3(1.,.57,.22) * exp(-hannam*.027) + vec3(.92,.28,.18)*exp(-dongho*.027) +
         vec3(.31,.67,.97)*exp(-seongsu*.025)) * ripple * night;
       color += vec3(.86,.82,.73) * city * pow(ripple, 3.) * night * smoothstep(650., 1600., reach);
+      if (waterDetail > 0.) {
+        float chop = .52 * sin(dot(geo.xz,vec2(.41,.27)) + 1.65*time) +
+                     .48 * sin(dot(geo.xz,vec2(-.13,.65)) - time);
+        float sparkle = smoothstep(.68,.98,.55*chop+.45*ripple);
+        float wake = hash(floor(vec2(across*185. + chop,reach*.93 + time*.47)));
+        vec3 specular = vec3(.98,.92,.75) * (sparkle + .05*wake);
+        vec3 reflected = vec3(1.,.67,.28) * glint * (wake+.3) +
+                         vec3(.45,.71,1.) * city * wake;
+        color += waterDetail * mix(specular*.43,reflected*.52,night) * (.33+.67*detail);
+      }
       color *= mix(.58, 1., smoothstep(0., 35., abs(distanceToBridge)));
     }
     float fog = .33 * smoothstep(650., 6000., reach) + .65 * smoothstep(4200., 19900., reach);
@@ -194,10 +208,14 @@ const skyFragment = `
   }
 `;
 
-type Props = { readonly sky: readonly [string, string]; readonly night: number; readonly ambient: boolean; readonly phone: boolean };
+type Props = { readonly sky: readonly [string, string]; readonly night: number; readonly ambient: boolean; readonly glassOpen: boolean; readonly phone: boolean };
 
-export function BanpoDiorama({ sky, night, ambient, phone }: Props) {
-  const close = useSceneInspection().inspection?.id === 'window';
+export function BanpoDiorama({ sky, night, ambient, phone, glassOpen }: Props) {
+  const { inspection } = useSceneInspection();
+  // Keep the normal car and skyline budget through the approach. On slow
+  // rasterizers the extra lanes alone can stall the first seated frames.
+  const close = useIdleDetail(glassOpen && (inspection?.id === 'window' || inspection?.seat === 'eames'));
+  const lastTick = useRef<number | null>(null);
   const tier = useRenderTier();
   const low = tier === 'low';
   const reduced = low || phone;
@@ -210,6 +228,8 @@ export function BanpoDiorama({ sky, night, ambient, phone }: Props) {
   const invalidate = useThree(state => state.invalidate);
   const uniforms = useMemo(() => ({
     time: { value: 0 },
+    waterDetail: { value: 0 },
+    fountain: { value: 0 },
     zenith: { value: new Color() },
     horizon: { value: new Color() },
     night: { value: 0 },
@@ -232,6 +252,27 @@ export function BanpoDiorama({ sky, night, ambient, phone }: Props) {
   }, [trees]);
   const traffic = useMemo(() => createBanpoTraffic(uniforms), [uniforms]);
   useLayoutEffect(() => traffic.dispose, [traffic]);
+  useEffect(() => {
+    let timer: number;
+    const sync = () => {
+      const now = new Date();
+      const local = riverTime(now);
+      traffic.setFlow(close, local.density);
+      uniforms.fountain.value = Number(local.fountain);
+      timer = window.setTimeout(sync, 60000 - now.getTime() % 60000);
+    };
+    const visibility = () => {
+      lastTick.current = null;
+      window.clearTimeout(timer);
+      if (!document.hidden) sync();
+    };
+    sync();
+    document.addEventListener('visibilitychange', visibility);
+    return () => {
+      document.removeEventListener('visibilitychange', visibility);
+      window.clearTimeout(timer);
+    };
+  }, [close, traffic, uniforms]);
   useLayoutEffect(() => () => {
     Object.values(geometry).forEach(batch => batch.dispose());
   }, [geometry]);
@@ -260,12 +301,28 @@ export function BanpoDiorama({ sky, night, ambient, phone }: Props) {
     const timer = window.setTimeout(() => { stop = start(); }, 380);
     return () => { clearTimeout(timer); stop?.(); };
   }, [ready, material, invalidate, cull, low, clip]);
+  const getScene = useThree(state => state.get);
+  useEffect(() => {
+    if (!ready || !close || !group.current) return;
+    const root = group.current;
+    let cancelled = false;
+    let dispose: (() => void) | undefined;
+    const cancel = whenMotionIdle(() => {
+      void import('./streamCloseRiver').then(({ streamCloseRiver }) => {
+        if (!cancelled) dispose = streamCloseRiver(root, getScene(), uniforms, cull, low ? clip : undefined);
+      }).catch(error => { if (!cancelled) console.warn('Han close view unavailable', error); });
+    });
+    return () => { cancelled = true; cancel(); dispose?.(); };
+  }, [ready, close, getScene, uniforms, cull, low, clip]);
   const bounds = low ? { onBeforeRender: clip.onBeforeRender, onAfterRender: clip.onAfterRender } : {};
   useFrame(({ camera, gl }) => {
     if (group.current) {
       setRiverUploadEnabled(group.current, !cameraMoving());
       group.current.visible = !(camera instanceof PerspectiveCamera) || clip.update(camera, gl);
       if (group.current.visible) {
+        // The scissor is expressed as the inverse of its viewport fraction.
+        // A sliver at the TV wall does not need full-window redraw cadence.
+        group.current.userData.narrowGlazing = clip.crop.elements[0] * clip.crop.elements[5] > 10;
         cull(group.current, camera);
         // The skyline already includes the building masses. Skip subpixel
         // balcony trim in the reduced moving view and restore it on settle.
@@ -274,7 +331,15 @@ export function BanpoDiorama({ sky, night, ambient, phone }: Props) {
         }
       }
     }
-    if (ambient) uniforms.time.value = performance.now() / 1000;
+    // Advance the shared river clock only across visible draws. A hidden
+    // tab or an inspection must not accumulate a jump on the next draw.
+    const now = performance.now();
+    if (ambient && group.current?.visible && !document.hidden) {
+      const dt = lastTick.current == null ? 0 : now - lastTick.current;
+      if (dt < 500) uniforms.time.value += dt / 1000;
+      lastTick.current = now;
+    } else lastTick.current = null;
+    uniforms.waterDetail.value = close ? (reduced ? .4 : 1) : 0;
     const detail = group.current?.userData.detail;
     const streaming = detail && detail.uploaded < detail.expected;
     traffic.simplify(low && !close && (cameraMoving() || streaming));

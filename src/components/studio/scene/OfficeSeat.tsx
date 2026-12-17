@@ -1,5 +1,5 @@
 import { useThree } from '@react-three/fiber';
-import { type ReactNode, useRef } from 'react';
+import { startTransition, type ReactNode, useRef } from 'react';
 import { MathUtils, Vector3, type Group } from 'three';
 import { useArrangement } from '../arrangement';
 import { useSceneAction } from './useSceneAction';
@@ -51,12 +51,14 @@ export function OfficeSeat({ seat, children }: { seat: SeatName; children: React
       // Keep the listening vertex. A shorter pivot lets the view yaw in
       // place, even when the gaze passes through the glass.
       const yaw = sofa ? 0 : view.yaw;
-      setInspection({
+      // The inspection context reaches the whole office. Let React yield
+      // between subtrees while preparing the first seated frame.
+      startTransition(() => setInspection({
         id: 'seat-' + seat,
         seat,
         position: eye.toArray(),
         target: [eye.x + Math.sin(yaw), eye.y - (sofa ? 0.025 : view.drop), eye.z + Math.cos(yaw)],
-      });
+      }));
     },
   });
   return (

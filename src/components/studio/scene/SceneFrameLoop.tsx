@@ -10,10 +10,9 @@ import type { RenderTier } from './renderTier';
 import { motionSurface } from './motionSurface';
 import { demandFrames, gestureWindow, motionBudget } from './frameCadence';
 
-export function SceneFrameLoop({ active, settled, riverVisible, windowView, minimumTier, software, onTierChange }: {
+export function SceneFrameLoop({ active, settled, riverVisible, minimumTier, software, onTierChange }: {
   readonly active: boolean;
   readonly settled: boolean;
-  readonly windowView: boolean;
   readonly riverVisible: boolean;
   readonly software: boolean;
   readonly minimumTier: 'low' | 'mid';
@@ -63,9 +62,13 @@ export function SceneFrameLoop({ active, settled, riverVisible, windowView, mini
     const visible = riverVisibility(scene);
     const river = settled;
     const canAnimate = () => river && throughWindow.current && !document.hidden && !gesture.busy && visible(camera);
-    let ambientPending = false;
-    const ambient = riverCadence(windowView ? 'high' : tier, !windowView && phone, () => {
+    let ambientPending = false, skipNarrow = false;
+    const ambient = riverCadence(tier, phone, () => {
       if (!canAnimate()) return ambient.stop();
+      if (software && scene.getObjectByName('Banpo diorama')?.userData.narrowGlazing) {
+        skipNarrow = !skipNarrow;
+        if (skipNarrow) return ambient.schedule(true);
+      } else skipNarrow = false;
       ambientPending = true;
       loop.wake();
     }, window);
@@ -200,7 +203,7 @@ export function SceneFrameLoop({ active, settled, riverVisible, windowView, mini
       for (const event of events) window.removeEventListener(event, input, true);
       for (const event of updates) window.removeEventListener(event, refresh, true);
     };
-  }, [active, get, phone, settled, tier, sample, software, windowView, onTierChange]);
+  }, [active, get, phone, settled, tier, sample, software, onTierChange]);
   // Imperative prop effects (lighting, camera commands, reader state) may
   // change no JSX attributes, so wake on their parent commit as well.
   useLayoutEffect(() => {

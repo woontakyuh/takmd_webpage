@@ -70,3 +70,31 @@ test('sampled vehicle paths follow actual bridge decks, Jamsu crest and both exp
   Object.values(geometry).forEach(g => g.dispose());
   dispose();
 });
+
+test('a close view adds opposing lanes on the same buffers without resetting the river clock', () => {
+  const { mesh, uniforms, setFlow, dispose } = setup();
+  const base = mesh.count;
+  const lane = mesh.geometry.getAttribute('lane');
+  const matrix = mesh.instanceMatrix;
+  const versions = [lane.version, matrix.version];
+  uniforms.time.value = 42;
+  setFlow(true, .85);
+  expect(mesh.count).toBeGreaterThan(base);
+  const lanes = new Set();
+  for (let i = base; i < mesh.count; i++) {
+    lanes.add([lane.getX(i), Math.sign(lane.getZ(i)), lane.getW(i).toFixed(2)].join('/'));
+  }
+  for (const sign of [-1, 1]) {
+    for (const [route, offset] of [[0, '5.85'], [0, '13.05'], [2, '6.25'], [3, '6.25']]) {
+      expect(lanes.has([route, sign, offset].join('/'))).toBe(true);
+    }
+  }
+  expect(mesh.material.uniforms.density.value).toBe(.85);
+  setFlow(false, .45);
+  expect(mesh.count).toBe(base);
+  expect(mesh.material.uniforms.time.value).toBe(42);
+  expect(mesh.geometry.getAttribute('lane')).toBe(lane);
+  expect(mesh.instanceMatrix).toBe(matrix);
+  expect([lane.version, matrix.version]).toEqual(versions);
+  dispose();
+});

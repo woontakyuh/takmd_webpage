@@ -58,7 +58,7 @@ export function StudioScene(props: StudioSceneProps & {
   const windowView = inspection?.id === 'window';
   const shades = windowView ? 'stacked' : props.shades;
   const ambient = RIVER_SHELL && props.roomReady && props.entry === 'complete' && !props.reducedMotion
-    && !props.paused && !props.selected && !props.focused && !props.readingObject && (!inspection || windowView);
+    && !props.paused && !props.selected && !props.focused && !props.readingObject && (!inspection || windowView || !!inspection.seat);
   const [tier, setTier] = useState<RenderTier>(hardware.tier);
   useEffect(() => {
     document.documentElement.dataset.tier = tier;
@@ -128,10 +128,10 @@ export function StudioScene(props: StudioSceneProps & {
       <RoomReadyProvider ready={props.roomReady}>
       <GuidedViewProvider section={props.guidedSection ?? null}>
       <SceneFrameLoop active={!props.contextLost && visible && (!props.paused || !props.roomReady)} settled={props.roomReady && (props.entry === 'complete' || props.entry === 'reading')}
-        riverVisible={ambient && shades !== 'closed'} windowView={windowView}
+        riverVisible={ambient && shades !== 'closed'}
         minimumTier={hardware.minimum} software={hardware.software} onTierChange={hardware.forced || hardware.software ? undefined : setTier} />
       <Suspense fallback={null}>
-        {RIVER_SHELL && <RiverView night={props.night ? 1 : .65 * (1 - MathUtils.smoothstep(sun.altitude, -4, 6))} sky={sun.windowSky} ambient={ambient} />}
+        {RIVER_SHELL && <RiverView night={props.night ? 1 : .65 * (1 - MathUtils.smoothstep(sun.altitude, -4, 6))} sky={sun.windowSky} glassOpen={shades !== 'closed'} ambient={ambient && shades !== 'closed'} />}
         <OfficeDetails {...props} shades={shades} phone={mobile} daylight={skyFill} />
         <CameraRig {...props} reading={props.selected !== null} selected={props.focused ?? props.selected} />
         <OfficeRenderer software={hardware.software} lighting={props.lighting} environmentIntensity={0.12 + skyFill * (0.2 + windowOpen * 0.38)} />
