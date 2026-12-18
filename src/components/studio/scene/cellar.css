@@ -137,8 +137,9 @@ html[data-tier='low'] .bar-catalog :is(header, nav, article) {
     500 14px 'Inter Variable',
     sans-serif;
 }
-.cellar canvas {
-  width: 24%;
+.cellar-print {
+  width: 29%;
+  border-radius: 4px;
   height: auto;
   align-self: center;
   flex: none;

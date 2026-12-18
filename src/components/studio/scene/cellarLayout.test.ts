@@ -107,7 +107,9 @@ test('every displayed product has a measured silhouette and a separate print', (
   for (const b of bottles) {
     const p = profile(b);
     assert.equal(atob(p.radii).length, 65);
-    assert.equal(atob(p.tones).length, 72);
+    assert.ok(p.print[0] >= p.seal && p.print[0] < p.print[1] && p.print[1] <= 1);
+    assert.ok(p.print[2] > 0 && p.print[2] <= 1);
+    for (const tint of [p.liquid, p.foil]) assert.match(tint, /^#[a-f0-9]{6}$/);
     assert.ok(p.w > 0 && p.h > 0);
     if (chilled.includes(b)) assert.ok(p.h / p.w > 3.25);
   }

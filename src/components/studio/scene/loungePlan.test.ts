@@ -19,7 +19,10 @@ test('the swivel envelope clears the coffee table, sofa and wall', () => {
 test('both sets of labels share one bounded atlas', () => {
   const bytes = readFileSync(new URL('../../../../public/studio/lounge/cellar.webp', import.meta.url));
   assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
-  assert.ok(bytes.length < 64 * 1024);
+  assert.ok(bytes.length < 1024 * 1024);
+  assert.equal(bytes.toString('ascii', 12, 16), 'VP8X');
+  assert.equal(bytes.readUIntLE(24, 3) + 1, 6 * 256);
+  assert.equal(bytes.readUIntLE(27, 3) + 1, 6 * 320);
 });
 
 test('a pulled-out chair still leaves a 90 cm rear aisle at every turn', () => {

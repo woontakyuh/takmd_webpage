@@ -1,8 +1,9 @@
 import { useRenderTier } from './Device';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { ReactNode } from 'react';
-import { AdditiveBlending, BackSide, Color, DataTexture, LinearFilter, Object3D } from 'three';
+import { AdditiveBlending, Color, Object3D } from 'three';
 import type { InstancedMesh, Texture } from 'three';
+import { shelfWash } from './shelfWash';
 import { shelfWarm } from './shelfLighting';
 import { librarySample } from './officeFinishes';
 import { modularParts } from './modularParts';
@@ -13,8 +14,8 @@ const sample = librarySample === 'S0' ? null : modularParts();
 const parts = sample ?? shelfParts();
 const panels = [...parts.panels, ...parts.trim];
 
-function Batch({ name, items, children, shadow = true, decal = false }: {
-  name: string; items: readonly Part[]; children: ReactNode; shadow?: boolean; decal?: boolean;
+function Batch({ name, items, children, shadow = true }: {
+  name: string; items: readonly Part[]; children: ReactNode; shadow?: boolean;
 }) {
   const ref = useRef<InstancedMesh>(null);
   useLayoutEffect(() => {
@@ -33,31 +34,12 @@ function Batch({ name, items, children, shadow = true, decal = false }: {
     mesh.computeBoundingSphere();
   }, [items]);
   return <instancedMesh ref={ref} name={name} args={[undefined, undefined, items.length]}
-    castShadow={shadow} receiveShadow={shadow} {...(decal && { raycast: () => undefined })}>{children}</instancedMesh>;
-}
-
-function backlight() {
-  const width = 96, height = 96;
-  const data = new Uint8Array(width * height * 4);
-  for (let row = 0; row < height; row++) {
-    const drop = 1 - (row + .5) / height;
-    const spread = .58 + drop * .42;
-    const falloff = (1 - Math.exp(-drop * 28)) * Math.exp(-drop * 3.8) * (1 - drop ** 4);
-    for (let col = 0; col < width; col++) {
-      const x = Math.abs(2 * (col + .5) / width - 1);
-      const edge = (1 - x ** 6) * Math.exp(-((x / spread) ** 4) * .43);
-      data.set([255, 255, 255, Math.round(255 * falloff * edge)], 4 * (row * width + col));
-    }
-  }
-  const map = new DataTexture(data, width, height);
-  map.magFilter = map.minFilter = LinearFilter;
-  map.needsUpdate = true;
-  return map;
+    castShadow={shadow} receiveShadow={shadow}>{children}</instancedMesh>;
 }
 
 export function DisplayShelving({ lamp, wood }: { readonly lamp: number; readonly wood: Texture }) {
   const low = useRenderTier() === 'low';
-  const wash = useMemo(backlight, []);
+  const wash = useMemo(() => shelfWash(parts.washes), []);
   useEffect(() => () => wash.dispose(), [wash]);
   const chrome = <meshStandardMaterial metalness={1} roughness={.18} envMapIntensity={sample ? .94 : .65} />;
   return <group name="Custom chrome and white display shelves">
@@ -89,10 +71,9 @@ export function DisplayShelving({ lamp, wood }: { readonly lamp: number; readonl
       <planeGeometry />
       <meshStandardMaterial emissive={shelfWarm} emissiveIntensity={lamp * .65} roughness={.75} />
     </Batch>
-    <Batch name="Shelf indirect wash" items={parts.washes} shadow={false} decal>
-      <planeGeometry />
-      <meshBasicMaterial map={wash} side={BackSide} color={shelfWarm} transparent depthWrite={false}
+    <mesh name="Shelf indirect wash" geometry={wash.geometry} raycast={() => undefined}>
+      <meshBasicMaterial map={wash.map} color={shelfWarm} transparent depthWrite={false}
         blending={AdditiveBlending} opacity={lamp * .42} toneMapped={false} />
-    </Batch>
+    </mesh>
   </group>;
 }

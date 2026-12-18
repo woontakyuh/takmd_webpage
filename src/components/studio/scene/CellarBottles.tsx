@@ -2,12 +2,13 @@ import { useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useRenderTier } from './Device';
 import { chilled, spirits } from './cellarLayout';
-import { applyPrints, makeRack, preview, prints } from './cellarPrint';
+import { makeRack } from './cellarPrint';
+import { cellarMaterial, type CellarPrints } from './cellarMaterial';
 import { useSceneAction } from './useSceneAction';
 
 export function CellarBottles({
   cold = false,
-  loadPrints,
+  prints,
   power,
   selected,
   open,
@@ -16,7 +17,7 @@ export function CellarBottles({
   choose,
 }: {
   cold?: boolean;
-  loadPrints: boolean;
+  prints: CellarPrints;
   power: number;
   selected: number;
   open: boolean;
@@ -30,34 +31,18 @@ export function CellarBottles({
   const invalidate = useThree((s) => s.invalidate);
   const list = cold ? chilled : spirits;
   const rack = useMemo(() => makeRack(list, cold, low), [list, cold, low]);
-  const map = useMemo(() => preview(list), [list]);
+  const material = useMemo(() => cellarMaterial(prints), [prints]);
   useEffect(() => () => rack.geometry.dispose(), [rack]);
-  useEffect(() => () => map.dispose(), [map]);
+  useEffect(() => () => material.dispose(), [material]);
   useLayoutEffect(() => {
     rack.select(selected);
     invalidate();
   }, [selected, rack, invalidate]);
-  useEffect(() => {
-    if (!loadPrints) return;
-    let active = true;
-    prints()
-      .then((image) => {
-        if (active) {
-          applyPrints(map, image);
-          invalidate();
-        }
-      })
-      .catch(() => {
-        /* Keep the local label artwork offline. */
-      });
-    return () => {
-      active = false;
-    };
-  }, [loadPrints, map, invalidate]);
-  const light = 0.85 + power * 0.28;
+  material.userData.lamp.value = power;
   return (
     <mesh
       geometry={rack.geometry}
+      material={material}
       name={cold ? 'Wine rack' : 'Spirit bottles'}
       userData={{ spans: rack.spans }}
       {...bottle.handlers}
@@ -65,8 +50,6 @@ export function CellarBottles({
         picked.current = rack.spans.findIndex((span) => event.face!.a < span.end);
         bottle.handlers.onPointerDown(event);
       }}
-    >
-      <meshBasicMaterial map={map} color={[light, light, light]} toneMapped={false} />
-    </mesh>
+    />
   );
 }
