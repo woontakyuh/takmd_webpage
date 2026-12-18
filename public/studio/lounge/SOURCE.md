@@ -1,6 +1,6 @@
 # Cellar label and capsule sources
 
-Front print crops in atlas order. The 11 local product photographs are documented in [the whisky source list](../../models/whisky/SOURCE.md). Each face is unwrapped using its measured contour. Only label and closure regions enter the WebP. No personal photographs are included. Dimensions below use the normalized 250-unit source height.
+Front print crops in ID order. Spirits 0–16 and wine 17–35 each use a separate four-column, five-row atlas. Label details retain their original 256-pixel width. The 11 local product photographs are documented in [the whisky source list](../../models/whisky/SOURCE.md). Each face is unwrapped using its measured contour. Only label and closure regions enter the WebP. No personal photographs are included. Dimensions below use the normalized 250-unit source height.
 
 | Tile | Product | Front photo | Print bounds |
 |---|---|---|---|

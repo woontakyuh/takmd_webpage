@@ -1,7 +1,8 @@
 import { BufferGeometry, Float32BufferAttribute, Color } from 'three';
 import { dimensions, profile, slot, type Bottle } from './cellarLayout';
 
-export const atlasUrl = '/studio/lounge/cellar.webp';
+export const atlasUrl = (cold: boolean) => '/studio/lounge/' + (cold ? 'wine' : 'spirits') + '.webp';
+export const labelUrl = (b: Bottle) => '/studio/lounge/labels/' + profile(b).index + '.webp';
 const profiles = new Map<string, number[]>();
 export function outline(b: Bottle) {
   const key = profile(b).radii;

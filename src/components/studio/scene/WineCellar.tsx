@@ -1,8 +1,8 @@
 import { BookBar } from './BookBar';
 import { createCellarPrints, type CellarPrints } from './cellarMaterial';
-import { CanvasTexture, Vector3, SRGBColorSpace } from 'three';
+import { CanvasTexture, SRGBColorSpace } from 'three';
 import { Html } from '@react-three/drei';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useThree } from '@react-three/fiber';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { cellarWidth, clearWidth } from './cellarWidth';
 import { cellarX } from './shelfLayout';
@@ -44,39 +44,24 @@ function rackWash() {
 type Props = { lamp: number; reducedMotion: boolean };
 export function WineCellar(props: Props) {
   const invalidate = useThree((s) => s.invalidate);
-  const prints = useMemo(() => createCellarPrints(invalidate), [invalidate]);
-  useEffect(() => () => prints.dispose(), [prints]);
-  const centre = useMemo(() => new Vector3(...onLibrary([cellarX, 1.3, 3.08])), []);
-  const screen = useMemo(() => new Vector3(), []);
-  // A manually zoomed visitor should see the plates even without clicking.
-  // The entry pose looks away from the shelves. Ignore the renderer's warm-up probes.
-  useFrame(({ camera }) => {
-    if (prints.pending || prints.ready.value) return;
-    screen.copy(centre).project(camera);
-    if (
-      screen.z < 1 &&
-      screen.z > -1 &&
-      Math.abs(screen.x) < 0.92 &&
-      Math.abs(screen.y) < 0.95 &&
-      camera.position.distanceTo(centre) < 3.2 * camera.zoom
-    )
-      prints.load();
-  });
+  const spirits = useMemo(() => createCellarPrints(false, invalidate), [invalidate]);
+  const wine = useMemo(() => createCellarPrints(true, invalidate), [invalidate]);
+  useEffect(() => () => { spirits.dispose(); wine.dispose(); }, [spirits, wine]);
   return (
     <>
-      <CellarSection prints={prints} {...props} cold />
-      <CellarSection prints={prints} {...props} cold={false} />
+      <CellarSection prints={wine} other={spirits} {...props} cold />
+      <CellarSection prints={spirits} other={wine} {...props} cold={false} />
     </>
   );
 }
 
-function CellarSection({ lamp, reducedMotion, cold, prints }: Props & { cold: boolean; prints: CellarPrints }) {
+function CellarSection({ lamp, reducedMotion, cold, prints, other }: Props & { cold: boolean; prints: CellarPrints; other: CellarPrints }) {
   const { inspection, setInspection } = useSceneInspection();
   const open = inspection?.id === (cold ? 'wine-cellar' : 'book-spirits');
   const [selected, select] = useState(-1);
   const aspect = useThree((s) => s.size.width / s.size.height);
   const show = (wine: boolean) => {
-    prints.load();
+    (wine === cold ? prints : other).load();
     const distance = Math.max(
       1.02,
       (cellarWidth / 2 + 0.105) / (aspect * Math.tan(((aspect < 1 ? 30 : 21) * Math.PI) / 180)),

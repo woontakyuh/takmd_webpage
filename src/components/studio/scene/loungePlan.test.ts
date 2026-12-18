@@ -16,13 +16,15 @@ test('the swivel envelope clears the coffee table, sofa and wall', () => {
   assert.ok(Math.abs(Math.hypot(speakerHalfSpan, speakerZ - sofaCenter) - 2 * speakerHalfSpan) < 1e-6);
 });
 
-test('both sets of labels share one bounded atlas', () => {
-  const bytes = readFileSync(new URL('../../../../public/studio/lounge/cellar.webp', import.meta.url));
-  assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
-  assert.ok(bytes.length < 1024 * 1024);
-  assert.equal(bytes.toString('ascii', 12, 16), 'VP8X');
-  assert.equal(bytes.readUIntLE(24, 3) + 1, 6 * 256);
-  assert.equal(bytes.readUIntLE(27, 3) + 1, 6 * 320);
+test('rack prints and individual close-ups stay within their lazy transfer budgets', () => {
+  const read = (name: string) => {
+    const bytes = readFileSync(new URL('../../../../public/studio/lounge/'+name+'.webp', import.meta.url));
+    assert.equal(bytes.toString('ascii',8,12),'WEBP');
+    return bytes.length;
+  };
+  const sizes = ['spirits','wine'].map(read);
+  assert.ok(sizes.every(n=>n<=200000) && sizes[0]+sizes[1]<=350000);
+  for(let id=0;id<36;id++)assert.ok(read('labels/'+id)<=40000);
 });
 
 test('a pulled-out chair still leaves a 90 cm rear aisle at every turn', () => {

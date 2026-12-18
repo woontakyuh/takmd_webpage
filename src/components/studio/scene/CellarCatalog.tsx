@@ -1,27 +1,16 @@
 import { Html } from '@react-three/drei';
 import type { Object3D } from 'three';
 import { chilled, isPinned, spirits, slot, profile, type Bottle } from './cellarLayout';
-import { atlasUrl } from './cellarPrint';
+import { labelUrl } from './cellarPrint';
 import './cellar.css';
 
 const centre = (_: Object3D, __: unknown, size: { width: number; height: number }) =>
   [size.width / 2, size.height / 2] as [number, number];
 
 function Portrait({ bottle }: { bottle: Bottle }) {
-  const { index, w, h, print } = profile(bottle);
-  // Show the actual unwrapped print. The upper band in every tile is the closure.
-  return (
-    <div
-      className="cellar-print"
-      aria-hidden
-      style={{
-        aspectRatio: String(w / (h * (print[1] - print[0]))),
-        backgroundImage: 'url(' + atlasUrl + ')',
-        backgroundSize: '600% ' + (1920 / 260) * 100 + '%',
-        backgroundPosition: (index % 6) * 20 + '% ' + ((Math.floor(index / 6) * 320 + 60) / 1660) * 100 + '%',
-      }}
-    />
-  );
+  const { w, h, print } = profile(bottle);
+  return <img className="cellar-print" alt="" src={labelUrl(bottle)} decoding="async"
+    style={{ aspectRatio: String(w / (h * (print[1] - print[0]))) }} />;
 }
 
 export function CellarCatalog({

@@ -5,7 +5,7 @@ import { whenMotionIdle } from './motionIdle';
 
 export type CellarPrints = ReturnType<typeof createCellarPrints>;
 
-export function createCellarPrints(invalidate: () => void) {
+export function createCellarPrints(cold: boolean, invalidate: () => void) {
   const map = new Texture();
   map.colorSpace = SRGBColorSpace;
   const ready = { value: 0 };
@@ -21,7 +21,7 @@ export function createCellarPrints(invalidate: () => void) {
       this.pending = true;
       const image = new Image();
       image.decoding = 'async';
-      image.src = atlasUrl;
+      image.src = atlasUrl(cold);
       image
         .decode()
         .then(() => {
@@ -84,8 +84,10 @@ export function cellarMaterial(prints: CellarPrints) {
           mix(61.5+257.*paperV,1.5+57.*min(1.,t/cap.w),foil)/320.);
         coord.x=clamp(coord.x,.01,.99);
         float id=floor(tile.x+.5);
-        vec2 origin=vec2(mod(id,6.),floor(id/6.));
-        vec4 ink=texture2D(map,vec2(0.,1.)+(origin+coord)*vec2(1.,-1.)/6.);
+        // The catalogue keeps permanent photo IDs. Rack atlases each start at zero.
+        float localId = id >= 17. ? id-17. : id;
+        vec2 origin=vec2(mod(localId,4.),floor(localId/4.));
+        vec4 ink=texture2D(map,vec2(0.,1.)+(origin+coord)*vec2(.25,-.2));
         paper *= printed * ink.a;
 
         float stopper = 1.-step(.5,tile.x);
