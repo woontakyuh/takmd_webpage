@@ -1,4 +1,4 @@
-import { riverSeatView } from './OfficeSeat';
+import { barView, plan } from './officePlan';
 import { compileShaders, shadersPending } from './compileShaders';
 import { deskTravelPass } from './deskTravelPass';
 import { folioReadingPose } from './folioFocus';
@@ -164,6 +164,11 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
     try {
       // Keep the poster, or the last frame, on screen until the driver has finished.
       if (compiledLow.current !== low) {
+        // Warm both cabinet assemblies and the bottle shader under the existing loading poster.
+        const bar = scene.getObjectByName('Lounge cabinet');
+        if (bar) void gl.compileAsync(bar, camera, scene).catch(setShaderError);
+        const seating = scene.getObjectByName('Conversation set');
+        if (seating) void gl.compileAsync(seating, camera, scene).catch(setShaderError);
         stopCompiling.current = compileShaders(gl, scene, camera, () => {
           compiledLow.current = low;
           invalidate();
@@ -199,6 +204,18 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
           // priming the edge of the desk, instrument corner and TV wall.
           for (const mesh of warm) mesh.frustumCulled = true;
           warm.length = 0;
+          {
+            const pose = barView(phone);
+            probe.clearViewOffset();
+            probe.position.fromArray(pose.position);
+            probe.lookAt(...pose.target);
+            probe.fov = phone ? 70 : 49;
+            probe.updateProjectionMatrix();
+            probe.updateMatrixWorld();
+            gl.render(scene, probe);
+            travel?.render(scene, probe, 'bar');
+            travel?.invalidate();
+          }
           const entry = (phone ? MOBILE_TOUR : TOUR)[1], tv = FOCUS.education;
           let endFov = focusFov('education', phone, size.width, size.height);
           const target = new Vector3();
@@ -239,22 +256,18 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
             probe.updateMatrixWorld();
             gl.render(scene,probe);
           }
-          // SwiftShader specializes the side glazing at the first clipped
-          // draw. Prepare the standing and seated views under the poster.
-          if (scene.getObjectByName('Sit eames')) {
-            const { x, z, yaw, fov, drop } = riverSeatView(size.width / size.height);
-            const floor = ROOM.lounge.position[1];
-            for (const rise of [.48, .28, 0]) {
-              probe.position.set(x, floor + 1 + rise, z);
-              probe.lookAt(x + Math.sin(yaw),probe.position.y,z + Math.cos(yaw));
-              probe.fov = MathUtils.lerp(fov, 60, rise * 2);
-              const shift = drop / (2 * Math.tan(MathUtils.degToRad(probe.fov / 2)));
-              probe.setViewOffset(size.width, size.height, 0, shift * size.height, size.width, size.height);
-              probe.updateMatrixWorld();
-              gl.render(scene,probe);
-            }
-            probe.clearViewOffset();
+          // Exercise the seated sightline before the loading poster goes away.
+          const [sx, floor, sz] = ROOM.sofa.position;
+          for (const rise of [.48, .24, 0]) {
+            probe.position.set(sx, floor + plan.main.seat + .645 + rise, sz);
+            probe.lookAt(sx, probe.position.y, sz + 1);
+            probe.fov = MathUtils.lerp(70, 60, rise * 2);
+            const shift = .025 / (2 * Math.tan(MathUtils.degToRad(probe.fov / 2)));
+            probe.setViewOffset(size.width, size.height, 0, shift * size.height, size.width, size.height);
+            probe.updateMatrixWorld();
+            gl.render(scene, probe);
           }
+          probe.clearViewOffset();
           if (travel) {
             gl.setViewport(0, 0, Math.ceil(size.width * .4), Math.ceil(size.height * .4));
             probe.position.set(ROOM.desk.position[0], ROOM.desk.height - .12, ROOM.chair.position[2]);
@@ -275,9 +288,12 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
       if (reading) accent.apply(reading, true);
       if (hovered) accent.apply(hovered);
       const lift = deskLift(scene).moving;
-      const ambient = !!(travel && ready && !lift && !moving && !animating && !hovered && !reading
+      const bar = scene.userData.barMoving === true;
+      const ambient = !!(travel && ready && !bar && !lift && !moving && !animating && !hovered && !reading
         && scene.userData.roomSettled && (scene.userData.grillePlaying || scene.getObjectByName('Banpo diorama')?.visible));
-      if (!travel?.render(scene, camera, ambient ? 'ambient' : lift)) gl.render(scene, camera);
+      // Simultaneous moving assemblies cannot reuse a stationary background.
+      const mode = ambient ? 'ambient' : bar ? (lift ? false : 'bar') : lift;
+      if (!travel?.render(scene, camera, mode)) gl.render(scene, camera);
     }
     finally {
       if (table && wasVisible !== undefined) table.visible = wasVisible;

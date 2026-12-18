@@ -5,8 +5,28 @@ import type { CameraPose, Point } from './config';
 export const speakerHalfSpan = 1.485;
 export const speakerZ = 3.04;
 export const sofaCenter = speakerZ - Math.sqrt(3) * speakerHalfSpan;
-export const seatFront = .098 + .683 / 2;
 export const coffeeGap = .425;
+const cabinetSize = [.45, .61, .64] as const;
+const main = { width: 1.60, depth: .889, height: .723, seat: .405 };
+const barCenter = [main.width / 2 + .04 + cabinetSize[0] / 2, .0185, sofaCenter + .04] as const;
+const side = .819;
+
+export const plan = {
+  main, barCenter, size: cabinetSize,
+  guest: {
+    center: [.63 + coffeeGap + side / 2, .0185, barCenter[2] + cabinetSize[2] / 2 + .10 + side / 2],
+    width: side, depth: side, height: .794, seat: .445, arm: .597, yaw: -Math.PI / 2,
+  },
+} as const;
+
+export function barView(phone: boolean) {
+  const [x, , z] = plan.barCenter;
+  return {
+    position: [x + (phone ? .18 : .42), phone ? 1.22 : 1.32, z - (phone ? 2.55 : 2.18)] as [number, number, number],
+    target: [x, .57, z - .46] as [number, number, number],
+  };
+}
+export const seatFront = main.depth / 2;
 export const tableCenter = sofaCenter + seatFront + coffeeGap + .45;
 export const lampX = 1.79;
 export const lampZ = -2.71;
@@ -38,5 +58,5 @@ export const wallFinish = '#d8d3ca';
 export const entry = { hinge: 3.24, width: .90, height: 2.28, casing: .042 } as const;
 export const switchZ = entry.hinge - entry.width - entry.casing - .112;
 export const guitarYaw = -Math.PI + .84;
-export const guitarPosition = [2.315, .0185, 2.30] as const;
+export const guitarPosition = [2.365, .0185, 2.34] as const;
 export const ampPosition = [2.32, .0185, 2.90] as const;

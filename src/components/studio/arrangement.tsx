@@ -8,7 +8,6 @@ export const FURNITURE = {
   chair: { label: 'Desk chair', center: ROOM.chair.position, radius: 0.40, handle: 1.15 },
   sofa: { label: 'Sofa', center: ROOM.sofa.position, radius: 0.85, handle: 1.0 },
   table: { label: 'Coffee table', center: ROOM.table.position, radius: 0.65, handle: 0.55 },
-  lounge: { label: 'Eames & ottoman', center: ROOM.lounge.position, radius: 0.66, handle: 1.05 },
   mantis: { label: 'Mantis', center: [-1.75, 0, 2.62], radius: 0.15, handle: 1.7 },
   signe: { label: 'Signe', center: ROOM.signe.position, radius: ROOM.signe.radius, handle: 1.6 },
   whisky: { label: 'Isidoro drinks cabinet', center: WHISKY_CABINET.center,
@@ -16,7 +15,7 @@ export const FURNITURE = {
   music: { label: 'Guitar & amp', center: ROOM.music.position, radius: 0.61, handle: 1.1 },
 } as const satisfies Record<string, { readonly label: string; readonly center: Point; readonly radius: number; readonly handle: number }>;
 export type FurnitureId = keyof typeof FURNITURE;
-export const FURNITURE_IDS: readonly FurnitureId[] = ['desk', 'chair', 'sofa', 'table', 'lounge', 'mantis', 'signe', 'music', 'whisky'];
+export const FURNITURE_IDS: readonly FurnitureId[] = ['desk', 'chair', 'sofa', 'table', 'mantis', 'signe', 'music', 'whisky'];
 export type FurniturePose = { readonly x: number; readonly z: number; readonly angle: number };
 type Layout = Partial<Record<FurnitureId, FurniturePose>>;
 const ZERO: FurniturePose = { x: 0, z: 0, angle: 0 };

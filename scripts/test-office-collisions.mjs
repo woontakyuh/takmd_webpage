@@ -27,7 +27,7 @@ function inspectFurniture() {
     if (!/window glass/i.test(node.name) && !mat.some(a=>a.visible && a.colorWrite && a.opacity >= .12)) return;
     const name = path.join('/');
     if (name.includes('Corner office') && !/window glass|Window glass|Library end entrance/.test(name)) return;
-    const owner = path.find(s=>/^(Monitor arm assembly|Desk mat|Wireless keyboard)$/.test(s)) ?? path.find(s=>/^(Olive tree|Custom chrome|Linen floor|Exhibit |Monitor display|ScreenBar Halo 2 wireless|DESKER DSDDM|Logitech MX|Calendar flip|Room lights wall|Sheer shades wall|AR-3a (left|right)|Eames (ottoman|lounge)|Furniture layout (chair|sofa|table)|shelf-book-|Inspect LP|Personal painting|SZQ Gallery|KOSESS Best|Award photo interaction|control-gi|physician-coat|Library end entrance|Window glass|Desk window glass|CGBIO standing|Fender music|Vintage stereo|Freestanding walnut|Workshop )/.test(s) || s.endsWith(' inspection target'))
+    const owner = path.find(s=>/^(Monitor arm assembly|Desk mat|Wireless keyboard)$/.test(s)) ?? path.find(s=>/^(Olive tree|Custom chrome|Linen floor|Exhibit |Monitor display|ScreenBar Halo 2 wireless|DESKER DSDDM|Logitech MX|Calendar flip|Room lights wall|Sheer shades wall|AR-3a (left|right)|Guest armchair|Lounge cabinet|Furniture layout (chair|sofa|table)|shelf-book-|Inspect LP|Personal painting|SZQ Gallery|KOSESS Best|Award photo interaction|control-gi|physician-coat|Library end entrance|Window glass|Desk window glass|CGBIO standing|Fender music|Vintage stereo|Freestanding walnut|Workshop )/.test(s) || s.endsWith(' inspection target'))
       ?? (name.includes('Furniture layout desk')?'keyboard':path.at(-1));
     const g = node.geometry, p = g.attributes.position;
     if (!p) return;
@@ -122,7 +122,7 @@ function contacts(report) {
 
 const dir=process.argv[2]??'.omo/evidence/office-collisions';
 await mkdir(dir,{recursive:true});
-const preview=await startPublicPreview('dist',4398);
+const preview=await startPublicPreview('dist',Number(process.argv[3] ?? 4398));
 const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']});
 try{
   for(const library of ['A','S0','stand']){

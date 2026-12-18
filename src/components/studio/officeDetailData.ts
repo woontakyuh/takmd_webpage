@@ -59,14 +59,6 @@ export const models = [
     licenseLabel: 'Free commercial and non-commercial use · Author’s terms',
   },
   {
-    title: 'Eames Lounge Chair & Ottoman',
-    author: 'alexshupp',
-    source: 'https://sketchfab.com/3d-models/herman-miller-eames-lounge-chair-d8a999565942444d844afd39dbaf5425',
-    note: 'Adapted with light oak, warm beige upholstery and polished aluminium, with geometry optimized for the interactive office.',
-    license: 'https://creativecommons.org/licenses/by/4.0/',
-    licenseLabel: 'Creative Commons Attribution 4.0',
-  },
-  {
     title: 'Noguchi Coffee Table',
     author: 'Flareworks Studio / Daniel Lee',
     source: 'https://www.blendkit.com/asset-gallery-detail/499820e7-b642-4756-9042-73604627b3f1/',

@@ -214,7 +214,7 @@ export function BanpoDiorama({ sky, night, ambient, phone, glassOpen }: Props) {
   const { inspection } = useSceneInspection();
   // Keep the normal car and skyline budget through the approach. On slow
   // rasterizers the extra lanes alone can stall the first seated frames.
-  const close = useIdleDetail(glassOpen && (inspection?.id === 'window' || inspection?.seat === 'eames'));
+  const close = useIdleDetail(glassOpen && inspection?.id === 'window');
   const lastTick = useRef<number | null>(null);
   const tier = useRenderTier();
   const low = tier === 'low';

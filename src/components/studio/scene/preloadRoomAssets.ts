@@ -5,7 +5,6 @@ import { ImageLoader } from 'three';
 import { profileImage } from '../../../data/cv';
 import { preloadLounge } from './OfficeLounge';
 import { preloadGuitar } from './FenderStrat';
-import { preloadEames } from './EamesLounge';
 import { STICKERS_TEXTURES } from './MacMiniStickers';
 import { HALLYM_PLAQUE_TEXTURES } from './HallymPlaque';
 import { SNUH_AWARD_TEXTURES } from './SnuhAward';
@@ -25,7 +24,6 @@ import { ACADEMIC_OFFICE } from './roomEdition';
 export function preloadRoomAssets(phone: boolean, _night: boolean): void {
   useGLTF.preload(ROOM_COAT);
   useGLTF.preload(ROOM_GI);
-  preloadEames();
   preloadGuitar();
   preloadLounge();
   useTexture.preload('/models/garments/chamjoeun-pocket-embroidery.webp');

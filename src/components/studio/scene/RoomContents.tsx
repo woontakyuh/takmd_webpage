@@ -1,4 +1,5 @@
 import { Movable } from './Movable';
+import { LoungeBar } from './LoungeBar';
 import { library } from './officePlan';
 import { FamilyPhoto } from './FamilyPhoto';
 import { Architecture } from './Architecture';
@@ -25,7 +26,8 @@ export function RoomContents(props: StudioSceneProps & { readonly phone: boolean
     <Architecture reducedMotion={props.reducedMotion} night={props.night} shades={props.shades} power={zones.downlights} color={props.roomPalette.color} />
     {RIVER_SHELL && <WindowDaylight daylight={props.daylight} shades={props.shades} />}
     <Furniture {...props} lamp={zones.shelf} />
-    {(RIVER_SHELL || !ACADEMIC_OFFICE) && <OfficeLounge night={props.night} reducedMotion={props.reducedMotion} />}
+    {(RIVER_SHELL || !ACADEMIC_OFFICE) && <OfficeLounge reducedMotion={props.reducedMotion} />}
+    <LoungeBar power={props.lighting.sun.lamp} tint={props.roomPalette.color} reducedMotion={props.reducedMotion} />
     <OfficeLighting stands={zones.lamps} onStandChange={props.onStandChange} palette={props.roomPalette} power={props.lighting.sun.lamp} tvFocused={props.selected === 'education'} reducedMotion={props.reducedMotion} />
     <RoomSwitches indicator={zones.indicator} shadesDrawn={props.shades !== 'stacked'} onControl={props.onRoomControl} panel={props.roomControlPanel} />
     <group {...library}><BookshelfBooks selected={props.selected} selectedBook={props.selectedBook} pageIndex={props.bookPageIndex} reducedMotion={props.reducedMotion} onBookSelect={props.onBookSelect} onBookStep={props.onBookStep} onApproach={props.onBookshelfApproach} shelfReady={props.bookshelfReady} onShelfReady={props.onBookshelfReady} /></group>

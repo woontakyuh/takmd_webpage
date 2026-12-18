@@ -98,14 +98,14 @@ try {
         const point=phone?[-.69,2.11,-3.36]:[2.76,1.85,-.62];
         await aim([0,1.62,.9],point);await clickAt(point);await wait(790);return;
       }
-      if(['sofa','eames'].includes(name)){
+      if(name==='sofa'){
         if(prepare)await wait(2050);
-        if(phone||name==='eames')await aim([-1.27,1.49,2.38],[name==='sofa'?0:1.65,.66,.41]);
+        if(phone)await aim([-1.27,1.49,2.38],[0,.66,.41]);
         if(prepare)await prepare();
         const coords=await page.evaluate(name=>{
           const {camera,scene,gl,raycaster}=window.office();
           const node=scene.getObjectByName('Sit '+name);
-          const targets=[scene.getObjectByName('Sit sofa'),scene.getObjectByName('Sit eames')];
+          const targets=[scene.getObjectByName('Sit sofa')];
           const ray=new raycaster.constructor();
           for(let y=innerHeight*.73;y>innerHeight*.22;y-=12)for(let x=innerWidth*.15;x<innerWidth*.94;x+=12){
             if(document.elementFromPoint(x,y)!==gl.domElement)continue;
@@ -133,13 +133,13 @@ try {
       continue;
     }
     const cases=['Front','Overview','Low aim','High aim','Research','CV','Talks','UBE & Teaching','Mini click','Return',
-      ...phone?[]:['Walk'],'Window','sofa','eames',...['ai','education','family','research','projects','bjj','spine','award','award-photo','surfing','books','bookshelf'].map(id=>'object '+id)];
+      ...phone?[]:['Walk'],'Window','sofa',...['ai','education','family','research','projects','bjj','spine','award','award-photo','surfing','books','bookshelf'].map(id=>'object '+id)];
     for(const name of cases){
       if(process.env.ONLY&&!new RegExp(process.env.ONLY).test(name))continue;
       for(const dy of [200,-200]){
         await visit(name);
         const from=await page.evaluate(readPose);
-        if((name==='sofa'||name==='eames')&&from.state.seat!==name || name==='Window'&&from.state.inspecting!=='window'
+        if((name==='sofa')&&from.state.seat!==name || name==='Window'&&from.state.inspecting!=='window'
           || name==='Mini click'&&from.state.selected!=='projects' || name==='Return'&&from.state.selected
           || name.startsWith('object ')&&from.state.selected!==(name==='object award'?'award-photo':name.slice(7)))errors.push([device,name,from.state]);
         const event=await drag(dy);
@@ -156,7 +156,7 @@ try {
         console.log(device,name,dy,from.state.selected??from.state.inspecting??'-',from.locked,event?'canvas':'overlay',
           angle.toFixed(2),travel.toFixed(4),release.toFixed(2),ok?'ok':'check');
         await writeFile(out+'/poses.json',JSON.stringify(rows,null,2));
-        if(['Low aim','Research','Mini click','eames','Window','Overview'].includes(name))
+        if(['Low aim','Research','Mini click','Window','Overview'].includes(name))
           await page.screenshot({path:out+'/'+device+'-'+name.replace(' ','-')+'-'+dy+'.jpg',quality:91,scale:'css'});
         if(from.state.inspecting) {await page.keyboard.press('Escape');await wait(470)}
       }
@@ -209,7 +209,7 @@ async function seatZoomCheck(page, cdp, device, visit) {
     if (button==='left') await page.keyboard.up('Shift');
     await wait(260);
   };
-  for(const name of ['sofa','eames']){
+  for(const name of ['sofa']){
     if(process.env.ONLY && !new RegExp(process.env.ONLY).test(name))continue;
     const row = {device,name,checks:[],ok:false};
     const check = (condition,reason) => { if(!condition)row.checks.push(reason); };
@@ -225,16 +225,9 @@ async function seatZoomCheck(page, cdp, device, visit) {
       row.tap=await visit(name,prepare);
       await page.locator('.studio[data-seat="'+name+'"]').waitFor({timeout:4000});
       await wait(1600);
-      if(name==='eames')await page.waitForFunction(()=>{
-        const state=window.office().scene.getObjectByName('Banpo diorama')?.userData.closeDetail;
-        return !state?.active || state.uploaded===state.expected;
-      },null,{timeout:15000});
       const base=row.base=await pose();
       check(base.locked && base.state.seat===name,'seat entry');
-      // The river seat fits a 32° horizontal frame within 18–29° vertical.
-      const aspect=await page.evaluate(()=>window.office().camera.aspect);
-      const riverFov=Math.max(18,Math.min(29,360/Math.PI*Math.atan(Math.tan(16*Math.PI/180)/aspect)));
-      const expected=name==='sofa'?62:riverFov;
+      const expected=70;
       check(Math.abs(base.fov-expected)<.05,'default seat lens '+base.fov+' vs '+expected);
       const minFov=row.minFov=Math.min(24,base.fov*.78);
       const verify=(p,expected,label)=>{

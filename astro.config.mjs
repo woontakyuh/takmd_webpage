@@ -3,7 +3,7 @@ import { defineConfig } from 'astro/config';
 
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
-import { writeFile } from 'node:fs/promises';
+import { readdir, unlink, writeFile } from 'node:fs/promises';
 import { execSync } from 'node:child_process';
 import { compactDeck } from './src/components/studio/talkManifest.ts';
 
@@ -20,7 +20,14 @@ export default defineConfig({
       // Only a real build carries an id: Layout.astro renders it into the page, and build.json publishes it beside the
       // build. The dev server and the poster capture stay unmarked, so the page never asks them for a file they lack.
       'astro:config:setup': ({ command }) => { if (command === 'build') process.env.BUILD_ID = buildId; },
-      'astro:build:done': async ({ dir }) => { await writeFile(new URL('build.json', dir), JSON.stringify({ id: buildId })); },
+      'astro:build:done': async ({ dir }) => {
+        await writeFile(new URL('build.json', dir), JSON.stringify({ id: buildId }));
+        // Keep the credit page, but publish only the resized seven-bottle set.
+        const originals = new URL('models/whisky/', dir);
+        for (const file of await readdir(originals)) {
+          if (/\.(png|webp|jpe?g|svg)$/i.test(file)) await unlink(new URL(file, originals));
+        }
+      },
     },
   }],
 

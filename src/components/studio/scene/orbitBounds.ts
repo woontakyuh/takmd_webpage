@@ -2,7 +2,7 @@ import { Box3, MathUtils, Vector3 } from 'three';
 import type { Object3D } from 'three';
 import { monitorMountHeight, ROOM, WALL_TV } from './config';
 import { AR3A, AR3A_PAIR } from './AR3aLayout';
-import { ampPosition, guitarPosition, lampX, lampZ, library } from './officePlan';
+import { plan, ampPosition, guitarPosition, lampX, lampZ, library } from './officePlan';
 import { divisions } from './shelfLayout';
 
 const { leftX, farZ, height } = ROOM.architecture;
@@ -33,9 +33,9 @@ function box([x, y, z]: readonly number[], w: number, h: number, d: number) {
 // The plan gives a safe initial volume while the meshes are loading.
 function volumes() {
   return new Map([
-    ['Florence Knoll Relaxed two-seater', box(ROOM.sofa.position, 1.6, .724, .889)],
-    ['Eames lounge chair', box(ROOM.lounge.position, .94, .86, .98)],
-    ['Eames ottoman', box(ROOM.ottoman.position, .7, .46, .61)],
+    ['Listening sofa', box(ROOM.sofa.position, plan.main.width, plan.main.height, plan.main.depth)],
+    ['Guest armchair', box(plan.guest.center, plan.guest.depth, plan.guest.height, plan.guest.width)],
+    ['Lounge cabinet', box(plan.barCenter, ...plan.size)],
     ['Noguchi coffee table', box(ROOM.table.position, 1.26, .37, .89)],
     ['Desk chair', box([ROOM.chair.position[0], 0, ROOM.chair.position[2] - .26], .58, 1.12, .13)],
     ['28 mm continuous laminate', box([ROOM.desk.position[0], 0, ROOM.desk.position[2] - ROOM.desk.centerZ], ROOM.desk.width, ROOM.desk.height, ROOM.desk.depth)],

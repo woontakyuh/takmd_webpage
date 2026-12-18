@@ -44,7 +44,6 @@ export type CameraPose = {
   readonly zoom: number;
 };
 
-const lounge = { position: [1.65, .0185, .41], rotation: -.48 } as const;
 
 export const PERSONAL_ROOM = {
   platform: { size: [5.6, 0.08, 6.8], position: [0, -0.045, 0], radius: 0.008 },
@@ -62,8 +61,6 @@ export const PERSONAL_ROOM = {
   chair: { position: [-0.2, 0.0185, -2.59], rotation: Math.PI - 0.23 },
   sofa: { position: [0, .0185, sofaCenter] },
   table: { position: [0, .0185, tableCenter] },
-  lounge,
-  ottoman: { position: [lounge.position[0] + Math.sin(lounge.rotation), lounge.position[1], lounge.position[2] + Math.cos(lounge.rotation)] },
   stereo: { position: [0, .53, 3.061], rotation: Math.PI },
   credenza: { position: [-2.42, 0.0185, 0.55], width: 3.023, depth: 0.373, height: 0.55 },
   music: { position: guitarPosition, rotation: guitarYaw },

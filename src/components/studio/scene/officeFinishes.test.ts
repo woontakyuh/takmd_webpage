@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Box3, Vector3 } from 'three';
-import { sofaGeometry } from './LoungeSofa';
+import { conversationGeometry } from './conversationGeometry';
 import { ROOM, WALL_TV } from './config';
 import { AR3A, AR3A_PAIR, cabinetY, supportY } from './AR3aLayout';
 import { tableGeometry } from './NoguchiTable';
@@ -10,12 +10,15 @@ import { divisions } from './shelfLayout';
 
 test('original tufted sofa stays inside the approved footprint', () => {
   const bounds = new Box3();
-  for (const part of Object.values(sofaGeometry())) {
+  const model = conversationGeometry();
+  for (const part of Object.values(model.main)) {
     part.computeBoundingBox();
     bounds.union(part.boundingBox!);
     part.dispose();
   }
-  const back = bounds.max.y * .91 + ROOM.sofa.position[1];
+  for (const part of Object.values(model.chair)) part.dispose();
+  model.pads.dispose();
+  const back = bounds.max.y + ROOM.sofa.position[1];
   assert.ok(back <= .75);
   const deskFront = ROOM.desk.position[2] + ROOM.desk.depth / 2 - ROOM.desk.centerZ;
   assert.ok(ROOM.sofa.position[2] + bounds.min.z - deskFront >= .90);

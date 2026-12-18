@@ -17,7 +17,7 @@ Hover requires an unpressed mouse. The canvas owns one target at a time. Leaving
 
 ## Academic office inventory
 
-The 53 rows count independent 3D pick targets at rest, including objects outside the current camera frame. Each row gets the common surface highlight. “Label” means a hover-specific caption, excluding printed text, focus panels and accessible names. A selected exhibit with no further action is disabled. Eight additional book controls bring the sweep total to 61.
+The 55 rows count independent 3D pick targets at rest, including objects outside the current camera frame. Each row gets the common surface highlight. “Label” means a hover-specific caption, excluding printed text, focus panels and accessible names. A selected exhibit with no further action is disabled. Eight additional book controls bring the sweep total to 63.
 
 | # | Object | Click | Cursor | Visual | Label |
 |---|---|---|---|---|---|
@@ -73,7 +73,9 @@ The 53 rows count independent 3D pick targets at rest, including objects outside
 | 50 | Left linen stand | Toggle left lamp | pointer | Shade, stem and base | — |
 | 51 | Right linen stand | Toggle right lamp | pointer | Shade, stem and base | — |
 | 52 | Sofa | Sit facing the TV and speakers | pointer | Sofa | — |
-| 53 | Eames lounge chair and ottoman | Sit facing the river | pointer | Chair and ottoman together | — |
+| 53 | Florence Knoll armchair | Show dimensions | pointer | Chair upholstery | — |
+| 54 | Walnut cabinet | Open drinks cabinet | pointer | Cabinet | — |
+| 55 | Bottles | Open cabinet or inspect label | pointer | Bottle rack | — |
 
 ## Controls available after interaction
 
@@ -89,14 +91,14 @@ The 53 rows count independent 3D pick targets at rest, including objects outside
 | Window magnification, navigation, guided views, help, links, light preview, close and back buttons | pointer | Control highlight | Existing titles where provided |
 | CV, projects, research, TV, calendar, book catalogue, photographs and recording controls | pointer | Control highlight on enabled buttons, links, selectors, summaries and sliders | Existing titles where provided |
 
-The DOM path in `../officeControlHover.ts` delegates mouse events to enabled controls, including the reader portals. Backdrop dismissal, camera dragging, keyboard-only launchers and furniture arrangement handles are separate gestures. The desk chair and loose props have no action in this revision. The cabinet, lecture stack, magazine, original folio and old TV preview targets use the same hook where enabled in other editions. They are absent from this room.
+The DOM path in `../officeControlHover.ts` delegates mouse events to enabled controls, including the reader portals. Backdrop dismissal, camera dragging, keyboard-only launchers and furniture arrangement handles are separate gestures. The desk chair and loose props have no action in this revision. The tall cabinet, lecture stack, magazine, original folio and old TV preview targets use the same hook where enabled in other editions. They are absent from this room.
 
 ## Verification
 
-Run `nice -n 15 node scripts/test-office-hover.mjs dist .omo/evidence/seat-hover 4398` from the repository root with an existing build. The optional last argument selects the preview port (default 4397). The test enumerates registered click and release handlers independently, checks the draw-time response, material identities, light identities and visibility, shader compilation and program IDs, then exercises representative screen coordinates and conditional panels. It checks one action per seat in Front. Mouse probes on the sofa, lounge chair and ottoman also verify that the nearest hover target is `Sit sofa` or `Sit eames` as appropriate. The output directory contains screenshots and `sweep.json`. Run `bun test src/components/studio/scene/HoverAccent.test.mjs` for shared materials and draw restoration.
+Run `nice -n 15 node scripts/test-office-hover.mjs dist .omo/evidence/seat-hover 4398` from the repository root with an existing build. The optional last argument selects the preview port (default 4397). The test enumerates registered click and release handlers independently, checks the draw-time response, material identities, light identities and visibility, shader compilation and program IDs, then exercises representative screen coordinates and conditional panels. Mouse probes check the nearest interactive object on the sofa, armchair and cabinet. The output directory contains screenshots and `sweep.json`. Run `bun test src/components/studio/scene/HoverAccent.test.mjs` for shared materials and draw restoration.
 
 ## First-person seats
 
-Click the sofa for the stereo or the chair and ottoman for the river. A seated viewer can turn 60° either way. Dragging vertically shifts the lens while the eye stays fixed. Escape, Stand up or a tap away from the LP rack restores the previous orbit, lens shift and zoom. The sofa opens the same album rack as the standing view. During playback the resolved intensity of each linen stand is multiplied by 0.78, so a lamp switched off stays off.
+Click the sofa to face the stereo. The guest armchair opens its information card. Click the window for the river. A seated viewer can turn 60° toward the library or 78.3° toward the side cabinet. Dragging vertically shifts the lens while the eye stays fixed. Escape, Stand up or a tap away from the LP rack and cabinet restores the previous orbit, lens shift and zoom. The LP rack and cabinet return to the sofa when closed. During playback the resolved intensity of each linen stand is multiplied by 0.78, so a lamp switched off stays off.
 
 With a production build available, run `nice -n 15 node scripts/test-office-seats.mjs all` for desktop, phone touch emulation and software rendering. Use `moved` to repeat after panning, walking and zooming out. Run one at a time on port 4398. The harness records animation timestamps and render submissions separately. A browser can run animation callbacks while the software renderer is waiting for its previous frame.

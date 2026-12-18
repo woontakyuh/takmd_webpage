@@ -1,4 +1,3 @@
-import { riverSeatView } from './OfficeSeat';
 import { deskLift } from './motionDeskLayout';
 import { constrainOrbit, measureOrbitVolumes, orbitLimits, translateView } from './orbitBounds';
 import { useRenderTier, usePhone } from './Device';
@@ -167,7 +166,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   const previousAward = useRef(awardSubject);
   const previousTeaching = useRef(Boolean(tvTeachingPath));
   const userMoved = useRef(false);
-  const desiredFov = seat ? (seat === 'sofa' ? 62 : riverSeatView(size.width / size.height).fov) : windowView ? 2 * Math.atan(Math.min(Math.tan(91 * Math.PI / 360), .94 * size.height / size.width) / windowZoom) * 180 / Math.PI
+  const desiredFov = inspection?.id === 'lounge-bar' ? (compact ? 70 : 49) : seat ? 70 : windowView ? 2 * Math.atan(Math.min(Math.tan(91 * Math.PI / 360), .94 * size.height / size.width) / windowZoom) * 180 / Math.PI
     : (inspection?.collection || (ACADEMIC_OFFICE && selected === 'award-photo')) ? focusFov(null, compact, size.width, size.height)
     : ((selected === 'education' && tvTeachingPath) || (ACADEMIC_OFFICE && !selected && viewCommand.view === 2)) ? teachingWallFov(size.width, size.height)
       : selected === 'ai' ? monitorReadingFov(size.width, size.height)
@@ -362,6 +361,14 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       if (!objectReturnPose.current) objectReturnPose.current = { position: camera.position.clone(), target: orbit.target.clone() };
       clearOrbitMomentum(camera, orbit);
       transition.current = { kind: 'object', position: new Vector3(...inspection.position), target: new Vector3(...inspection.target) };
+      if (low && inspection.id === 'lounge-bar' && camera instanceof PerspectiveCamera) {
+        // Keep the animated door and bottles on a stationary low-tier view.
+        camera.position.copy(transition.current.position);
+        orbit.target.copy(transition.current.target);
+        camera.fov = desiredFov;
+        camera.updateProjectionMatrix();
+        camera.lookAt(orbit.target);
+      }
       if (low && seat && !reducedMotion) {
         // On slower devices start at the seat and settle onto the
         // cushion. A long flight across the room can stall the CPU rasterizer.
@@ -460,13 +467,14 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     const dx0 = inspection.target[0] - inspection.position[0];
     const dz0 = inspection.target[2] - inspection.position[2];
     // The seat's near edge and the window sill limit how far down to look.
-    const lower = seat === 'eames' ? .12 : seat ? .57 : .36;
+    const lower = seat ? .57 : .36;
     const limit = seat ? Math.PI / 3 : .35 + Math.atan(.94) - Math.atan(.94 / windowZoom);
     let start = 0;
     const aim = (yaw: number) => {
       const orbit = controls.current;
       if (!orbit) return;
-      const angle = MathUtils.clamp(yaw, -limit, limit);
+      // Turn a little farther toward the glass on the window-side armrest.
+      const angle = MathUtils.clamp(yaw, -limit, seat ? Math.PI * .435 : limit);
       orbit.target.set(inspection.position[0] + dx0 * Math.cos(angle) + dz0 * Math.sin(angle),
         inspection.target[1],
         inspection.position[2] + dz0 * Math.cos(angle) - dx0 * Math.sin(angle));
@@ -529,9 +537,14 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       down = undefined;
       if (dragged || event.type !== 'pointerup') return;
       if (seat === 'sofa') {
-        // Hit the existing cube, including its invisible tap target. All other
+        // Hit the side cabinet or LP cube, including its invisible tap target. Other
         // canvas taps stand up rather than activating an exhibit behind it.
         aimAt(event.clientX, event.clientY);
+        const cabinet = scene.getObjectByName('Lounge cabinet');
+        if (cabinet && raycaster.intersectObject(cabinet, true).length) {
+          canvas.dispatchEvent(new Event('office:seated-bar'));
+          return;
+        }
         const cube = scene.getObjectByName('LP rack tap surface');
         if (cube && raycaster.intersectObject(cube, false).length) {
           canvas.dispatchEvent(new Event('office:seated-lp'));
@@ -943,18 +956,8 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     correction.set(0,0,0);
     if (active) {
       constrainOrbit(active.position, active.target, inspection?.collection, volumes.current, !!seat || translated.current);
-      // Clear the high back on the way to the window. Lower the eye once
-      // above the cushion instead of flying through the chair upholstery.
-      const height = camera.position.y;
       camera.position.lerp(active.position, damping);
       orbit.target.lerp(active.target, damping);
-      if (seat === 'eames' && active.kind === 'object') {
-        const distance = Math.hypot(camera.position.x - active.position.x, camera.position.z - active.position.z);
-        const lift = .56 * MathUtils.smoothstep(distance, .04, .48);
-        const raised = MathUtils.lerp(height, active.position.y + lift, damping);
-        orbit.target.y += raised - camera.position.y;
-        camera.position.y = raised;
-      }
       camera.lookAt(orbit.target);
       scratch.position.copy(camera.position).sub(active.position);
       scratch.target.copy(orbit.target).sub(active.target);

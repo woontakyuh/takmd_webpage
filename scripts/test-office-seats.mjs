@@ -39,21 +39,6 @@ function instrumentation() {
       programs: gl.info.programs?.length,
     };
   };
-  window.riverFraming = () => {
-    const { camera } = window.office();
-    const eye = camera.position;
-    const xFraction = (v) => (1 + v.project(camera).x) / 2;
-    // Project all corners of the side bay upright, including its 88 mm depth.
-    const rightEdge = Math.max(
-      ...[2.681, 2.769].flatMap((x) => [-0.693, -0.651].map((z) => xFraction(eye.clone().set(x, eye.y, z)))),
-    );
-    // Relative to the rear glazing, from the mapped island and bridge sites.
-    const landmarks = [47.2, 50, 54.6, 47.6].map((degrees) => {
-      const angle = (degrees * Math.PI) / 180;
-      return xFraction(eye.clone().add(eye.clone().set(Math.sin(angle), 0, -Math.cos(angle))));
-    });
-    return { rightEdge, landmarks };
-  };
   // Sample the real mesh, never dispatch synthetic scene events.
   window.seatPoint = (name) => {
     const { scene, camera, gl, raycaster } = window.office();
@@ -73,14 +58,12 @@ function instrumentation() {
       center.set(0, 0, 0).applyMatrix4(m).applyMatrix4(sleeves.matrixWorld);
     }
     if (name.startsWith('Sit ')) {
-      const model = scene.getObjectByName(
-        name === 'Sit sofa' ? 'Florence Knoll Relaxed two-seater' : 'Eames lounge chair',
-      );
+      const model = scene.getObjectByName('Listening sofa');
       model.getWorldPosition(center);
       center.y += 0.43;
     }
     center.project(camera);
-    const targets = [scene.getObjectByName('Sit sofa'), scene.getObjectByName('Sit eames')];
+    const targets = [scene.getObjectByName('Sit sofa')];
     for (let ring = 0; ring <= 18; ring++)
       for (let i = 0; i < Math.max(1, 8 * ring); i++) {
         const angle = (Math.PI * 2 * i) / Math.max(1, 8 * ring);
@@ -166,7 +149,7 @@ async function exercise(browser, profile, hour) {
     await page.goto(preview.origin);
     await page.waitForFunction(
       () =>
-        window.office()?.scene.getObjectByName('Sit eames') &&
+        window.office()?.scene.getObjectByName('Sit sofa') &&
         document.querySelector('.studio[data-room-ready=true]') &&
         performance.getEntriesByName('han-detail-complete').length,
       null,
@@ -259,20 +242,21 @@ async function exercise(browser, profile, hour) {
           assets,
         };
       });
-    for (const seat of mode === 'framing' ? ['eames'] : ['sofa', 'eames']) {
+    {
+      const seat = 'sofa';
       const label = root + '-' + seat;
       let pixel = await point('Sit ' + seat);
       if (!pixel && phone) {
         // Portrait may crop the chair. Aim at the physical seat from inside
         // the entrance; record this pose as the one that must be restored.
-        await page.evaluate((seat) => {
+        await page.evaluate(() => {
           const { camera, controls, gl, invalidate } = window.office();
           camera.position.set(-1.27, 1.49, 2.38);
-          controls.target.set(seat === 'sofa' ? 0 : 1.65, 0.66, 0.41);
+          controls.target.set(0, 0.66, 0.41);
           controls.update();
           gl.domElement.dispatchEvent(new Event('office:motion'));
           invalidate();
-        }, seat);
+        });
         await page.waitForTimeout(750);
         pixel = await point('Sit ' + seat);
       }
@@ -319,24 +303,16 @@ async function exercise(browser, profile, hour) {
         label + ' occupied seat hidden',
       );
       check(
-        distance(seated.position, seat === 'sofa' ? [0, 1.0685, 3.04 - Math.sqrt(3) * 1.485] : [1.785, 1.0185, 0.571]) <
+        distance(seated.position, [0, 1.0685, 3.04 - Math.sqrt(3) * 1.485]) <
           0.004,
         label + ' eye',
       );
-      if (seat === 'eames') {
-        row.framing = await page.evaluate(() => window.riverFraming());
-        check(row.framing.rightEdge <= 0.12, label + ' mullion overlaps river');
-        check(
-          row.framing.landmarks.every((x) => x >= 0.12 && x <= 0.94),
-          label + ' island or bridge clipped',
-        );
-      }
       await snap(seat + '-seated');
       await page.keyboard.down('w');
       await page.waitForTimeout(250);
       await page.keyboard.up('w');
       check(distance((await pose()).position, seated.position) < 0.001, label + ' walking');
-      if (seat === 'sofa' && !low) {
+      if (!low) {
         let lp = await point('Inspect LP rack');
         if (!lp) throw Error('No LP sleeve pixel clear of the table');
         row.lp = { ...(await page.evaluate(() => window.lpSight)), pixel: lp };
@@ -377,14 +353,6 @@ async function exercise(browser, profile, hour) {
         await drag(0.49, 0.2, 0.49, 0.85);
         row.down = await pose();
         check(row.down.lens > seated.lens, label + ' vertical direction');
-        if (seat === 'eames') {
-          const drop = Math.atan(
-            (row.down.position[1] - row.down.target[1]) /
-              Math.hypot(row.down.position[0] - row.down.target[0], row.down.position[2] - row.down.target[2]),
-          );
-          const initial = Math.atan(seated.position[1] - seated.target[1]);
-          check(Math.abs(drop - initial - 0.015) < 0.001, label + ' lower stop ' + drop);
-        }
         await snap(seat + '-down');
         await drag(0.14, 0.52, 0.9, 0.54);
         row.edge = await pose();
@@ -411,8 +379,7 @@ async function exercise(browser, profile, hour) {
       }
       await start();
       if (phone) await page.getByRole('button', { name: 'Stand up' }).tap();
-      else if (seat === 'sofa') await page.keyboard.press('Escape');
-      else await tap([width * 0.51, height * 0.45]);
+      else await page.keyboard.press('Escape');
       await page.locator('.studio:not([data-seat])').waitFor();
       await page.waitForTimeout(2550);
       row.return = await finish();

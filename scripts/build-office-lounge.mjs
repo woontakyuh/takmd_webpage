@@ -22,8 +22,6 @@ await mkdir(output, { recursive: true });
 for (const [source, name, ratio] of [
   ['florence-knoll/relaxed-two-seater-ivory-packed', 'sofa', .32],
   ['noguchi/table-packed', 'table', .6],
-  ['eames/lounge', 'lounge', .3],
-  ['eames/ottoman', 'ottoman', .3],
   ['fender/stratocaster-sunburst', 'stratocaster', 1],
 ]) {
   const input = 'public/models/' + source + '.glb';

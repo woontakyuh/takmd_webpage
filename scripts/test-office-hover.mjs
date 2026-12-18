@@ -17,7 +17,7 @@ await page.addInitScript(observeScene);
 const capture = name => page.screenshot({ path: out + '/' + name + '.png' });
 const report = { errors, sweeps: [], panels: [] };
 const save = () => writeFile(out + '/sweep.json', JSON.stringify(report, null, 2));
-const seats = ['Sit sofa', 'Sit eames'];
+const seats = ['Sit sofa', 'Guest armchair', 'Walnut bar', 'Seven bottles'];
 
 // Independently enumerate tap handlers. Exercise the registered R3F callbacks even
 // for tiny/occluded targets, then inspect the actual low-tier draw materials.
@@ -51,12 +51,16 @@ async function sweep(mode) {
     const actions = objects.filter(pick);
     const extra = objects.filter(o => !pick(o) && (handlers(o).onPointerOver || handlers(o).onPointerEnter)).map(o => o.name);
     const rows = [];
+    // Sample complete draws in all three states. A stationary software frame
+    // can otherwise contain just the animated layer over a cached room.
+    const prior = scene.userData.animating;
+    scene.userData.animating = true;
     const render = gl.render;
     function materials(o) {
       const list = [];
       o.traverseVisible(m => {
         if (m.isMesh) for (const f of [m.material].flat()) {
-          if (f.visible && f.colorWrite) list.push([m.id, f.id, f.color?.toArray(), f.emissive?.toArray(), f.emissiveIntensity, f.opacity]);
+          if (f.visible && f.colorWrite) list.push([m.id, f.id, f.color?.toArray(), f.emissive?.toArray(), f.emissiveIntensity, f.opacity, f.uniforms?.hoverBoost?.value]);
         }
       });
       return list;
@@ -101,7 +105,7 @@ async function sweep(mode) {
           stable: identity(before) === identity(during) && identity(before) === identity(after),
           programsStable: programs() === programsBefore, lightsStable: lights() === lightsBefore });
       }
-    } finally { gl.render = render; ctx.linkProgram = link; ctx.compileShader = compile; }
+    } finally { scene.userData.animating = prior; gl.render = render; ctx.linkProgram = link; ctx.compileShader = compile; }
     return { mode, clicks: actions.length, hovers: rows.filter(r => r.pointer && r.changed).length,
       programsBefore, programsAfter: programs(), links, compiles, extra, rows };
   }, mode);
@@ -144,7 +148,7 @@ try {
     ['floor',220,710,false], ['window',210,368,true], ['lamp-left',57,350,true], ['lamp-right',547,358,true],
     ['monitor',420,442,true],
     ['chair',350,451,false], ['sofa',608,592,true,seats[0]],
-    ['eames',800,503,true,seats[1]], ['ottoman',936,622,true,seats[1]],
+    ['guest-chair',967,561,true,seats[1]], ['walnut-bar',814,570,true,seats[2]],
   ]) {
     await page.mouse.move(x,y);
     await page.waitForTimeout(400);
@@ -297,11 +301,11 @@ try {
     if (m.seat) assert.equal(m.hit,m.seat,m.name);
   }
   const front = report.sweeps[0];
-  assert.equal(front.clicks, 53);
+  assert.equal(front.clicks, 55);
   for (const name of ['Left linen stand', 'Right linen stand', ...seats]) {
     assert.equal(front.rows.filter(r => r.name === name && r.pointer && r.changed).length, 1, name);
   }
-  assert.equal(report.sweeps.reduce((n, s) => n + s.clicks, 0), 61);
+  assert.equal(report.sweeps.reduce((n, s) => n + s.clicks, 0), 63);
   assert.equal(albums.length, 10);
   for (const s of report.sweeps) {
     assert(s.clicks > 0);

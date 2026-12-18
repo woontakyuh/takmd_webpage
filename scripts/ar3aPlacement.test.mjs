@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { AR3A as B, AR3A_PAIR, cabinetY, supportY, toeIn, crossingBehind } from '../src/components/studio/scene/AR3aLayout';
-import { entry } from '../src/components/studio/scene/officePlan';
+import { entry, plan } from '../src/components/studio/scene/officePlan';
 import { MOBILE_TOUR, ROOM, TOUR, WALL_TV } from '../src/components/studio/scene/config';
 
 const speakers = AR3A_PAIR.map(pose => {
@@ -52,8 +52,8 @@ describe('AR-3a stereo speakers', () => {
   test('rotated cabinet and stand envelopes clear the floor, shelving, TV, lamps and seating', () => {
     const [mx, my, mz] = ROOM.music.position;
     const [sx, sy, sz] = ROOM.sofa.position;
-    const [lx, ly, lz] = ROOM.lounge.position;
-    const [ox, oy, oz] = ROOM.ottoman.position;
+    const [lx, ly, lz] = plan.guest.center;
+    const [ox, oy, oz] = plan.barCenter;
     const obstacles = [
       [[-.7615, .0185, 2.862], [.7615, .42, 3.260]], // console
       [[-.69, .42, 2.87], [.69, 1.18, 3.25]], // LPs, receiver and turntable
@@ -63,8 +63,8 @@ describe('AR-3a stereo speakers', () => {
       [[-WALL_TV.width / 2, ROOM.gallery.position[1] - WALL_TV.height / 2, 3.229],
         [WALL_TV.width / 2, ROOM.gallery.position[1] + WALL_TV.height / 2, 3.261]],
       ...[-1.79, 1.79].map(x => [[x-.24, .0185, -2.95], [x+.24, 1.84, -2.47]]),
-      [[lx - .61, ly, lz - .61], [lx + .61, ly + .86, lz + .61]],
-      [[ox - .45, oy, oz - .45], [ox + .45, oy + .46, oz + .45]],
+      [[lx - .41, ly, lz - .41], [lx + .41, ly + .794, lz + .41]],
+      [[ox - .225, oy, oz - .32], [ox + .225, oy + .9, oz + .32]],
       [[sx - .8, sy, sz - .445], [sx + .8, sy + .795, sz + .445]], // sofa
     ];
     for (const speaker of speakers) {

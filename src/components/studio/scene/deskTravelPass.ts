@@ -1,8 +1,8 @@
 import { Matrix4, Mesh, Vector4 } from 'three';
 import type { Camera, Object3D, Scene, WebGLRenderer } from 'three';
 
-// Reuse the fixed room's color and depth on a software rasterizer. Desk
-// travel and ambient animation each have a different live layer. Never reuse
+// Reuse the fixed room's color and depth on a software rasterizer. Desk,
+// cabinet and ambient animation each have a different live layer. Never reuse
 // an image across modes or read any pixels back to the CPU.
 export function deskTravelPass(renderer: WebGLRenderer) {
   const context = renderer.getContext();
@@ -20,7 +20,8 @@ export function deskTravelPass(renderer: WebGLRenderer) {
   const hidden: Mesh[] = [];
   type Surface = { buffer: WebGLFramebuffer; color: WebGLRenderbuffer; depth: WebGLRenderbuffer };
   let still: Surface | null = null;
-  let ambient = false, cachedWidth = 0, cachedHeight = 0;
+  let stage: 'deskStage' | 'barStage' | 'playbackStage' = 'deskStage';
+  let cachedWidth = 0, cachedHeight = 0;
   let width = 0,
     height = 0,
     cached = false;
@@ -79,8 +80,8 @@ export function deskTravelPass(renderer: WebGLRenderer) {
   // Do not hide lights or change the material program while filtering meshes.
   function partition(node: Object3D, foreground: boolean, parentLive = false) {
     if (!node.visible) return;
-    let live = parentLive || (ambient ? node.userData.playbackStage : node.userData.deskStage) === true;
-    if (ambient && node instanceof Mesh) {
+    let live = parentLive || node.userData[stage] === true;
+    if (stage === 'playbackStage' && node instanceof Mesh) {
       // Glass and light decals must composite over the changing geometry.
       const m = node.material;
       live ||= Array.isArray(m) ? m.some(item => item.transparent) : m.transparent;
@@ -96,9 +97,10 @@ export function deskTravelPass(renderer: WebGLRenderer) {
     for (const mesh of hidden) mesh.visible = true;
     hidden.length = 0;
   }
-  function render(scene: Scene, camera: Camera, active: boolean | 'ambient') {
-    if (ambient !== (active === 'ambient')) {
-      ambient = active === 'ambient';
+  function render(scene: Scene, camera: Camera, active: boolean | 'ambient' | 'bar') {
+    const next = active === 'ambient' ? 'playbackStage' : active === 'bar' ? 'barStage' : 'deskStage';
+    if (stage !== next) {
+      stage = next;
       invalidate();
     }
     if (!active || renderer.getRenderTarget() || renderer.getScissorTest() || gl.isContextLost()) {

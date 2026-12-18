@@ -59,8 +59,8 @@ export function cushion(width: number, depth: number, thickness: number, columns
       const crease = woven
         ? Math.exp(-r2 / .05) * Math.cos(3 * Math.atan2(dz, dx) + .4) ** 8
         : Math.exp(-Math.min(dx * dx, dz * dz) / .0006 - r2 / .05);
-      y -= thickness * (.24 * tuft + .085 * crease);
-      shade -= .32 * tuft + .12 * crease;
+      y -= thickness * ((woven ? .24 : .17) * tuft + (woven ? .085 : .056) * crease);
+      shade -= .27 * tuft + .10 * crease;
     }
     if (vertex !== undefined) colors?.setXYZ(vertex, shade, shade, shade);
     return y;
@@ -73,7 +73,7 @@ export function cushion(width: number, depth: number, thickness: number, columns
       y > 0 ? y * crown(x, z, i) : y * thickness / 2, z * (depth * (1 - corner) - inset) / 2);
   }
   pad.computeVertexNormals();
-  const tufts = buttons.map(([x, , z]) => new CylinderGeometry(.009, .012, .009, 10)
+  const tufts = buttons.map(([x, , z]) => new CylinderGeometry(.009, .011, .007, 12)
     .translate(x * (width - .35 * thickness) / 2, crown(x, z) + .002, z * (depth - .35 * thickness) / 2));
   for (const button of tufts) tint(button, .6);
   return join([pad, ...tufts]);

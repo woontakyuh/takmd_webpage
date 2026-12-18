@@ -109,13 +109,13 @@ test('walls, floor and a coincident pivot leave finite poses and a nonzero orbit
 });
 
 test('low orbits stop outside each furniture envelope', () => {
-  for (const [x,z,top] of [[0,.56,.74],[1.65,.41,.87],[1.19,1.3,.47],[0,1.74,.388]]) {
+  for (const [x,z,top] of [[0,.56,.74],[1.065,.508,.628],[1.465,1.337,.812],[0,1.74,.388]]) {
     const eye=new Vector3(x,.215,z), target=new Vector3(x,.215,3.06);
     constrainOrbit(eye,target);
     assert.ok(eye.y>=top+.07);
     assert.ok(Math.abs(eye.y-target.y)<1e-6);
   }
-  for (const [x,stop] of [[0,2.71],[-1.43,2.82],[1.43,2.82],[2.315,2.01]]) {
+  for (const [x,stop] of [[0,2.71],[-1.43,2.82],[1.43,2.82],[2.365,2.05]]) {
     const eye=new Vector3(x,.4,3.1);
     constrainOrbit(eye,new Vector3(x,1,3.2));
     assert.ok(eye.z<=stop);
