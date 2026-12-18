@@ -300,6 +300,8 @@ body:has(.studio[data-inspecting]) { position: fixed; inset: 0; width: 100%; ove
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   box-shadow: 0 2px 12px #1715101a;
 }
+/* Rasterizing this blur on the first seat visit stalls SwiftShader. */
+html[data-tier="low"] .swivel-controls { box-shadow: none; }
 .swivel-controls button { width: auto; padding: 0 15px; white-space: nowrap; }
 .swivel-controls button:focus-visible { outline: 2px solid var(--studio-teal); outline-offset: -3px; }
 .office-overview-return svg { width: 18px; height: 18px; }

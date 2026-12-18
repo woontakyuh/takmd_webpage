@@ -190,6 +190,9 @@ try {
   await look(...frontPose);
   await page.mouse.click(956,595);
   await page.waitForSelector('.studio[data-seat=eames]');
+  const controls = page.getByRole('group', { name: 'Swivel chair' });
+  const shadow = await controls.evaluate(node => getComputedStyle(node).boxShadow);
+  assert.equal(shadow, 'none', 'SwiftShader must not rasterize a blurred shadow on first seating');
   await page.waitForFunction(() => office().scene.getObjectByName('Eames swivel').rotation.y < -2.4434);
   await panel('Eames');
   const chips = report.panels.at(-1).rows.filter(row => ['Face the room', 'Face the river'].includes(row.name));
