@@ -1,12 +1,23 @@
 import { useOfficeTextures } from './officeTextures';
 import { useEffect, useMemo } from 'react';
 import { ExtrudeGeometry, LatheGeometry, Path, Quaternion, RepeatWrapping, Shape, ShapeGeometry, SRGBColorSpace, Vector2, Vector3 } from 'three';
-import type { Texture } from 'three';
+import type { MeshStandardMaterial, Texture } from 'three';
 import { GOLD_AWARD, PALETTE } from './config';
 import type { Point } from './config';
 import { Block, Rod } from './Primitives';
 import { AWARD_INSET_NAME, useAwardInteraction } from './useAwardInteraction';
 import { GoldAwardGlow } from './GoldAwardGlow';
+
+// Stable hooks preserve the renderer's area-light preparation across seat changes.
+const satinKey = () => 'gold-award-satin-grain-v1';
+const satinGrain: MeshStandardMaterial['onBeforeCompile'] = shader => {
+  shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
+    #include <color_fragment>
+    float awardGrain = texture2D(bumpMap, vBumpMapUv).r;
+    float awardGrainMean = texture2D(bumpMap, vBumpMapUv, 4.0).r;
+    diffuseColor.rgb *= 1.0 + (awardGrain - awardGrainMean) * 0.6;
+  `);
+};
 
 const AWARD = {
   width: 0.21, height: 0.297, depth: 0.015, lean: -0.23,
@@ -112,15 +123,8 @@ export function GoldAward({ channelUrl, focused, reducedMotion, onSelect, positi
         <mesh name="Gold award satin body" geometry={geometry.body} castShadow receiveShadow>
           <meshStandardMaterial ref={bodyMaterial} attach="material-0" color={GOLD_AWARD.satin} metalness={0.42} roughness={0.64} envMapIntensity={1.1}
             emissive={GOLD_AWARD.satin} emissiveIntensity={0}
-            bumpMap={grain} bumpScale={0.00022} customProgramCacheKey={() => 'gold-award-satin-grain-v1'}
-            onBeforeCompile={shader => {
-              shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
-                #include <color_fragment>
-                float awardGrain = texture2D(bumpMap, vBumpMapUv).r;
-                float awardGrainMean = texture2D(bumpMap, vBumpMapUv, 4.0).r;
-                diffuseColor.rgb *= 1.0 + (awardGrain - awardGrainMean) * 0.6;
-              `);
-            }} />
+            bumpMap={grain} bumpScale={0.00022} customProgramCacheKey={satinKey}
+            onBeforeCompile={satinGrain} />
           <meshStandardMaterial ref={edgeMaterial} attach="material-1" color={GOLD_AWARD.edge} metalness={0.58} roughness={0.32}
             envMapIntensity={1} emissive={GOLD_AWARD.edge} emissiveIntensity={0} />
         </mesh>

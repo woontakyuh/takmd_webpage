@@ -275,6 +275,7 @@ function OfficeExperience(content: StudioContent) {
     const onNavigate = (event: Event) => { if (event instanceof CustomEvent && typeof event.detail === 'string') navigate(event.detail); };
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open]')) return;
+      if (inspection?.seat === 'chair' && document.getElementById('armchair-info')?.matches(':popover-open')) return;
       if (inspection?.seat || inspection?.id === 'window') { event.preventDefault(); setInspection(null); return; }
       if (guidedSection !== null && !navigation.current.current.selected && !navigation.current.current.details && !inspection) { event.preventDefault(); goToView(0); return; }
       if (navigation.current.current.focused || navigation.current.current.details) { event.preventDefault(); close(); }
@@ -394,6 +395,15 @@ function OfficeExperience(content: StudioContent) {
       {[1, 2, 4, 6].map(power => <button key={power} type="button" aria-pressed={windowZoom === power}
         onClick={() => setWindowZoom(power)}>{power}×</button>)}
     </div>}
+    {inspection?.seat === 'chair' && <>
+      <button type="button" className="office-overview-return chair-info-button" popoverTarget="armchair-info">Chair details</button>
+      <aside id="armchair-info" popover="auto" className="settee-note" aria-label="Guest armchair">
+        <button type="button" popoverTarget="armchair-info" popoverTargetAction="hide" aria-label="Close chair details">×</button>
+        <strong>Florence Knoll Lounge Chair</strong>
+        <p>Knoll · 1205S1</p>
+        <small>81.9 × 81.9 × 79.4 cm</small>
+      </aside>
+    </>}
     {inspection?.seat ? <button type="button" className="office-overview-return" onClick={() => setInspection(null)} aria-label="Stand up"><OfficeIcon name="close" /><span>Stand up</span></button>
       : inspection?.id === 'window' ? <button className="office-overview-return" onClick={() => setInspection(null)} aria-label="Close window view"><OfficeIcon name="close" /><span>Back to room</span></button> : showOverviewReturn && <button className="office-overview-return" onClick={() => goToView(0)} aria-label="Return to the overview"><OfficeIcon name="overview" /><span>Overview</span></button>}
     <ReadingPanel {...content} detailsPath={tvTeachingPath ? null : details} selected={details ? null : (ACADEMIC_OFFICE && selected === 'research' && !compact) || selected === 'ai' || selected === 'education' || selected === 'family' || selected === 'award-photo' || selected === 'books' || selected === 'bookshelf' || selected === 'surfing' ? null : selected} collection={collection} onPaper={selectPaper} onTalk={selectTalk} talkSlideIndex={talkSlideIndex} onTalkSlide={setTalkSlideIndex} onClose={close} />

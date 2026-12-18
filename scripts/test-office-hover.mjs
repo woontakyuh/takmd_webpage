@@ -60,7 +60,7 @@ async function sweep(mode) {
       const list = [];
       o.traverseVisible(m => {
         if (m.isMesh) for (const f of [m.material].flat()) {
-          if (f.visible && f.colorWrite) list.push([m.id, f.id, f.color?.toArray(), f.emissive?.toArray(), f.emissiveIntensity, f.opacity, f.uniforms?.hoverBoost?.value]);
+          if (f.visible && f.colorWrite) list.push([m.id, f.id, f.color?.toArray(), f.emissive?.toArray(), f.emissiveIntensity, f.opacity]);
         }
       });
       return list;

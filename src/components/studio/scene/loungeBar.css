@@ -143,8 +143,14 @@ html[data-tier='low'] .bar-catalog :is(header, nav, article) {
   box-shadow: none;
 }
 
+.office-overview-return.chair-info-button {
+  left: auto;
+  right: max(16px, env(safe-area-inset-right));
+}
 .settee-note {
-  position: relative;
+  position: fixed;
+  margin: 0;
+  inset: calc(max(16px, env(safe-area-inset-top)) + 52px) max(16px, env(safe-area-inset-right)) auto auto;
   width: min(236px, 75vw);
   padding: 18px 30px 18px 18px;
   border: 1px solid #fff3;

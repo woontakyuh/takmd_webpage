@@ -73,7 +73,7 @@ The 55 rows count independent 3D pick targets at rest, including objects outside
 | 50 | Left linen stand | Toggle left lamp | pointer | Shade, stem and base | — |
 | 51 | Right linen stand | Toggle right lamp | pointer | Shade, stem and base | — |
 | 52 | Sofa | Sit facing the TV and speakers | pointer | Sofa | — |
-| 53 | Florence Knoll armchair | Show dimensions | pointer | Chair upholstery | — |
+| 53 | Florence Knoll armchair | Sit facing the library | pointer | Chair upholstery | — |
 | 54 | Walnut cabinet | Open drinks cabinet | pointer | Cabinet | — |
 | 55 | Bottles | Open cabinet or inspect label | pointer | Bottle rack | — |
 
@@ -99,6 +99,6 @@ Run `nice -n 15 node scripts/test-office-hover.mjs dist .omo/evidence/seat-hover
 
 ## First-person seats
 
-Click the sofa to face the stereo. The guest armchair opens its information card. Click the window for the river. A seated viewer can turn 60° toward the library or 78.3° toward the side cabinet. Dragging vertically shifts the lens while the eye stays fixed. Escape, Stand up or a tap away from the LP rack and cabinet restores the previous orbit, lens shift and zoom. The LP rack and cabinet return to the sofa when closed. During playback the resolved intensity of each linen stand is multiplied by 0.78, so a lamp switched off stays off.
+Click the sofa to face the stereo. Click the guest armchair to sit facing the library along the local cushion axis. Chair details opens a separate popover while seated. Click the window for the river. Both seats allow turns of 60° to one side and 78.3° to the other, relative to the initial gaze. Dragging vertically shifts the lens while the eye stays fixed. Escape, Stand up or a tap on empty space restores the previous orbit, lens shift and zoom. The LP rack and cabinet return to the sofa when closed. During playback the resolved intensity of each linen stand is multiplied by 0.78, so a lamp switched off stays off.
 
 With a production build available, run `nice -n 15 node scripts/test-office-seats.mjs all` for desktop, phone touch emulation and software rendering. Use `moved` to repeat after panning, walking and zooming out. Run one at a time on port 4398. The harness records animation timestamps and render submissions separately. A browser can run animation callbacks while the software renderer is waiting for its previous frame.

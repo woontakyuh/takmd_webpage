@@ -164,7 +164,7 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
     try {
       // Keep the poster, or the last frame, on screen until the driver has finished.
       if (compiledLow.current !== low) {
-        // Warm both cabinet assemblies and the bottle shader under the existing loading poster.
+        // Warm the cabinet and both seats under the loading poster.
         const bar = scene.getObjectByName('Lounge cabinet');
         if (bar) void gl.compileAsync(bar, camera, scene).catch(setShaderError);
         const seating = scene.getObjectByName('Conversation set');

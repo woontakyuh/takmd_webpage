@@ -1,15 +1,12 @@
-import { Html } from '@react-three/drei';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { MeshStandardMaterial } from 'three';
 import { ROOM } from './config';
 import { conversationGeometry } from './conversationGeometry';
 import { Movable } from './Movable';
 import { OfficeSeat } from './OfficeSeat';
 import { plan } from './officePlan';
-import { useSceneInspection } from './SceneInspection';
 import { useDisposeGeometry } from './SeatingGeometry';
 import { leatherMaps, saddle } from './sofaFinish';
-import { useSceneAction } from './useSceneAction';
 
 export function ConversationSet() {
   const { guest, main } = plan;
@@ -29,24 +26,6 @@ export function ConversationSet() {
     for (const m of Object.values(finishes)) m.dispose();
   }, [finishes]);
 
-  const { inspection } = useSceneInspection();
-  const [open, setOpen] = useState(false);
-  const { handlers } = useSceneAction({
-    disabled: !!inspection, onActivate: () => setOpen(value => !value),
-  });
-  useEffect(() => {
-    if (inspection) setOpen(false);
-    if (!open) return;
-    const escape = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      setOpen(false);
-    };
-    window.addEventListener('keydown', escape, true);
-    return () => window.removeEventListener('keydown', escape, true);
-  }, [open, inspection]);
-
   function seat(single: boolean) {
     const parts = single ? model.chair : model.main;
     const shell = single ? finishes.chairShell : finishes.sofaShell;
@@ -65,17 +44,6 @@ export function ConversationSet() {
     <Movable id="sofa"><OfficeSeat>
       <group name="Listening sofa" position={ROOM.sofa.position}>{seat(false)}</group>
     </OfficeSeat></Movable>
-    <group name="Guest armchair" position={guest.center} rotation-y={guest.yaw}
-      userData={{ batchRoot: true }} {...(!inspection ? handlers : {})}>
-      {seat(true)}
-      {open && !inspection && <Html center position={[0, 1.03, 0]} zIndexRange={[38, 34]}>
-        <aside className="settee-note" aria-label="Guest armchair" onPointerDown={e => e.stopPropagation()}>
-          <button type="button" aria-label="Close seating information" onClick={() => setOpen(false)}>×</button>
-          <strong>Florence Knoll Lounge Chair</strong>
-          <p>Knoll · 1205S1</p>
-          <small>{[guest.width, guest.depth, guest.height].map(m => +(m * 100).toFixed(1)).join(' × ')} cm</small>
-        </aside>
-      </Html>}
-    </group>
+    <OfficeSeat seat="chair">{seat(true)}</OfficeSeat>
   </group>;
 }

@@ -2,11 +2,12 @@ import { startTransition, type ReactNode, useRef } from 'react';
 import { Vector3, type Group } from 'three';
 import { useArrangement } from '../arrangement';
 import { useSceneAction } from './useSceneAction';
-import { useSceneInspection } from './SceneInspection';
+import { type SceneInspection, useSceneInspection } from './SceneInspection';
 import { ROOM } from './config';
 import { plan } from './officePlan';
 
-export function OfficeSeat({ children }: { children: ReactNode }) {
+export function OfficeSeat({ children, seat = 'sofa' }: { children: ReactNode; seat?: SceneInspection['seat'] }) {
+  const chair = seat === 'chair';
   const { inspection, setInspection } = useSceneInspection();
   const { editing } = useArrangement();
   const group = useRef<Group>(null);
@@ -14,16 +15,19 @@ export function OfficeSeat({ children }: { children: ReactNode }) {
     disabled: !!inspection || editing,
     onActivate: () => {
       if (!group.current) return;
-      const eye = new Vector3(...ROOM.sofa.position);
-      eye.y += plan.main.seat + .645;
+      // Local +Z is the front edge of either cushion, including after a layout change.
+      const eye = chair ? new Vector3(0, plan.guest.seat + .60, 0) : new Vector3(...ROOM.sofa.position);
+      if (!chair) eye.y += plan.main.seat + .645;
       const target = eye.clone().add(new Vector3(0, -.025, 1));
       group.current.localToWorld(eye);
       group.current.localToWorld(target);
       startTransition(() => setInspection({
-        id: 'seat-sofa', seat: 'sofa', position: eye.toArray(), target: target.toArray(),
+        id: 'seat-' + seat, seat, position: eye.toArray(), target: target.toArray(),
       }));
     },
   });
-  return <group ref={group} name="Sit sofa" userData={{ batchRoot: true }}
+  return <group ref={group} name={chair ? 'Guest armchair' : 'Sit sofa'}
+    position={chair ? plan.guest.center : [0, 0, 0]} rotation-y={chair ? plan.guest.yaw : 0}
+    userData={{ batchRoot: true }}
     {...(!editing && !inspection ? handlers : {})}>{children}</group>;
 }

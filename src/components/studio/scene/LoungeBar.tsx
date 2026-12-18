@@ -1,14 +1,14 @@
 import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Group, InstancedMesh, MathUtils, Object3D } from 'three';
+import { Group, MathUtils, MeshStandardMaterial, type Object3D } from 'three';
 import { useSceneInspection, type SceneInspection } from './SceneInspection';
 import { useSceneAction } from './useSceneAction';
 import { useRenderTier } from './Device';
 import { barView, plan } from './officePlan';
-import { bottleRack, cabinetFinish } from './loungeFinish';
+import { bottleRack } from './loungeFinish';
 import bottles from './loungeBottles.json';
-import { doorPivot, makeCabinet } from './loungeCabinet';
+import { doorPivot, makeCabinet, tumbler } from './loungeCabinet';
 import './loungeBar.css';
 
 const Detail = lazy(() => import('./LoungeBottleDetail'));
@@ -27,7 +27,7 @@ export function LoungeBar({ power, tint, reducedMotion }: { power: number; tint:
   const [selected, select] = useState(-1);
   const picked = useRef(-1);
   const pivot = useRef<Group>(null),
-    rack = useRef<InstancedMesh>(null);
+    rack = useRef<Group>(null);
   const canvas = useThree((s) => s.gl.domElement);
   const returnSeat = useRef<SceneInspection | null>(null);
   const openBar = useCallback(() => {
@@ -43,7 +43,6 @@ export function LoungeBar({ power, tint, reducedMotion }: { power: number; tint:
   const choose = (i: number) => select((prev) => (prev === i ? -1 : i));
   const drinks = useMemo(() => bottleRack(low), [low]);
   const bottle = useSceneAction({
-    onHoverChange: (active) => { drinks.material.uniforms.hoverBoost.value = active ? .12 : 0; },
     disabled: !!inspection && !open,
     onActivate: () => {
       if (!open) openBar();
@@ -53,24 +52,25 @@ export function LoungeBar({ power, tint, reducedMotion }: { power: number; tint:
   const model = useMemo(() => {
     const fixed = makeCabinet(false),
       door = makeCabinet(true);
-    const finish = cabinetFinish();
-    return { fixed, door, finish };
-  }, []);
+    const wood = new MeshStandardMaterial({ map: drinks.atlas, roughness: .52 });
+    return { fixed, door, wood, glass: tumbler() };
+  }, [drinks]);
   useEffect(
     () => () => {
       model.fixed.dispose();
       model.door.dispose();
-      model.finish.material.dispose();
+      model.wood.dispose();
+      model.glass.dispose();
     },
     [model],
   );
   useEffect(() => () => drinks.dispose(), [drinks]);
   useLayoutEffect(() => {
-    model.finish.light.value.set(tint).multiplyScalar(power);
-    drinks.material.uniforms.brightness.value = 0.88 + power * 0.32;
-    drinks.material.uniforms.pickedSlot.value = selected;
+    drinks.models.forEach(({ material }, i) => {
+      material.color.setScalar(.88 + power * .32 + (selected === i ? .14 : 0));
+    });
     invalidate();
-  }, [model, drinks, power, tint, selected, invalidate]);
+  }, [drinks, power, selected, invalidate]);
   useEffect(() => {
     if (!open) {
       select(-1);
@@ -91,7 +91,6 @@ export function LoungeBar({ power, tint, reducedMotion }: { power: number; tint:
     return () => window.removeEventListener('keydown', escape, true);
   }, [open, selected, setInspection]);
 
-  const transform = useMemo(() => new Object3D(), []);
   const travel = useRef({ leaf: 0, fan: 0, lifts: bottles.map(() => 0), dirty: true });
   useLayoutEffect(() => {
     travel.current.dirty = true;
@@ -122,6 +121,7 @@ export function LoungeBar({ power, tint, reducedMotion }: { power: number; tint:
     });
     const maxLift = Math.max(...f.lifts);
     for (const [i, spec] of bottles.entries()) {
+      const transform = r.children[i];
       const lift = f.lifts[i];
       const fan = f.fan * (1 - maxLift + lift);
       const storedX = i === 0 ? -.119 : (((i - 1) % 3) - 1) * 0.125;
@@ -143,11 +143,7 @@ export function LoungeBar({ power, tint, reducedMotion }: { power: number; tint:
         fan,
       );
       transform.scale.set(spec.radius * scale, spec.height * scale, spec.radius * scale);
-      transform.updateMatrix();
-      r.setMatrixAt(i, transform.matrix);
     }
-    r.instanceMatrix.needsUpdate = true;
-    r.boundingSphere = null;
     scene.userData.barMoving = r.userData.animating = f.dirty = moving;
     r.userData.selected = selected;
     r.userData.spread = f.fan;
@@ -156,21 +152,26 @@ export function LoungeBar({ power, tint, reducedMotion }: { power: number; tint:
   return (
     <group name="Lounge cabinet" position={plan.barCenter} rotation-y={Math.PI} userData={{ barStage: true }}>
       <group name={title} {...(!inspection ? cabinet.handlers : {})}>
-        <mesh geometry={model.fixed} material={model.finish.material} castShadow receiveShadow />
+        <mesh geometry={model.fixed} material={model.wood} castShadow receiveShadow />
+        <mesh position={[0, .34, -.304]} receiveShadow>
+          <boxGeometry args={[.41, .497, .02]} />
+          <meshStandardMaterial color="#935f40" emissive={tint} emissiveIntensity={power * .11} roughness={.52} />
+        </mesh>
+        <mesh geometry={model.glass} position={[.119, plan.size[1], -.174]}>
+          <meshBasicMaterial color="#f3e6c9" transparent opacity={.38} depthWrite={false} />
+        </mesh>
         <group position={doorPivot} ref={pivot}>
-          <mesh geometry={model.door} material={model.finish.material} castShadow receiveShadow />
+          <mesh geometry={model.door} material={model.wood} castShadow receiveShadow />
         </group>
       </group>
-      <instancedMesh
-        ref={rack}
-        name="Seven bottles"
-        args={[drinks.geometry, drinks.material, bottles.length]}
-        {...bottle.handlers}
+      <group ref={rack} name="Seven bottles" {...bottle.handlers}
         onPointerDown={(e) => {
-          picked.current = e.instanceId ?? -1;
+          picked.current = e.object.userData.slot;
           bottle.handlers.onPointerDown(e);
-        }}
-      />
+        }}>
+        {drinks.models.map(({ geometry, material }, i) =>
+          <mesh key={bottles[i].name} geometry={geometry} material={material} userData={{ slot: i }} />)}
+      </group>
       {!inspection && (
         <Html center style={{ pointerEvents: 'none' }}>
           <button type="button" className="whisky-lecture-trigger" aria-label="Open drinks cabinet" onClick={openBar} />

@@ -8,6 +8,9 @@ import type { BookQuad, BookSurface } from '../personalBookSurfaces';
 import { bookPhotoMaterial } from './BookPhotoMaterial';
 import { pageArchAt } from './bookGeometry';
 
+// Keep the area-light wrapper installed when the inspection state changes.
+const bookPhotoKey = () => 'book-photo';
+
 export function bookUvAt(quad: BookQuad, u: number, v: number): readonly [number, number] {
   const [a, b, c, d] = quad;
   const dx1 = b[0] - c[0], dx2 = d[0] - c[0];
@@ -69,6 +72,6 @@ export function BookSurfaceMesh({ surface, width, height, position, detail = fal
   const photoMaterial = useMemo(() => bookPhotoMaterial(surface), [surface]);
   return <mesh name={name} geometry={geometry} position={[...position]} rotation={[...rotation]} castShadow receiveShadow>
     <meshStandardMaterial {...printDepth} map={texture} color={surface.albedo ?? '#ffffff'} roughness={bend ? .94 : .78} onBeforeCompile={photoMaterial}
-      customProgramCacheKey={() => 'book-photo'} />
+      customProgramCacheKey={bookPhotoKey} />
   </mesh>;
 }
