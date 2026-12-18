@@ -1,3 +1,5 @@
+import { WineCellar } from './WineCellar';
+import { librarySample } from './officeFinishes';
 import { library } from './officePlan';
 import type { Texture } from 'three';
 import type { StudioSceneProps } from '../types';
@@ -25,6 +27,7 @@ export function RoyalSystem({ lamp, wood, onAwardPhoto, selected, reducedMotion 
   return <group name="Library display and stereo">
     <group {...library}>
       <DisplayShelving wood={wood} lamp={lamp} />
+      {librarySample !== 'S0' && <WineCellar lamp={lamp} reducedMotion={reducedMotion} />}
       {ACADEMIC_OFFICE && <AcademicHonors wood={wood} onAwardPhoto={onAwardPhoto} selected={selected} reducedMotion={reducedMotion} />}
       {!ACADEMIC_OFFICE && <group name="personal-awards-collection">
         <AdditionalHonors wood={wood} />

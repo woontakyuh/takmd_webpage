@@ -1,9 +1,10 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { CanvasTexture, LinearFilter, MathUtils, Matrix4, Quaternion, SRGBColorSpace, Vector3 } from 'three';
-import type { InstancedMesh, MeshBasicMaterial, WebGLProgramParametersWithUniforms } from 'three';
+import type { InstancedMesh, MeshBasicMaterial } from 'three';
 import { ALBUM_IDS, MUSIC_ALBUMS, type AlbumId } from './MusicAlbums';
 import { slotX, slotY, type RecordCue } from './recordCue';
+import { atlasUV } from './printAtlas';
 import { useRoomReady } from './DeferredAssets';
 import { whenMotionIdle } from './motionIdle';
 
@@ -56,18 +57,6 @@ function coverTexture() {
   map.generateMipmaps = false;
   map.minFilter = LinearFilter;
   return map;
-}
-
-function atlasUV(shader: WebGLProgramParametersWithUniforms) {
-  shader.vertexShader = shader.vertexShader.replace('#include <uv_vertex>', `
-    #include <uv_vertex>
-    float id = float(gl_InstanceID);
-    vec2 cell = vec2(mod(id, 4.), 2. - floor(id / 4.));
-    vec2 face = clamp(vMapUv, .012, .988);
-    vMapUv = abs(normal.x) > .5
-      ? vec2((225. + id * 22. + face.x * 20.) / 448., face.y / 3.)
-      : (cell + face) / vec2(4., 3.);
-  `);
 }
 
 export type CoverAtlas = { readonly image: HTMLImageElement; uploaded: boolean };

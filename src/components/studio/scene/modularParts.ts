@@ -57,14 +57,22 @@ export function modularParts() {
     board([x,.526,3.255],[w,.536,.022],'#736256');
     for (const s of [-1,1]) {
       board([x+s*(w/2-.012),.526,3.079],[.024,.536,.397]);
-      if (x !== artBay) {
+      if (x === awardBay) {
         board([x+s*(w/4-.006),.527,2.887],[w/2-.032,.52,.024]);
         panels.push({position:[x+s*(w/4-.006),.762,2.872],size:[w/2-.039,.04,.009],color:'#493831'});
       }
     }
   }
+  // Bay 01 keeps its carcass. Recess the bottle cradles behind the glass.
+  for (const y of [.405,.619]) {
+    for (const z of [3.015,3.184]) board([certificateBay,y-.055,z],[1.157,.025,.044],'#ac8056');
+    for (let i = 0; i <= 10; i++) {
+      board([certificateBay+(i-5)*.112,y-.031,3.10],[.034,.026,.30],'#c29a6f');
+    }
+    board([certificateBay,y-.058,2.949],[1.153,.041,.022],'#c29768');
+  }
   shelf(niche.center,niche.width-.033,niche.base,null,.42);
-  // The lower left and right cupboards have solid doors. Only the open
+  // The wine rack has its own lighting. Only the open
   // middle compartment needs a channel under the continuous display base.
   channel(artBay,1.14,niche.base-.028,3.08-.42/2,wood,.006);
   pool(artBay,1.16,.261,niche.base-.028,3.244,.397);

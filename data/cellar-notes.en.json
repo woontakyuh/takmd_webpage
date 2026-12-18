@@ -1,0 +1,305 @@
+{
+  "Castarède Bas Armagnac XO 20 ans d'âge": {
+    "name": "Castarède Bas Armagnac XO",
+    "producer": "Castarède",
+    "region": "Bas-Armagnac",
+    "vintage": "20 years"
+  },
+  "22年陳年金門高粱酒 (22년 진고, Kinmen Kaoliang Aged 22 Years)": {
+    "name": "Kinmen Kaoliang",
+    "producer": "Kinmen Kaoliang Liquor",
+    "region": "Kinmen",
+    "vintage": "22 years",
+    "ingredients": "Sorghum",
+    "serving": "Room temperature",
+    "note": "Aged grain and preserved plum give way to a rounded palate and a delicate finish."
+  },
+  "Glenfarclas Warehouse Select No.10 Vintage 2012 Edition #013 (紅門窖藏, Taiwan Exclusive)": {
+    "name": "Glenfarclas Warehouse Select No. 10 #013",
+    "producer": "J. & G. Grant",
+    "region": "Speyside",
+    "vintage": "2012",
+    "ingredients": "Sherry casks",
+    "serving": "Room temperature",
+    "note": "Hay and fruit candy lead into caramel, shortbread and ginger. The finish is long and clean."
+  },
+  "醉西遊 大聖醉心 過桶高粱酒 (취서유 대성취심 오크통 숙성 고량주, Royal Weskill)": {
+    "name": "Royal Weskill Da Sheng Zui Xin",
+    "producer": "Royal Weskill",
+    "region": "Kinmen",
+    "vintage": "5 years",
+    "ingredients": "Sorghum, wheat",
+    "serving": "Room temperature",
+    "note": "Plum, chocolate and ginger blossom mingle with oak. Sweet pear gives way to a grain finish."
+  },
+  "그랑꼬또 청수 싱글빈야드 2023 (Grand Coteau Cheongsoo Single Vineyard)": {
+    "name": "Grand Coteau Cheongsoo Single Vineyard",
+    "producer": "Grand Coteau Winery",
+    "region": "Daebudo",
+    "vintage": "2023",
+    "ingredients": "Cheongsoo",
+    "serving": "5–8 °C",
+    "note": "A semi-dry white with green apple, citrus and bright acidity."
+  },
+  "BlackHole Family Reserve Syrah 2020 (블랙홀 패밀리 리저브 시라)": {
+    "name": "BlackHole Family Reserve Syrah",
+    "producer": "BlackHole",
+    "region": "Valle Central",
+    "vintage": "2020",
+    "ingredients": "Syrah",
+    "serving": "16–18 °C",
+    "note": "Raspberry and blueberry give way to plum and oak, with dark chocolate on the finish."
+  },
+  "Ki One TIGER (기원 타이거)": {
+    "name": "Ki One Tiger",
+    "producer": "Three Societies Distillery",
+    "region": "Namyangju",
+    "vintage": "NV",
+    "ingredients": "Sherry and wine casks",
+    "serving": "Room temperature",
+    "note": "Spice comes through first, followed by sweet fruit."
+  },
+  "Bowmore 12 Year Old": {
+    "name": "Bowmore 12 Year Old",
+    "producer": "Bowmore",
+    "region": "Islay",
+    "vintage": "12 years",
+    "ingredients": "American oak and sherry casks",
+    "serving": "Room temperature",
+    "note": "Lemon and honey balance the smoke and sea salt."
+  },
+  "Suntory Yamazaki Distiller's Reserve": {
+    "name": "Yamazaki Distiller’s Reserve",
+    "producer": "Suntory",
+    "region": "Yamazaki",
+    "vintage": "NV",
+    "ingredients": "Bordeaux, sherry and Mizunara casks",
+    "serving": "Room temperature"
+  },
+  "钓鱼台 手工酿艺酒 (다오위타이 서욱공냑이주)": {
+    "name": "Diaoyutai Shougong Niangyi",
+    "producer": "Guizhou Diaoyutai",
+    "region": "Maotai, Guizhou",
+    "vintage": "NV",
+    "ingredients": "Sorghum, wheat",
+    "serving": "18–22 °C"
+  },
+  "Redbreast 12 Year Old": {
+    "name": "Redbreast 12 Year Old",
+    "producer": "Midleton Distillery",
+    "region": "Cork",
+    "vintage": "12 years",
+    "ingredients": "Bourbon and Oloroso casks",
+    "serving": "Room temperature",
+    "note": "Unpeated and creamy, with the rich fruit and spice of Christmas cake."
+  },
+  "Lagavulin 16 Year Old": {
+    "name": "Lagavulin 16 Year Old",
+    "producer": "Lagavulin",
+    "region": "Islay",
+    "vintage": "16 years",
+    "ingredients": "Peated malt",
+    "serving": "Room temperature",
+    "note": "Intense smoke meets rich fruit and coastal salinity."
+  },
+  "Ballantine's 30 Year Old": {
+    "name": "Ballantine’s 30 Year Old",
+    "producer": "Ballantine’s",
+    "region": "Scotland",
+    "vintage": "30 years",
+    "serving": "Room temperature",
+    "note": "Vanilla, oak and fruit open into floral notes and a gentle honeyed finish."
+  },
+  "Ballantine's Limited": {
+    "name": "Ballantine’s Limited",
+    "producer": "Ballantine’s",
+    "region": "Scotland",
+    "vintage": "NV",
+    "ingredients": "Malt and grain",
+    "serving": "Room temperature",
+    "note": "Ripe pear and peach sit over creamy vanilla."
+  },
+  "The Balvenie The Creation of a Classic (Stories)": {
+    "name": "The Balvenie Creation of a Classic",
+    "producer": "The Balvenie",
+    "region": "Speyside",
+    "vintage": "Bottled 2021",
+    "ingredients": "American oak and Oloroso casks",
+    "serving": "Room temperature",
+    "note": "Vanilla, dried clove and chai give way to oatmeal syrup and brittle toffee."
+  },
+  "久保田 純米大吟醸 (Kubota Junmai Daiginjo)": {
+    "name": "Kubota Junmai Daiginjo",
+    "producer": "Asahi-Shuzo",
+    "region": "Niigata",
+    "ingredients": "Gohyakumangoku rice",
+    "serving": "Chilled",
+    "note": "A fragrant sake with balanced sweetness and acidity and a clean finish."
+  },
+  "Suntory Hibiki Master's Select": {
+    "name": "Hibiki Master’s Select",
+    "producer": "Suntory",
+    "region": "Yamazaki, Hakushu and Chita",
+    "vintage": "NV",
+    "ingredients": "American oak and Mizunara casks",
+    "serving": "Room temperature"
+  },
+  "Booker's (Jim Beam Small Batch)": {
+    "name": "Booker’s Small Batch",
+    "producer": "Jim Beam",
+    "region": "Kentucky",
+    "vintage": "6–8 years",
+    "ingredients": "Unfiltered bourbon",
+    "serving": "Room temperature"
+  },
+  "LARK Classic Cask Strength": {
+    "name": "Lark Classic Cask Strength",
+    "producer": "Lark Distillery",
+    "region": "Tasmania",
+    "vintage": "NV",
+    "ingredients": "Franklin barley",
+    "serving": "Room temperature",
+    "note": "Cinnamon, nutmeg and orange peel meet butterscotch and a trace of peat smoke."
+  },
+  "Mollydooker Blue Eyed Boy Shiraz 2022": {
+    "name": "Mollydooker Blue Eyed Boy Shiraz",
+    "producer": "Mollydooker Wines",
+    "region": "McLaren Vale and Langhorne Creek",
+    "vintage": "2022",
+    "ingredients": "Shiraz",
+    "serving": "16–18 °C",
+    "note": "Matured entirely in American oak, just over half of it new."
+  },
+  "Marqués de Monte Meru Gran Selección 2018": {
+    "name": "Marqués de Monte Meru Gran Selección",
+    "producer": "Bodegas Torre Oria",
+    "region": "Utiel-Requena",
+    "vintage": "2018",
+    "ingredients": "Tempranillo blend",
+    "serving": "16–18 °C"
+  },
+  "Paraduxx Proprietary Red Blend 2021": {
+    "name": "Paraduxx Proprietary Red Blend",
+    "producer": "Paraduxx",
+    "region": "Napa Valley",
+    "vintage": "2021",
+    "ingredients": "Cabernet Sauvignon, Zinfandel, Malbec, Merlot, Syrah, Petite Sirah",
+    "serving": "16–18 °C",
+    "note": "Firm tannins and eighteen months in French and Hungarian oak."
+  },
+  "Les Rocailles Bordeaux AOC 2017": {
+    "name": "Les Rocailles Bordeaux AOC",
+    "producer": "Les Vignobles André Lurton",
+    "region": "Bordeaux",
+    "vintage": "2017",
+    "ingredients": "Merlot and Cabernet Sauvignon",
+    "serving": "17–18 °C"
+  },
+  "Poggio dei Salici Chianti DOCG": {
+    "name": "Poggio dei Salici Chianti DOCG",
+    "producer": "Poggio dei Salici",
+    "region": "Tuscany",
+    "vintage": "NV",
+    "ingredients": "Sangiovese, Canaiolo",
+    "serving": "14–16 °C"
+  },
+  "TEXTBOOK Cabernet Sauvignon, Napa Valley 2021": {
+    "name": "Textbook Cabernet Sauvignon 2021",
+    "producer": "Textbook Vineyards",
+    "region": "Napa Valley",
+    "vintage": "2021",
+    "ingredients": "Cabernet Sauvignon, Merlot",
+    "serving": "16–18 °C",
+    "note": "Aged for fourteen to sixteen months in French oak."
+  },
+  "TEXTBOOK Cabernet Sauvignon, Napa Valley 2020": {
+    "name": "Textbook Cabernet Sauvignon 2020",
+    "producer": "Textbook Vineyards",
+    "region": "Napa Valley",
+    "vintage": "2020",
+    "ingredients": "Cabernet Sauvignon, Merlot",
+    "serving": "16–18 °C"
+  },
+  "Frescobaldi Rèmole Toscana IGT 2020": {
+    "name": "Frescobaldi Rèmole Toscana",
+    "producer": "Marchesi de’ Frescobaldi",
+    "region": "Tuscany",
+    "vintage": "2020",
+    "ingredients": "Sangiovese, Cabernet Sauvignon",
+    "serving": "16–18 °C"
+  },
+  "Fantini Edizione Cinque Autoctoni No.21 (Signature Collection)": {
+    "name": "Fantini Edizione Cinque Autoctoni No. 21",
+    "producer": "Farnese Vini",
+    "region": "Abruzzo and Puglia",
+    "vintage": "2019",
+    "ingredients": "Montepulciano, Primitivo, Sangiovese, Negroamaro, Malvasia Nera",
+    "serving": "16–18 °C"
+  },
+  "Rădăcini Blanc de Cabernet, Vin Spumant Brut Alb NV": {
+    "name": "Rădăcini Blanc de Cabernet Brut",
+    "producer": "Radacini Wines",
+    "region": "Ștefan Vodă",
+    "vintage": "NV",
+    "ingredients": "Cabernet Sauvignon",
+    "serving": "6–8 °C"
+  },
+  "Selaks Sauvignon Blanc of Marlborough 2025": {
+    "name": "Selaks Sauvignon Blanc",
+    "producer": "Selaks",
+    "region": "Marlborough",
+    "vintage": "2025",
+    "ingredients": "Sauvignon Blanc",
+    "serving": "8–10 °C"
+  },
+  "Château Cantemerle 2021 (Haut-Médoc 5ème Grand Cru Classé)": {
+    "name": "Château Cantemerle",
+    "producer": "Château Cantemerle",
+    "region": "Haut-Médoc",
+    "vintage": "2021",
+    "ingredients": "Cabernet Sauvignon, Merlot, Cabernet Franc, Petit Verdot",
+    "serving": "16–18 °C"
+  },
+  "Château La Lagune 2021 (Haut-Médoc 3ème Grand Cru Classé)": {
+    "name": "Château La Lagune",
+    "producer": "Château La Lagune",
+    "region": "Haut-Médoc",
+    "vintage": "2021",
+    "ingredients": "Cabernet Sauvignon, Merlot, Petit Verdot",
+    "serving": "16–18 °C"
+  },
+  "Cloudy Bay Sauvignon Blanc 2025": {
+    "name": "Cloudy Bay Sauvignon Blanc",
+    "producer": "Cloudy Bay Vineyards",
+    "region": "Wairau Valley",
+    "vintage": "2025",
+    "ingredients": "Sauvignon Blanc",
+    "serving": "10–12 °C",
+    "note": "A small portion ferments in older French oak."
+  },
+  "Chateau St. Jean Merlot 2015 (Sonoma County)": {
+    "name": "Chateau St. Jean Merlot",
+    "producer": "Chateau St. Jean",
+    "region": "Sonoma County",
+    "vintage": "2015",
+    "ingredients": "Merlot",
+    "serving": "16–18 °C"
+  },
+  "Hans Wirsching Blanc de Blancs Alte Reben 2022": {
+    "name": "Hans Wirsching Blanc de Blancs Alte Reben",
+    "producer": "Weingut Hans Wirsching",
+    "region": "Franconia",
+    "vintage": "2022",
+    "ingredients": "Riesling, Silvaner, Scheurebe",
+    "serving": "10–12 °C"
+  },
+  "Giacomo Grimaldi Barolo DOCG 2022": {
+    "name": "Giacomo Grimaldi Barolo DOCG",
+    "producer": "Giacomo Grimaldi",
+    "region": "Piedmont",
+    "vintage": "2022",
+    "ingredients": "Nebbiolo",
+    "serving": "18 °C",
+    "note": "Pale in colour, with marked acidity and firm tannins."
+  }
+}

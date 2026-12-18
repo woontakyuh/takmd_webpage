@@ -2,8 +2,10 @@ import { lstat, readdir, readFile } from 'node:fs/promises';
 import { extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { auditCellar, hasPrivateCellarData } from './cellar-public.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+auditCellar(JSON.parse(await readFile(join(root, 'src/data/cellar-public.json'), 'utf8')));
 const outputDir = resolve(root, process.argv[2] ?? 'dist');
 const sourceDir = resolve(root, process.argv[3] ?? 'src');
 const authSource = await readFile(join(root, 'src/components/DashboardWithAuth.tsx'), 'utf8');
@@ -36,6 +38,7 @@ if (typeof lastCaseDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(lastCaseDate
 
 /** @type {{ label: string, test: (bytes: Buffer, text: string) => boolean }[]} */
 const checks = [
+  { label: 'private cellar data', test: (_bytes, text) => hasPrivateCellarData(text) },
   { label: 'private dashboard module', test: (_bytes, text) => /DashboardWithAuth|surgery-data/.test(text) },
   { label: 'clinical dataset fields', test: (_bytes, text) => /\b(?:opDate|opCategory|preVAS|oneMonthVAS|threeMonthODI|overallStats|categoryStats|latestCase)\b/.test(text) },
   { label: 'latest clinical case date', test: (bytes) => bytes.includes(lastCaseDate) },
@@ -114,4 +117,4 @@ if (violations) {
   console.error(`Public build check failed: ${violations} marker groups detected. Matched values are never logged.`);
   process.exit(1);
 }
-console.log(`Public build check passed: ${scanned} assets contain no private dashboard, clinical dataset, auth, dev-tool, or authoring-viewer markers.`);
+console.log(`Public build check passed: ${scanned} assets contain no private cellar, dashboard, clinical dataset, auth, dev-tool, or authoring-viewer markers.`);

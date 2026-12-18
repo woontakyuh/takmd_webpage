@@ -30,6 +30,9 @@ assert.ok(passwordMarker && sessionMarker, 'Private auth test markers must remai
 
 /** @type {{ name: string, expected: number, file?: string, content?: string | Buffer, source?: string, sourceFile?: string, link?: 'file' | 'directory' | 'root' }[]} */
 const scenarios = [
+  { name: 'cellar memo blocked', expected: 1, file: 'chunk.js', content: '{"시음메모":"가족 선물"}' },
+  { name: 'cellar costs blocked', expected: 1, file: 'data.json', content: '{"국내시세":1}' },
+  { name: 'cellar personal marker blocked', expected: 1, file: 'index.html', content: 'PX 구입' },
   { name: 'public totals allowed', expected: 0, file: 'summary.JSON', content: JSON.stringify({ totalCases: 1, categoryCounts: { UBE: 1 } }) },
   { name: 'ordinary binary allowed', expected: 0, file: 'asset.bin', content: Buffer.from([0, 255, 128, 16]) },
   ...['js', 'html', 'txt', 'csv', 'svg', 'JSON', 'bin', ''].map((extension) => ({

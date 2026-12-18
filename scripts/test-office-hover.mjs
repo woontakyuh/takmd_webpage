@@ -17,14 +17,14 @@ await page.addInitScript(observeScene);
 const capture = name => page.screenshot({ path: out + '/' + name + '.png' });
 const report = { errors, sweeps: [], panels: [] };
 const save = () => writeFile(out + '/sweep.json', JSON.stringify(report, null, 2));
-const seats = ['Sit sofa', 'Guest armchair', 'Glass vitrine', 'Seven bottles'];
+const seats = ['Sit sofa', 'Guest armchair', 'Glass vitrine', 'Spirit bottles', 'Smoked glass doors', 'Wine rack'];
 
 // Independently enumerate tap handlers. Exercise the registered R3F callbacks even
 // for tiny/occluded targets, then inspect the actual low-tier draw materials.
 async function sweep(mode) {
   // Idle detail replaces the blank board after the approach. Start the
   // identity assertion only when the photographic cover/page is present.
-  if (mode !== 'front' && mode !== 'cabinet') {
+  if (mode !== 'front') {
     const id = mode.includes('CSRS') ? 'csrs' : mode.includes('Sanchaekgire') ? 'woodpecker' : 'rhoton';
     const name = (mode.endsWith('cover') ? 'book-cover-' : 'book-right-page-') + id;
     await page.waitForFunction(n => !!office().scene.getObjectByName(n), name);
@@ -47,8 +47,7 @@ async function sweep(mode) {
     const handlers = o => o.__r3f.handlers;
     const pick = o => handlers(o).onClick || handlers(o).onPointerUp;
     const pages = o => /^(hinged-front-cover|book-next-)/.test(o.name);
-    const objects = [...internal.interaction].filter(o => mode === 'cabinet'
-      ? o.parent?.name === 'Seven bottles' : mode === 'front' || pages(o));
+    const objects = [...internal.interaction].filter(o => mode === 'front' || pages(o));
     const actions = objects.filter(pick);
     const extra = objects.filter(o => !pick(o) && (handlers(o).onPointerOver || handlers(o).onPointerEnter)).map(o => o.name);
     const rows = [];
@@ -188,40 +187,6 @@ try {
     if (expected) await capture(name);
   }
   await look(...frontPose);
-  await page.mouse.click(956,595);
-  await page.waitForSelector('.studio[data-seat=eames]');
-  const controls = page.getByRole('group', { name: 'Swivel chair' });
-  const shadow = await controls.evaluate(node => getComputedStyle(node).boxShadow);
-  assert.equal(shadow, 'none', 'SwiftShader must not rasterize a blurred shadow on first seating');
-  await page.waitForFunction(() => office().scene.getObjectByName('Eames swivel').rotation.y < -2.4434);
-  await panel('Eames');
-  const chips = report.panels.at(-1).rows.filter(row => ['Face the room', 'Face the river'].includes(row.name));
-  assert.equal(chips.length, 2);
-  report.swivel = { clicks: chips.length, hovers: chips.filter(row => row.pointer && row.accent).length };
-  assert.equal(report.swivel.clicks, report.swivel.hovers);
-  await capture('swivel');
-  await page.getByRole('button', { name: 'Stand up' }).click();
-  await page.waitForFunction(() => !document.querySelector('.studio[data-inspecting]'));
-  await page.waitForTimeout(2200);
-  await look([.26,1.31,.75], [1.82,.94,3.02]);
-  const bottle = await page.evaluate(() => {
-    const { camera, scene } = office();
-    const object = scene.getObjectByName('Seven bottles').children[1];
-    const point = object.localToWorld(camera.position.clone().set(0,.4,0)).project(camera);
-    return [(1 + point.x) * innerWidth / 2, (1 - point.y) * innerHeight / 2];
-  });
-  await page.mouse.click(...bottle);
-  await page.getByRole('dialog', { name: 'Whisky Cabinet' }).waitFor();
-  await page.mouse.move(0,0);
-  await page.waitForTimeout(900);
-  assert.equal(await page.locator('.bar-catalog article').count(), 0);
-  await sweep('cabinet');
-  assert.equal(report.sweeps.at(-1).clicks, 7);
-  await capture('cabinet');
-  await page.getByRole('button', { name: 'Close cabinet' }).click();
-  await page.waitForFunction(() => !document.querySelector('.studio[data-inspecting]'));
-  await page.waitForTimeout(2400);
-  await look(...frontPose);
   // A disabled highlight alone does not prevent Fiber from raycasting
   // every hover target. Count the picks around a real orbit and its release.
   await page.mouse.move(608,592);
@@ -355,11 +320,11 @@ try {
     if (m.seat) assert.equal(m.hit,m.seat,m.name);
   }
   const front = report.sweeps[0];
-  assert.equal(front.clicks, 55);
+  assert.equal(front.clicks, 57);
   for (const name of ['Left linen stand', 'Right linen stand', ...seats]) {
     assert.equal(front.rows.filter(r => r.name === name && r.pointer && r.changed).length, 1, name);
   }
-  assert.equal(report.sweeps.reduce((n, s) => n + s.clicks, 0), 70);
+  assert.equal(report.sweeps.reduce((n, s) => n + s.clicks, 0), 65);
   assert.equal(albums.length, 10);
   for (const s of report.sweeps) {
     assert(s.clicks > 0);
