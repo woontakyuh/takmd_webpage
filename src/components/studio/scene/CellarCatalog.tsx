@@ -1,6 +1,6 @@
 import { Html } from '@react-three/drei';
 import type { Object3D } from 'three';
-import { chilled, isPinned, spirits, slot, profile, type Bottle } from './cellarLayout';
+import { bottleStyle, chilled, isPinned, spirits, slot, profile, type Bottle } from './cellarLayout';
 import { labelUrl } from './cellarPrint';
 import './cellar.css';
 
@@ -108,15 +108,7 @@ export function CellarCatalog({
                     {[b.region && b.region !== b.country ? b.region : null, b.country].filter(Boolean).join(' · ')}
                   </small>
                   <h2>{b.name}</h2>
-                  <strong>
-                    {[
-                      b.style,
-                      b.category === b.style ? null : b.category,
-                      b.vintage && !b.name.includes(b.vintage) ? b.vintage : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </strong>
+                  <strong>{bottleStyle(b)}</strong>
                   {b.note && <p>{b.note}</p>}
                   <p className="cellar-meta">
                     {[b.abv && b.abv + '%', b.volume && b.volume + ' ml', b.serving].filter(Boolean).join(' · ')}

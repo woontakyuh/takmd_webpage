@@ -29,6 +29,15 @@ export const profile = (b: Bottle) => {
 // A new catalogue entry stays off the shelf until it has its own measured profile.
 const displayed = catalog.filter((b) => profiles.has(b.name)).sort((a, b) => profile(a).index - profile(b).index);
 const upright = ['Whisky', 'Brandy', 'Baijiu'];
+
+export function bottleStyle({ name, style, category, vintage }: Bottle) {
+  // The source field also holds distillation and bottling dates, which are not ages.
+  const age = upright.includes(category) && /^\d+(?:[–-]\d+)? years?$/i.test(vintage ?? '');
+  const wine = category === 'Wine' || category === 'Sparkling';
+  const detail = vintage && (wine || age) && !name.includes(vintage) ? vintage : null;
+  return [style, category === style ? null : category, detail].filter(Boolean).join(' · ');
+}
+
 export const spirits: Bottle[] = displayed.filter((b) => upright.includes(b.category));
 export const chilled: Bottle[] = displayed.filter((b) => !upright.includes(b.category));
 export function dimensions(b: Bottle) {

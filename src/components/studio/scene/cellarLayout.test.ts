@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  bottleStyle,
   chilled,
   dimensions,
   isPinned,
@@ -32,6 +33,29 @@ test('pinned copy survives a refresh without suggesting ownership', () => {
   }
   for (const note of ['가족 선물', 'PX', 'https://notion.so', '00000000-0000-0000-0000-000000000000']) {
     assert.throws(() => auditCellar([{ ...catalog[0], note }]));
+  }
+});
+
+test('spirits show stated ages only, while wine and sparkling retain explicit vintage information', () => {
+  const whisky = { name: 'Example', category: 'Whisky', style: 'Blended', country: 'Japan' };
+  for (const vintage of [undefined, '', 'NV', '2012', 'Bottled 2021']) {
+    assert.equal(bottleStyle({ ...whisky, vintage }), 'Blended · Whisky');
+  }
+  for (const vintage of ['16 years', '6–8 years']) {
+    assert.equal(bottleStyle({ ...whisky, vintage }), 'Blended · Whisky · ' + vintage);
+  }
+  const wine = { ...whisky, category: 'Wine', style: 'Red' };
+  assert.equal(bottleStyle(wine), 'Red · Wine');
+  assert.equal(bottleStyle({ ...wine, vintage: 'NV' }), 'Red · Wine · NV');
+  assert.equal(bottleStyle({ ...wine, vintage: '2021' }), 'Red · Wine · 2021');
+  assert.equal(bottleStyle({ ...wine, name: 'Example 2021', vintage: '2021' }), 'Red · Wine');
+  const sparkling = { ...wine, category: 'Sparkling', style: 'Sparkling', vintage: 'NV' };
+  assert.equal(bottleStyle(sparkling), 'Sparkling · NV');
+  const sake = { ...wine, category: 'Sake', style: 'Junmai Daiginjo', vintage: 'NV' };
+  assert.equal(bottleStyle(sake), 'Junmai Daiginjo · Sake');
+  for (const bottle of [...spirits, ...chilled]) {
+    const nv = ['Wine', 'Sparkling'].includes(bottle.category) && bottle.vintage === 'NV';
+    assert.equal(bottleStyle(bottle).split(' · ').includes('NV'), nv, bottle.name);
   }
 });
 
