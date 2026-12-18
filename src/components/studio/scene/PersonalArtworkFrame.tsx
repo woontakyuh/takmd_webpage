@@ -1,4 +1,3 @@
-import { modularLibrary } from './officeFinishes';
 import { printDepth } from './printDepth';
 import { useOfficeTextures } from './officeTextures';
 import { Html } from '@react-three/drei';
@@ -38,7 +37,7 @@ export function PersonalArtworkFrame() {
   const { handlers } = useCabinetAction({ disabled: editing || active, onActivate: approach });
   useEffect(() => { if (active) approach(); }, [active, approach]);
   return <group ref={group} name="Personal painting on library shelf"
-    position={mount.position} scale={modularLibrary ? .53 : 1} rotation={[mount.tilt, Math.PI, 0, 'YXZ']} {...handlers}>
+    position={mount.position} rotation={[mount.tilt, Math.PI, 0, 'YXZ']} {...handlers}>
     <Block size={[WIDTH, WIDTH, .022]} color={INTERIOR.oak} radius={.002} roughness={.8} />
     <mesh position={[0, 0, .012]}>
       <planeGeometry args={[WIDTH - RIM * 2, WIDTH - RIM * 2]} />

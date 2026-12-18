@@ -7,7 +7,7 @@ import { workshops } from '../../../data/workshops';
 import { Block } from './Primitives';
 import { BiportalEndoscope } from './BiportalEndoscope';
 import { EndoscopicLumbarBox } from './EndoscopicLumbarBox';
-import { artBay, niche, pigX, scopeX, trainerX } from './shelfLayout';
+import { galleryX, galleryWidth, niche, pigX, scopeX, trainerX } from './shelfLayout';
 import { PigPlush } from './PigPlush';
 import { PALETTE, ROOM } from './config';
 import { ACADEMIC_OFFICE } from './roomEdition';
@@ -53,10 +53,10 @@ export function WorkshopObjects({ focused, onApproach }: { readonly focused: Exh
   const animal = workshops[2];
 
   if (ACADEMIC_OFFICE) return <group name="Teaching models on the library shelves">
-    <WorkshopLink focused={focused} onApproach={onApproach} route={`/workshops/${dummy.slug}`} position={modularLibrary ? [artBay+.29, .275, niche.depth] : [trainerX, niche.base + .014, niche.depth]}>
+    <WorkshopLink focused={focused} onApproach={onApproach} route={`/workshops/${dummy.slug}`} position={modularLibrary ? [galleryX+galleryWidth*.24, .275, niche.depth] : [trainerX, niche.base + .014, niche.depth]}>
       <group rotation={[0, Math.PI, 0]}><EndoscopicLumbarBox /></group>
     </WorkshopLink>
-    <WorkshopLink focused={focused} onApproach={onApproach} route={`/workshops/${animal.slug}`} position={modularLibrary ? [artBay-.29, .261, niche.depth] : [pigX, niche.base, niche.depth]}>
+    <WorkshopLink focused={focused} onApproach={onApproach} route={`/workshops/${animal.slug}`} position={modularLibrary ? [galleryX-galleryWidth*.24, .261, niche.depth] : [pigX, niche.base, niche.depth]}>
       <group rotation={[0, Math.PI / 2, 0]}><PigPlush /></group>
     </WorkshopLink>
     <WorkshopLink focused={focused} onApproach={onApproach} route="/ube" position={[scopeX, niche.base, niche.depth]}>

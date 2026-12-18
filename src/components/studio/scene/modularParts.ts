@@ -1,6 +1,7 @@
-import { chilled, dimensions, profile, riserHeight, slot, spiritLevels, spirits } from './cellarLayout';
+import { cellarWidth, clearWidth } from './cellarWidth';
+import { chilled, dimensions, profile, riserHeight, slot, spiritLevels, spirits, wineLevels } from './cellarLayout';
 import { shelfLighting } from './shelfLighting';
-import { artBay, awardBay, awardLevel, certificateBay, divisions, niche, printLevel } from './shelfLayout';
+import { galleryWidth, galleryX, divider, documentWidth, documentCenter, pictureX, awardBay, awardLevel, cellarX, divisions, niche, printLevel } from './shelfLayout';
 import { floorHeight } from './officePlan';
 import type { Part } from './shelfLayout';
 import type { Point } from './config';
@@ -27,7 +28,7 @@ export function modularParts() {
     for (const side of [-1,1]) tube([x+side*(w/2-.024),y-.047,3.081],.007,.337,'z');
   }
 
-  const posts = [divisions[6],niche.center,divisions[3],divisions[2],divisions[1]];
+  const posts = [divisions[6],divider,divisions[3],divisions[2],divisions[1]];
   for (const x of posts) {
     tube([x,(top+.049)/2,3.204],niche.postRadius,top-.049);
     tube([x,.055,3.073],.018,.393,'z');
@@ -37,22 +38,22 @@ export function modularParts() {
       joints.push({position:[x,y,3.179],size:[.007,.007,.007],color:chrome});
     }
   }
-  shelf(artBay,1.216,top,printLevel,.31);
-  shelf(artBay,1.216,printLevel,niche.top,.31);
-  // The low walnut base lifts both groups of labels to the viewing band.
-  board([certificateBay,1.52,3.258],[1.168,1.39,.024],'#55321e');
+  shelf(galleryX,galleryWidth,top,null,.31);
+  channel(galleryX,galleryWidth-.075,top-.028,2.925,wood,.006);
+  pool(documentCenter,documentWidth-.02,printLevel,top-.028,3.30,.31);
+  pool(pictureX,.5,niche.top,top-.028,3.30,.31);
+  shelf(documentCenter,documentWidth,printLevel,niche.top,.31);
+  board([cellarX,1.52,3.258],[clearWidth,1.39,.024],'#55321e');
   for (const sign of [-1,1]) {
-    board([certificateBay+sign*.595,1.52,3.079],[.024,1.392,.397],'#69452f');
-    board([certificateBay+sign*.291,.948,2.902],[.577,.245,.024],'#765037');
-    panels.push({position:[certificateBay+sign*.291,1.031,2.883],size:[.143,.009,.017],color:chrome});
+    board([cellarX+sign*(clearWidth/2+.012),1.52,3.079],[.024,1.392,.397],'#69452f');
   }
-  for (const y of spiritLevels) board([certificateBay,y-.012,3.08],[1.168,.024,.389],'#765037');
+  for (const y of spiritLevels.slice(1)) board([cellarX,y-.012,3.08],[clearWidth,.024,.389],'#765037');
   // A recessed walnut block under each rear bottle, batched with the shelves.
   spirits.forEach((b, i) => {
     const [x,y,z] = slot(i,false);
     if (z > 0) return;
     const width = dimensions(b)[0] * 1.7;
-    board([certificateBay-x,y-riserHeight/2,3.08-z],[width,riserHeight,width*profile(b).depth],'#926244');
+    board([cellarX-x,y-riserHeight/2,3.08-z],[width,riserHeight,width*profile(b).depth],'#926244');
   });
   const closet = (divisions[3]+divisions[2])/2;
   const closetWidth = divisions[3] - divisions[2] - .055;
@@ -65,7 +66,7 @@ export function modularParts() {
   }
   const levels = [niche.base,1.302,awardLevel,printLevel,top];
   levels.forEach((h, i) => shelf(awardBay,.842,h,levels[i-1] ?? null));
-  for (const [x,w] of [[certificateBay,1.215],[awardBay,.842],[artBay,1.215]]) {
+  for (const [x,w] of [[cellarX,cellarWidth],[awardBay,.842],[galleryX,galleryWidth]]) {
     board([x,.248,3.079],[w,.026,.397]);
     board([x,.526,3.255],[w,.536,.022],'#736256');
     for (const s of [-1,1]) {
@@ -76,40 +77,34 @@ export function modularParts() {
       }
     }
   }
-  // Bay 01 keeps its carcass. Recess the bottle cradles behind the glass.
-  for (const y of [.405,.619]) {
-    for (const z of [3.015,3.184]) board([certificateBay,y-.055,z],[1.157,.025,.044],'#ac8056');
-    // Twin oak lips meet the lower quadrant of each bottle at its own radius.
-    for (let i = 0; i < 10; i++) {
-      const id = (y > .5 ? 0 : 10) + i;
-      const r = chilled[id] ? dimensions(chilled[id])[0] : .04;
-      for (const side of [-1,1]) {
-        const x = certificateBay - slot(id,true)[0] + side * (r*.72 + .006);
-        board([x,y-r*.694-.008,3.102],[.012,.016,.268],'#c29a6f');
-      }
-    }
-    board([certificateBay,y-.058,2.949],[1.153,.041,.022],'#c29768');
+  for (const y of wineLevels) {
+    for (const z of [3.015,3.184]) board([cellarX,y-.058,z],[clearWidth-.01,.025,.044],'#ac8056');
+    board([cellarX,y-.062,2.949],[clearWidth-.014,.036,.022],'#c29768');
   }
+  chilled.forEach((b,i)=>{
+    const [cx,y] = slot(i,true);
+    const [r] = dimensions(b);
+    for (const sign of [-1,1]) {
+      const x = cellarX - cx + sign * (r*.72 + .005);
+      board([x,y-r*.694-.012,3.102],[.010,.024,.268],'#c29a6f');
+    }
+  });
   shelf(niche.center,niche.width-.033,niche.base,null,.42);
-  // The wine rack has its own lighting. Only the open
-  // middle compartment needs a channel under the continuous display base.
-  channel(artBay,1.14,niche.base-.028,3.08-.42/2,wood,.006);
-  pool(artBay,1.16,.261,niche.base-.028,3.244,.397);
-  // Each upper panel and light ends at the shared upright. The front
-  // post sits behind the glass joint, clear of both doors and their tracks.
-  const half = (niche.width - .033) / 2;
-  shelf(artBay, half, niche.top, niche.base, .42, 3.276);
+  channel(galleryX,galleryWidth-.075,niche.base-.028,3.08-.42/2,wood,.006);
+  pool(galleryX,galleryWidth-.055,.261,niche.base-.028,3.244,.397);
+  shelf(galleryX,galleryWidth,niche.top,niche.base,.42,3.276);
   const height = niche.top - .028 - niche.base;
   const mid = niche.base + height / 2;
-  tube([niche.center,mid,2.892],niche.postRadius,height);
-  board([niche.center,mid,3.048],[niche.sideThickness,height,.284]);
-  backs.push({position:[artBay,1.15,3.282],size:[1.20,.66,.012],color:'#aa9784'});
+  tube([divider,mid,2.892],niche.postRadius,height);
+  board([divider,mid,3.048],[niche.sideThickness,height,.284]);
+  backs.push({position:[galleryX,1.15,3.282],size:[galleryWidth-.015,.66,.012],color:'#aa9784'});
   board([niche.center-niche.width/2+.026,mid,niche.depth],[niche.sideThickness,height,.415]);
   for (const side of [-1,1]) {
-    panels.push({position:[artBay,1.149+side*.319,2.857],size:[1.206,.013,.026],color:'#8e928a'});
+    panels.push({position:[galleryX,1.149+side*.319,2.857],size:[galleryWidth-.009,.013,.026],color:'#8e928a'});
   }
-  tube([niche.center-1.142,1.14,2.843],.008,.128);
-  for (const h of [1.08,1.20]) tube([niche.center-1.142,h,2.85],.006,.019,'z');
+  const handleX=divisions[3]+.13;
+  tube([handleX,1.14,2.843],.008,.128);
+  for (const h of [1.08,1.20]) tube([handleX,h,2.85],.006,.019,'z');
   // Back-leaning cradle with a shallow folded return. Adjacent spines stay accessible.
   board([awardBay+.129,1.472,3.064],[.47,.31,.018],wood,.34);
   board([awardBay+.129,1.313,2.974],[.47,.021,.167]);

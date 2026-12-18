@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import { tumbler } from './loungeCabinet';
-import { spiritLevels as levels, trayCenter } from './cellarLayout';
+import { spiritLevels as levels, trayCenter, trayWidth } from './cellarLayout';
+import { clearWidth } from './cellarWidth';
 
 const chrome = { color: '#c8c5be', metalness: 1, roughness: 0.22, envMapIntensity: 0.95 };
 function walnutWash() {
@@ -21,8 +22,8 @@ function walnutWash() {
     c.fillRect(x, 0, 1, 128);
   }
   const edge = c.createLinearGradient(0, 0, 384, 0);
-  for (const x of [0, 0.24, 0.54, 0.76, 1]) {
-    edge.addColorStop(x, x === 0 || x === 1 ? '#221407aa' : x === 0.54 ? '#22140766' : '#22140700');
+  for (const x of [0, 0.3, 0.7, 1]) {
+    edge.addColorStop(x, x === 0 || x === 1 ? '#221407aa' : '#22140700');
   }
   c.fillStyle = edge;
   c.fillRect(0, 0, 384, 128);
@@ -44,15 +45,15 @@ export function BookBar({ power }: { power: number }) {
         return (
           <group key={top}>
             <mesh position={[0, (base + y) / 2, -0.161]}>
-              <planeGeometry args={[1.165, y - base]} />
+              <planeGeometry args={[clearWidth - 0.002, y - base]} />
               <meshBasicMaterial map={wash} toneMapped={false} color={[power, power, power]} />
             </mesh>
             <mesh position={[0, y - 0.003, 0.139]}>
-              <boxGeometry args={[1.139, 0.006, 0.014]} />
+              <boxGeometry args={[clearWidth - 0.028, 0.006, 0.014]} />
               <meshStandardMaterial color="#dbbb82" emissive="#ffbf74" emissiveIntensity={power * 2.1} />
             </mesh>
             <mesh position={[0, top - 0.013, 0.197]}>
-              <boxGeometry args={[1.17, 0.011, 0.006]} />
+              <boxGeometry args={[clearWidth + 0.003, 0.011, 0.006]} />
               <meshStandardMaterial {...chrome} />
             </mesh>
           </group>
@@ -60,7 +61,7 @@ export function BookBar({ power }: { power: number }) {
       })}
       {[-1, 1].map((s) => (
         <group key={s}>
-          <mesh position={[s * 0.582, 1.511, 0.194]}>
+          <mesh position={[s * (clearWidth / 2 - 0.002), 1.511, 0.194]}>
             <boxGeometry args={[0.012, 1.38, 0.012]} />
             <meshStandardMaterial {...chrome} />
           </mesh>
@@ -68,15 +69,15 @@ export function BookBar({ power }: { power: number }) {
       ))}
       <group name="Glencairn pair" position={trayCenter}>
         <mesh position-y={0.004}>
-          <boxGeometry args={[0.205, 0.008, 0.152]} />
+          <boxGeometry args={[trayWidth, 0.008, 0.202]} />
           <meshStandardMaterial {...chrome} />
         </mesh>
         <mesh position-y={0.009}>
-          <boxGeometry args={[0.196, 0.003, 0.143]} />
+          <boxGeometry args={[trayWidth - 0.009, 0.003, 0.193]} />
           <meshStandardMaterial color="#542e1f" roughness={0.44} />
         </mesh>
         {[-1, 1].map((s) => (
-          <group key={s} position={[s * 0.045, 0.0105, s * 0.021]}>
+          <group key={s} position={[s * 0.032, 0.0105, s * 0.031]}>
             <mesh geometry={shape}>
               <meshBasicMaterial color="#c2d2d5" transparent opacity={0.34} depthWrite={false} />
             </mesh>

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { ROOM } from './config';
-import { AMP_LOCAL, artBay, certificateBay, niche, trainerX, scopeX, specimenX, pigX, canvasX, ceremonyX, divisions, goldX, paintingX, plaqueX, printLevel, SHELF_LEVELS, shelfParts } from './shelfLayout';
+import { AMP_LOCAL, documentCenter, documentWidth, legacySpine, legacyScope, artBay, certificateBay, niche, trainerX, scopeX, specimenX, pigX, canvasX, ceremonyX, divisions, goldX, paintingX, plaqueX, printLevel, SHELF_LEVELS, shelfParts } from './shelfLayout';
 import { ampPosition, onLibrary, entry, giX, coatX, wardrobePosts } from './officePlan';
 import { BOOK_SHELF_TOP } from '../personalBooks';
 
@@ -36,11 +36,13 @@ test('models form centered, evenly spaced pairs and S0 retains its continuous li
   near(divisions[6] - divisions[1], 4.34);
   near(niche.width, 2.519);
   near(ROOM.spine.position[0], specimenX);
-  const models = [trainerX, pigX, specimenX, scopeX];
+  near((specimenX + scopeX) / 2, documentCenter);
+  near(specimenX - scopeX, documentWidth*.47);
+  const models = [trainerX, pigX, legacySpine, legacyScope];
   const midpoint = (niche.innerEdge + niche.postRadius) / 2;
   near((trainerX + pigX) / 2, niche.center + midpoint);
-  near((specimenX + scopeX) / 2, niche.center - midpoint);
-  near((trainerX + scopeX) / 2, niche.center);
+  near((legacySpine + legacyScope) / 2, niche.center - midpoint);
+  near((trainerX + legacyScope) / 2, niche.center);
   for (let i = 1; i < models.length; i++) near(models[i-1] - models[i], niche.pitch);
   for (const x of models) assert.ok(Math.abs(x - niche.center) + .22 < niche.innerEdge - .06);
   for (const p of parts.panels) {

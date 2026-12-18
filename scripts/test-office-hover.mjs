@@ -158,6 +158,7 @@ try {
     }, [eye, target]);
     await page.waitForTimeout(800);
   };
+  const drinksBay = await page.evaluate(() => office().scene.getObjectByName('Book spirits').position.x);
   for (const [name,x,y,expected,seat] of [
     ['floor',220,710,false], ['window',210,368,true], ['lamp-left',80,347,true], ['lamp-right',578,355,true],
     ['monitor',468,450,true],
@@ -166,8 +167,8 @@ try {
     ['spirits',640,400,true,seats[2]], ['bottles',640,400,true,seats[3]], ['guitar',815,495,true,'Approach Fender Stratocaster'],
     ['amp',478,536,true,'Approach Fender amplifier'],
   ]) {
-    if (name === 'spirits') await look([-.29,1.52,1.304], [-2.48,1.52,1.304]);
-    if (name === 'bottles') await look([-.29,1.44,1.304], [-2.48,1.44,1.304]);
+    if (name === 'spirits') await look([-.29,1.65,drinksBay], [-2.48,1.65,drinksBay]);
+    if (name === 'bottles') await look([-.29,1.39,drinksBay+.048], [-2.48,1.39,drinksBay+.048]);
     if (name === 'guitar') await look([.51,1.32,2.18], [2.41,.54,2.18]);
     await page.mouse.move(x,y);
     await page.waitForTimeout(400);

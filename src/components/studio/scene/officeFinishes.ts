@@ -4,7 +4,7 @@ export const loungeLeather = {
   C: { color: '#b5754d', roughness: .48 },
 };
 
-export function finishOption<T extends object>(key: 'leather' | 'credenza' | 'library' | 'art', choices: T, fallback: keyof T) {
+export function finishOption<T extends object>(key: 'leather' | 'credenza' | 'library' | 'art' | 'cellarW', choices: T, fallback: keyof T) {
   const value = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get(key);
   return value && Object.hasOwn(choices, value) ? value as keyof T : fallback;
 }

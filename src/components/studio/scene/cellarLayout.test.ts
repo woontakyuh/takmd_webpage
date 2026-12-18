@@ -10,7 +10,10 @@ import {
   spiritLevels,
   spirits,
   trayCenter,
+  trayWidth,
+  wineLevels,
 } from './cellarLayout';
+import { clearWidth } from './cellarWidth';
 import { makeRack } from './cellarPrint';
 import { Box3, Vector3 } from 'three';
 import { auditCellar } from '../../../../scripts/cellar-public.mjs';
@@ -32,7 +35,7 @@ test('pinned copy survives a refresh without suggesting ownership', () => {
   }
 });
 
-test('both tiers clear the tray, shelf edges and other bottles, including during selection', () => {
+test('three tiers clear the tray, shelf edges and other bottles, including during selection', () => {
   for (const cold of [false, true]) {
     const list = cold ? chilled : spirits;
     assert.ok(list.length <= (cold ? 20 : 17));
@@ -43,61 +46,74 @@ test('both tiers clear the tray, shelf edges and other bottles, including during
       const box = new Box3();
       for (let j = start; j < end; j++) box.expandByPoint(point.fromBufferAttribute(pos, j));
       const [x, y, z] = slot(i, cold);
-      assert.ok(box.min.x > -0.583 && box.max.x < 0.583 && box.min.z > -0.161 && box.max.z < 0.19);
+      assert.ok(
+        box.min.x > -clearWidth / 2 && box.max.x < clearWidth / 2 && box.min.z > -0.161 && box.max.z < 0.19,
+      );
       // Wine slides past the open door by design. Upright bottles stay on their shelf.
       box.max.z += travel;
       if (cold) {
         assert.ok(box.min.y > 0.261 && box.max.y < 0.792);
-        assert.equal(x, ((i % 10) - 4.5) * 0.112);
-        assert.equal(y, i < 10 ? 0.619 : 0.405);
+        assert.equal(y, wineLevels[i < 7 ? 0 : i < 13 ? 1 : 2]);
+        if (i && y === slot(i - 1, true)[1]) assert.ok(x > slot(i - 1, true)[0]);
       } else {
         const base = y - (z <= 0 ? riserHeight : 0);
         const level = spiritLevels.findIndex((h) => Math.abs(base - h) < 1e-6);
-        assert.ok(level === 0 || level === 1);
-        assert.ok(box.max.z < 0.194 && box.max.y < spiritLevels[level + 1] - 0.03);
+        assert.ok(level >= 0 && level < 3);
+        assert.ok(box.max.z < 0.194 && box.max.y < spiritLevels[level + 1] - 0.03 - 0.02);
         assert.ok(Math.abs(box.min.y - y) < 1e-6);
-        if (!level) assert.ok(box.min.x > trayCenter[0] + 0.205 / 2);
+        if (!level) assert.ok(box.min.x > trayCenter[0] + trayWidth / 2);
       }
       return box;
     });
     for (const [i, box] of bounds.entries()) {
-      for (let j = 0; j < i; j++) assert.ok(!box.intersectsBox(bounds[j]), list[i].name + ' / ' + list[j].name);
+      for (let j = 0; j < i; j++) {
+        const other = bounds[j];
+        if (!box.intersectsBox(other)) continue;
+        // The staggered ranks can overlap in an axis-aligned projection.
+        // Bound round shoulders by the maximum measured cylinder instead.
+        assert.ok(!cold);
+        for (const k of [i, j])
+          assert.ok(
+            ['round', 'porcelain', 'facets'].includes(profile(list[k]).section),
+            list[i].name + ' vs ' + list[j].name,
+          );
+        const [a, , az] = slot(i, false),
+          [b, , bz] = slot(j, false);
+        const dz = az < bz ? bz - az - rack.spans[i].travel : az - bz - rack.spans[j].travel;
+        assert.ok(Math.hypot(a - b, Math.max(0, dz)) > dimensions(list[i])[0] + dimensions(list[j])[0]);
+      }
     }
     rack.geometry.dispose();
   }
 });
 
-test('each shelf has two staggered groups with space at both ends and between groups', () => {
-  const groups = [
-    [
-      [11, 16, 14, 15],
-      [9, 5, 10, 8],
-    ],
-    [
-      [1, 12, 3, 4, 7],
-      [6, 0, 13, 2],
-    ],
-  ];
-  for (const [level, pair] of groups.entries()) {
-    let occupied = 0;
-    let edge = -0.583;
-    for (const ids of pair) {
-      const cells = ids.map((id) => {
-        const i = spirits.findIndex((b) => profile(b).index === id);
-        const [x, y, z] = slot(i, false);
-        assert.equal(y, spiritLevels[level] + (z <= 0 ? riserHeight : 0));
-        return { x, z, r: dimensions(spirits[i])[0] };
-      });
-      assert.ok(cells.some((c) => c.z <= 0) && cells.some((c) => c.z > 0));
-      const start = cells[0].x - cells[0].r;
-      assert.ok(start - edge > 0.045);
-      edge = cells.at(-1)!.x + cells.at(-1)!.r;
-      occupied += edge - start;
-    }
-    assert.ok(edge < 0.538);
-    const empty = 1 - occupied / 1.166;
-    assert.ok(empty >= 0.25 && empty <= 0.35, String(empty));
+test('the three ranks keep the signature bottles together and leave no empty cradles', () => {
+  const rows = spiritLevels.slice(0, 3).map(() => [] as number[]);
+  for (const [i, b] of spirits.entries()) {
+    const [, y, z] = slot(i, false);
+    const floor = y - (z <= 0 ? riserHeight : 0);
+    const level = spiritLevels.findIndex((h) => Math.abs(h - floor) < 1e-6);
+    rows[level].push(profile(b).index);
   }
+  assert.deepEqual(
+    rows.map((row) => row.length),
+    [5, 6, 6],
+  );
+  for (const id of [14, 0, 3, 5]) assert.ok(rows[1].includes(id));
+  for (const row of rows) {
+    const depths = row.map(
+      (id) =>
+        slot(
+          spirits.findIndex((b) => profile(b).index === id),
+          false,
+        )[2],
+    );
+    assert.ok(depths.some((z) => z <= 0) && depths.some((z) => z > 0));
+  }
+  assert.deepEqual(
+    wineLevels.map((y) => chilled.filter((_, i) => slot(i, true)[1] === y).length),
+    [7, 6, 6],
+  );
 });
 
 test('every displayed product has a measured silhouette and a separate print', () => {

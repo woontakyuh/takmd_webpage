@@ -7,7 +7,7 @@ import { shelfWash } from './shelfWash';
 import { shelfWarm } from './shelfLighting';
 import { librarySample } from './officeFinishes';
 import { modularParts } from './modularParts';
-import { niche, shelfParts } from './shelfLayout';
+import { galleryWidth, galleryX, shelfParts } from './shelfLayout';
 import type { Part } from './shelfLayout';
 
 const sample = librarySample === 'S0' ? null : modularParts();
@@ -48,8 +48,8 @@ export function DisplayShelving({ lamp, wood }: { readonly lamp: number; readonl
         <boxGeometry /><meshStandardMaterial map={wood} roughness={.49} />
       </Batch>
       <mesh name="Sliding display glass" raycast={() => undefined}
-        position={[niche.center - niche.glassWidth / 2, 1.148, 2.861]} rotation={[0,Math.PI,0]}>
-        <planeGeometry args={[niche.glassWidth,.63]} />
+        position={[galleryX, 1.148, 2.861]} rotation={[0,Math.PI,0]}>
+        <planeGeometry args={[galleryWidth-.014,.63]} />
         <meshStandardMaterial transparent opacity={.13} depthWrite={false} color="#afd2d3" metalness={.48} roughness={.13} />
       </mesh>
     </>}

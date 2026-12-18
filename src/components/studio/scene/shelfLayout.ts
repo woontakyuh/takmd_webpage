@@ -1,3 +1,4 @@
+import { cellarWidth } from './cellarWidth';
 import { lipHeight, shelfLighting } from './shelfLighting';
 import { artDisplay, modularLibrary } from './officeFinishes';
 import { floorHeight, wardrobePosts } from './officePlan';
@@ -32,19 +33,28 @@ export const niche = {
   pitch: (innerEdge + postRadius) / 2,
   glassWidth: caseWidth / 2 - .026,
 } as const;
-export const [trainerX, pigX, specimenX, scopeX] = [1.5, .5, -.5, -1.5].map(i => niche.center + i * niche.pitch);
+// Keep the end posts fixed. The shared upright and both banks of shelving
+// move together when the drinks column changes width.
+export const divider = divisions[6] - cellarWidth - .0575;
+export const cellarX = (divider + divisions[6])/2;
+export const galleryX = (divisions[3] + divider)/2;
+export const galleryWidth = divider - divisions[3] - .0575;
+export const pictureX = galleryX - galleryWidth/2 + .267;
+export const documentWidth = galleryWidth - .54;
+export const documentCenter = galleryX + .27;
+
+export const [trainerX, pigX, legacySpine, legacyScope] = [1.5, .5, -.5, -1.5].map(i => niche.center + i * niche.pitch);
+export const specimenX = modularLibrary ? documentCenter + documentWidth*.235 : legacySpine;
+export const scopeX = modularLibrary ? documentCenter - documentWidth*.235 : legacyScope;
 export const artBay = (divisions[3] + niche.center) / 2;
 export const certificateBay = (niche.center + divisions[6]) / 2;
 export const [paintingX, canvasX] = artDisplay === 'shelf'
   ? centeredRow(artBay, [.42, .315], .08) : centeredRow(artBay, [.42, .42], .15);
 export function artworkMount(x: number, height: number, thickness: number) {
   if (modularLibrary) {
-    // Put the artwork on the same plane as its neighbours to keep the
-    // certificates clear even in the oblique group inspection.
-    const base = height > .5 ? niche.top : printLevel;
-    const scale = height > .5 ? .48 : .53;
-    const rise = scale * (height * Math.cos(.09) + thickness * Math.sin(.09)) / 2;
-    return { position: [artBay-.459, base+rise, 3.087] as Point, tilt: -.09 };
+    const base = height > .5 ? niche.top : niche.base;
+    const rise = (height * Math.cos(.09) + thickness * Math.sin(.09)) / 2;
+    return {position:[pictureX,base+rise,3.087] as Point, tilt:-.09};
   }
   const wall = artDisplay === 'wall';
   const y = wall ? 1.84 : artDisplay === 'ledge' ? 1.545 + height / 2 : 1.7105;
@@ -53,9 +63,10 @@ export function artworkMount(x: number, height: number, thickness: number) {
   const z = wall ? 3.296 - thickness / 2 : 3.061;
   return { position: [x, y, z] as [number, number, number], tilt: wall ? 0 : -.09 };
 }
-const documentCenter = modularLibrary ? artBay+.129 : certificateBay;
-export const upperPrints = modularLibrary ? centeredRow(documentCenter,[.184,.134,.184,.184],.048) : centeredRow(certificateBay, [.210, .154, .210, .210], .062);
-export const lowerPrints = modularLibrary ? centeredRow(documentCenter,[.134,.134,.184,.122],.066) : centeredRow(certificateBay, [.154, .154, .210, .140], .062);
+const printCenter = modularLibrary ? documentCenter : certificateBay;
+const gap = modularLibrary ? (documentWidth-.784)/4.3 : .062;
+export const upperPrints = centeredRow(printCenter,[.210,.154,.210,.210],gap);
+export const lowerPrints = centeredRow(printCenter,[.154,.154,.210,.140],modularLibrary ? gap+.027 : gap);
 
 export type Part = { position: Point; size: Point; color: string; axis?: 'x' | 'z'; tilt?: number; roll?: number };
 
