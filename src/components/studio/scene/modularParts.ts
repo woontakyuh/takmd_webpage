@@ -66,9 +66,12 @@ export function modularParts() {
   }
   const levels = [niche.base,1.302,awardLevel,printLevel,top];
   levels.forEach((h, i) => shelf(awardBay,.842,h,levels[i-1] ?? null));
+  // Recess the thinner gallery back behind the 380 mm workshop model.
+  const galleryBack = 3.264;
   for (const [x,w] of [[cellarX,cellarWidth],[awardBay,.842],[galleryX,galleryWidth]]) {
     board([x,.248,3.079],[w,.026,.397]);
-    board([x,.526,3.255],[w,.536,.022],'#736256');
+    if (x === galleryX) board([x,.526,galleryBack+.006],[w,.536,.012],'#736256');
+    else board([x,.526,3.255],[w,.536,.022],'#736256');
     for (const s of [-1,1]) {
       board([x+s*(w/2-.012),.526,3.079],[.024,.536,.397]);
       if (x === awardBay) {
@@ -91,7 +94,7 @@ export function modularParts() {
   });
   shelf(niche.center,niche.width-.033,niche.base,null,.42);
   channel(galleryX,galleryWidth-.075,niche.base-.028,3.08-.42/2,wood,.006);
-  pool(galleryX,galleryWidth-.055,.261,niche.base-.028,3.244,.397);
+  pool(galleryX,galleryWidth-.055,.261,niche.base-.028,galleryBack,.397);
   shelf(galleryX,galleryWidth,niche.top,niche.base,.42,3.276);
   const height = niche.top - .028 - niche.base;
   const mid = niche.base + height / 2;

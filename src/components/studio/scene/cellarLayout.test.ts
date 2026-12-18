@@ -15,7 +15,7 @@ import {
 } from './cellarLayout';
 import { clearWidth } from './cellarWidth';
 import { makeRack } from './cellarPrint';
-import { Box3, Vector3 } from 'three';
+import { Box3, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { auditCellar } from '../../../../scripts/cellar-public.mjs';
 import { WHISKY_BOTTLE_INFO } from './WhiskyBottleInfo';
 import pinned from '../../../../data/cellar-pinned.json';
@@ -130,4 +130,44 @@ test('every displayed product has a measured silhouette and a separate print', (
     if (chilled.includes(b)) assert.ok(p.h / p.w > 3.25);
   }
   assert.throws(() => profile({ ...bottles[0], name: 'Unverified' }));
+});
+
+test('pulls reverse from the actual position without jumping or moving neighbours', () => {
+  for (const cold of [false, true]) {
+    const rack = makeRack(cold ? chilled : spirits, cold, true);
+    const p = rack.geometry.getAttribute('position');
+    const z = (i: number) => p.getZ(rack.spans[i].start);
+    const [a, b, c] = [z(0), z(1), z(2)];
+    assert.equal(rack.select(0, 0.5), true);
+    assert.ok(Math.abs(z(0) - a - rack.spans[0].travel * 0.5) < 1e-6);
+    assert.equal(rack.select(1, 0.25), true);
+    assert.ok(z(0) > a && z(1) > b && z(2) === c);
+    assert.equal(rack.select(-1), false);
+    assert.deepEqual([z(0), z(1), z(2)], [a, b, c]);
+    rack.geometry.dispose();
+  }
+});
+
+test('rack picks keep the nearest measured face through a pull and leave the full draw intact', () => {
+  for (const cold of [false, true]) {
+    const rack = makeRack(cold ? chilled : spirits, cold, true);
+    const mesh = new Mesh(rack.geometry, new MeshBasicMaterial());
+    mesh.rotation.y = Math.PI / 2;
+    mesh.position.set(0.7, 0, -1);
+    mesh.updateMatrixWorld();
+    const ray = new Raycaster();
+    for (const i of rack.spans.keys()) {
+      rack.select(i);
+      const [x, y] = slot(i, cold);
+      ray.set(mesh.localToWorld(new Vector3(x, y + (cold ? 0 : 0.15), 1)), new Vector3(-1, 0, 0));
+      const expected = ray.intersectObject(mesh, false)[0];
+      assert.ok(expected);
+      mesh.raycast = rack.raycast;
+      assert.equal(ray.intersectObject(mesh, false)[0].faceIndex, expected.faceIndex);
+      assert.deepEqual(rack.geometry.drawRange, { start: 0, count: Infinity });
+      mesh.raycast = Mesh.prototype.raycast;
+    }
+    mesh.material.dispose();
+    rack.geometry.dispose();
+  }
 });

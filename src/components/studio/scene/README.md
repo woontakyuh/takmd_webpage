@@ -76,7 +76,7 @@ The 57 rows count independent 3D pick targets at rest, including objects outside
 | 53 | Florence Knoll armchair | Sit facing the library | pointer | Chair upholstery | — |
 | 54 | Open spirits shelves | Approach Spirits | pointer | Walnut back and tray | — |
 | 55 | Spirit bottles | Approach Spirits or inspect label | pointer | Spirit bottles | — |
-| 56 | Smoked glass doors | Open or close Wine | pointer | Glass doors | — |
+| 56 | Smoked glass doors | Approach Wine | pointer | Glass doors | — |
 | 57 | Wine rack | Approach Wine or inspect label | pointer | Chilled bottles | — |
 
 ## Controls available after interaction
@@ -85,6 +85,7 @@ The 57 rows count independent 3D pick targets at rest, including objects outside
 |---|---|---|---|
 | Rhoton and CSRS, each cover, left and right page | pointer | Surface tint on available directions | — |
 | Woodpecker cover and left return surface | pointer | Surface tint | — |
+| Face the room, Face the river, Spirits, Wine, bottle selector, Back and Close | pointer | Control highlight on enabled controls | — |
 | Receiver bass, treble, balance, volume and loudness | pointer | Local highlight | Name and value |
 | Ten LP sleeves | pointer | Sleeve preview and highlight | Album and artist |
 | Album previous, next, select, back, track list, playback, close | pointer | Control highlight | Existing text |
@@ -97,10 +98,14 @@ The DOM path in `../officeControlHover.ts` delegates mouse events to enabled con
 
 ## Verification
 
-Run `nice -n 15 node scripts/test-office-hover.mjs dist .omo/evidence/seat-hover 4398` from the repository root with an existing build. The optional last argument selects the preview port (default 4397). The test enumerates registered click and release handlers independently, checks the draw-time response, material identities, light identities and visibility, shader compilation and program IDs, then exercises representative screen coordinates and conditional panels. Mouse probes check the nearest interactive object on the sofa, armchair and cabinet. The output directory contains screenshots and `sweep.json`. Run `bun test src/components/studio/scene/HoverAccent.test.mjs` for shared materials and draw restoration.
+Run `nice -n 15 node scripts/test-office-hover.mjs dist .omo/evidence/seat-hover 4398` from the repository root with an existing build. The optional last argument selects the preview port (default 4397). The test enumerates registered click and release handlers independently, checks the draw-time response, material identities, light identities and visibility, shader compilation and program IDs, then exercises representative screen coordinates and conditional panels. The sweep covers 57 room targets, the two open racks and eight book surfaces. It checks the chair and section buttons separately. The output directory contains screenshots and `sweep.json`. Run `bun test src/components/studio/scene/HoverAccent.test.mjs` for shared materials and draw restoration.
+
+## Library drinks
+
+Select a shelf or its bottles to approach. Spirits raises the shelf lighting and Wine opens the glass doors after arrival. The guide lets you switch sections. Pick a bottle for notes and Back to return it. Close or Escape restores the previous view. Tapping outside dismisses the notes first, then the guide. Only the opened section requests an atlas. Each selected label loads separately.
 
 ## First-person seats
 
-Click the sofa to face the stereo. Click the guest armchair to sit facing the library along the local cushion axis. Chair details opens a separate popover while seated. Click the window for the river. Both seats allow turns of 60° to one side and 78.3° to the other, relative to the initial gaze. Dragging vertically shifts the lens while the eye stays fixed. Escape, Stand up or a tap on empty space restores the previous orbit, lens shift and zoom. The LP rack returns to the sofa when closed. During playback the resolved intensity of each linen stand is multiplied by 0.78, so a lamp switched off stays off.
+Click the sofa to face the stereo. The guest armchair starts facing the library and swivels toward the river. Use Face the room or Face the river to turn it. Click the window for the river. Both seats allow turns of 60° to one side and 78.3° to the other, relative to the initial gaze. Dragging vertically shifts the lens while the eye stays fixed. Escape, Stand up or a tap on empty space restores the previous orbit, lens shift and zoom. The LP rack returns to the sofa when closed. Either drinks section returns to the previous view, including the current seat and head direction. During playback the resolved intensity of each linen stand is multiplied by 0.78, so a lamp switched off stays off.
 
 With a production build available, run `nice -n 15 node scripts/test-office-seats.mjs all` for desktop, phone touch emulation and software rendering. Use `moved` to repeat after panning, walking and zooming out. Run one at a time on port 4398. The harness records animation timestamps and render submissions separately. A browser can run animation callbacks while the software renderer is waiting for its previous frame.

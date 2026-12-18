@@ -1,4 +1,4 @@
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useRenderTier } from './Device';
 import { chilled, spirits } from './cellarLayout';
@@ -9,7 +9,7 @@ import { useSceneAction } from './useSceneAction';
 export function CellarBottles({
   cold = false,
   prints,
-  power,
+  reducedMotion,
   selected,
   open,
   disabled,
@@ -18,7 +18,7 @@ export function CellarBottles({
 }: {
   cold?: boolean;
   prints: CellarPrints;
-  power: number;
+  reducedMotion: boolean;
   selected: number;
   open: boolean;
   disabled: boolean;
@@ -34,14 +34,20 @@ export function CellarBottles({
   const material = useMemo(() => cellarMaterial(prints), [prints]);
   useEffect(() => () => rack.geometry.dispose(), [rack]);
   useEffect(() => () => material.dispose(), [material]);
+  const moving = useRef(false);
   useLayoutEffect(() => {
-    rack.select(selected);
+    moving.current = true;
     invalidate();
   }, [selected, rack, invalidate]);
-  material.userData.lamp.value = power;
+  useFrame((state, dt) => {
+    if (!moving.current) return;
+    moving.current = rack.select(selected, reducedMotion ? 1 : Math.min(dt, 0.08) / 0.16);
+    if (moving.current) state.invalidate();
+  });
   return (
     <mesh
       geometry={rack.geometry}
+      raycast={rack.raycast}
       material={material}
       name={cold ? 'Wine rack' : 'Spirit bottles'}
       userData={{ spans: rack.spans }}

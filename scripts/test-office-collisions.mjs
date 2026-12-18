@@ -22,7 +22,7 @@ function inspectFurniture() {
     const mat = Array.isArray(node.material) ? node.material : [node.material];
     // Only the indirect light and shadow projections are non-physical.
     // Keep the diffuser channels, display glass and actual stands in the BVH.
-    if (/^(Shelf indirect wash|AR-3a (contact|wall) shadow)$/.test(node.name)
+    if (/^(Shelf indirect wash|Display glow|Screen spill on (desktop|keys)|AR-3a (contact|wall) shadow)$/.test(node.name)
       && mat.every(a => a.transparent && !a.depthWrite)) return;
     if (!/window glass/i.test(node.name) && !mat.some(a=>a.visible && a.colorWrite && a.opacity >= .12)) return;
     const name = path.join('/');
@@ -34,19 +34,24 @@ function inspectFurniture() {
     for(let index=0;index<(node.isInstancedMesh?node.count:1);index++){
       if(node.isInstancedMesh){node.getMatrixAt(index,m);m.premultiply(node.matrixWorld)}
       else m.copy(node.matrixWorld);
-      let near=Infinity, far=-Infinity;
-      const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
-      for(let i=0;i<p.count;i++){
-        v.fromBufferAttribute(p,i).applyMatrix4(m);
-        if(owner === "Exhibit ai" || owner === "Monitor arm assembly") {
-          const depth = v.dot(normal);
-          near = Math.min(near, depth); far = Math.max(far, depth);
+      // A rack is one draw with bottles at different heights. Bounding it
+      // per bottle keeps the supporting shelf at the base of each solid.
+      const spans = node.userData.spans ?? [{start:0,end:p.count}];
+      for (const {start,end,firstIndex=0,count=g.index?.count} of spans) {
+        let near=Infinity, far=-Infinity;
+        const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+        for(let i=start;i<end;i++){
+          v.fromBufferAttribute(p,i).applyMatrix4(m);
+          if(owner === "Exhibit ai" || owner === "Monitor arm assembly") {
+            const depth = v.dot(normal);
+            near = Math.min(near, depth); far = Math.max(far, depth);
+          }
+          lo[0]=Math.min(lo[0],v.x);lo[1]=Math.min(lo[1],v.y);lo[2]=Math.min(lo[2],v.z);
+          hi[0]=Math.max(hi[0],v.x);hi[1]=Math.max(hi[1],v.y);hi[2]=Math.max(hi[2],v.z);
         }
-        lo[0]=Math.min(lo[0],v.x);lo[1]=Math.min(lo[1],v.y);lo[2]=Math.min(lo[2],v.z);
-        hi[0]=Math.max(hi[0],v.x);hi[1]=Math.max(hi[1],v.y);hi[2]=Math.max(hi[2],v.z);
+        geometry.push({g, matrix:m.clone(), start, end, firstIndex, count});
+        boxes.push({id:boxes.length, ...Number.isFinite(near) ? {normalRange:[near,far]} : {},owner:owner==='Linen floor lamp'?owner+(lo[0]<0?' L':' R'):owner,part:path.at(-1)+(node.isInstancedMesh?' '+index:''),lo,hi});
       }
-      geometry.push({g, matrix:m.clone()});
-      boxes.push({id:boxes.length, ...Number.isFinite(near) ? {normalRange:[near,far]} : {},owner:owner==='Linen floor lamp'?owner+(lo[0]<0?' L':' R'):owner,part:path.at(-1)+(node.isInstancedMesh?' '+index:''),lo,hi});
     }
   }
   visit(scene,[]);
@@ -69,14 +74,15 @@ function inspectFurniture() {
   const candidates = new Set(overlaps.flatMap(({a,b})=>[a.id,b.id]));
   const shapes = {};
   for(const id of candidates){
-    const {g,matrix}=geometry[id];
+    const {g,matrix,start,end,firstIndex,count}=geometry[id];
     const p=g.attributes.position;
     const points=[];
-    for(let i=0;i<p.count;i++){
+    for(let i=start;i<end;i++){
       v.fromBufferAttribute(p,i).applyMatrix4(matrix);
       points.push(v.x,v.y,v.z);
     }
-    shapes[id]={points,indices:g.index?Array.from(g.index.array):null};
+    const indices = g.index ? Array.from(g.index.array.subarray(firstIndex, firstIndex+count), i=>i-start) : null;
+    shapes[id]={points,indices};
   }
   return {shapes,count:boxes.length,owners:[...new Set(boxes.map(b=>b.owner))],tested,overlaps};
 }

@@ -19,14 +19,10 @@
 }
 .bar-catalog header {
   top: 4%;
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  padding: 5px 6px 5px 18px;
-  font:
-    italic 23px Georgia,
-    serif;
-  white-space: nowrap;
+  left: 3%;
+  width: min(284px, 26%);
+  transform: none;
+  padding: 12px 14px;
 }
 .bar-catalog nav {
   bottom: 5%;
@@ -144,6 +140,12 @@ html[data-tier='low'] .bar-catalog :is(header, nav, article) {
   align-self: center;
   flex: none;
 }
+/* Compositing the label separately avoids a cold rounded image mask
+   in the software rasterizer when the first tasting note opens. */
+html[data-tier='low'] .cellar-print {
+  border-radius: 0;
+  transform: translateZ(0);
+}
 .cellar .cellar-meta {
   font-size: 12px;
   color: #654833;
@@ -173,16 +175,95 @@ html[data-tier='low'] .bar-catalog :is(header, nav, article) {
   }
 }
 
-.bar-catalog.cellar .cellar-switch {
-  background: #503523;
-  color: #fff8ef;
-  border-radius: 24px;
-}
-@media (max-width: 440px) {
-  .bar-catalog.cellar header:has(.cellar-switch) {
-    top: 69px;
+@media (max-width: 759px) {
+  .bar-catalog.cellar header {
+    top: max(10px, env(safe-area-inset-top));
     left: 50%;
-    right: auto;
+    width: min(320px, 94%);
     transform: translateX(-50%);
+    padding: 5px 12px;
+  }
+}
+
+.cellar .cellar-title,
+.cellar .cellar-chips {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.cellar header h2 {
+  font:
+    italic 25px/1.12 Georgia,
+    serif;
+  margin: 0;
+}
+.cellar header p {
+  margin: 4px 0 10px;
+  font-size: 13px;
+}
+.cellar .cellar-chips button {
+  flex: 1;
+  border-radius: 24px;
+  min-height: 34px;
+}
+.cellar .cellar-chips button:disabled {
+  cursor: default;
+}
+@media (min-width: 760px) {
+  .bar-catalog.cellar article {
+    width: min(30%, 390px);
+    max-height: 52%;
+    left: 3%;
+    top: 60%;
+  }
+  .cellar article h2 {
+    font-size: clamp(19px, 2.2vw, 30px);
+  }
+}
+@media (max-width: 759px) {
+  .cellar header p {
+    margin: 0 0 4px;
+    font-size: 12px;
+  }
+  .cellar header button {
+    min-height: 32px;
+  }
+  .cellar header h2 {
+    font-size: 21px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .bar-catalog.cellar header {
+    left: 2%;
+    width: 25%;
+    top: 3%;
+    transform: none;
+    padding: 6px 9px;
+  }
+  .cellar header h2 {
+    font-size: 19px;
+  }
+  .cellar header button {
+    min-height: 30px;
+    padding: 4px 7px;
+  }
+  .cellar header p {
+    font-size: 12px;
+  }
+  .bar-catalog.cellar nav {
+    left: 2%;
+    bottom: 3%;
+    width: 25%;
+    transform: none;
+  }
+  .bar-catalog.cellar article {
+    padding: 10px;
+    font-size: 12px;
+    max-height: 51%;
+    top: 55%;
+  }
+  .cellar select {
+    font-size: 12px;
   }
 }

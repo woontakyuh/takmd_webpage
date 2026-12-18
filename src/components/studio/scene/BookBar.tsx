@@ -44,16 +44,16 @@ export function BookBar({ power }: { power: number }) {
           base = levels[i];
         return (
           <group key={top}>
-            <mesh position={[0, (base + y) / 2, -0.161]}>
+            <mesh name="Shelf wash" position={[0, (base + y) / 2, -0.161]}>
               <planeGeometry args={[clearWidth - 0.002, y - base]} />
               <meshBasicMaterial map={wash} toneMapped={false} color={[power, power, power]} />
             </mesh>
-            <mesh position={[0, y - 0.003, 0.139]}>
+            <mesh name="Shelf LED" position={[0, y - 0.003, 0.139]}>
               <boxGeometry args={[clearWidth - 0.028, 0.006, 0.014]} />
               <meshStandardMaterial color="#dbbb82" emissive="#ffbf74" emissiveIntensity={power * 2.1} />
             </mesh>
-            <mesh position={[0, top - 0.013, 0.197]}>
-              <boxGeometry args={[clearWidth + 0.003, 0.011, 0.006]} />
+            <mesh position={[0, top - 0.013, 0.198]}>
+              <boxGeometry args={[clearWidth - 0.024, 0.011, 0.006]} />
               <meshStandardMaterial {...chrome} />
             </mesh>
           </group>
@@ -61,8 +61,8 @@ export function BookBar({ power }: { power: number }) {
       })}
       {[-1, 1].map((s) => (
         <group key={s}>
-          <mesh position={[s * (clearWidth / 2 - 0.002), 1.511, 0.194]}>
-            <boxGeometry args={[0.012, 1.38, 0.012]} />
+          <mesh position={[s * (clearWidth / 2 - 0.006), 1.511, 0.2]}>
+            <boxGeometry args={[0.012, 1.38, 0.01]} />
             <meshStandardMaterial {...chrome} />
           </mesh>
         </group>

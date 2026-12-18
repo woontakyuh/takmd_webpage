@@ -5,6 +5,7 @@ import type { Point } from './config';
 
 export type SceneInspection = {
   readonly id: string;
+  readonly cellar?: 'wine' | 'spirits';
   readonly seat?: 'sofa' | 'eames';
   readonly swivel?: Swivel;
   readonly collection?: boolean;

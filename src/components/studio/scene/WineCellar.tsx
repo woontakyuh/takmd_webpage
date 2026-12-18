@@ -1,23 +1,17 @@
 import { BookBar } from './BookBar';
-import { createCellarPrints, type CellarPrints } from './cellarMaterial';
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import { Html } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { cellarWidth, clearWidth } from './cellarWidth';
+import { useEffect, useMemo } from 'react';
+import { clearWidth } from './cellarWidth';
 import { cellarX } from './shelfLayout';
-import { onLibrary } from './officePlan';
+import { hingeX, leafWidth } from './vitrineMotion';
+import { useCellar, useShelfMotion, type Cellar } from './useCellar';
 import { useSceneAction } from './useSceneAction';
-import { useSceneInspection } from './SceneInspection';
-import { CellarDoor } from './CellarDoor';
 import { CellarBottles } from './CellarBottles';
 import { CellarCatalog } from './CellarCatalog';
 
 const steel = { color: '#c8c5be', metalness: 1, roughness: 0.22, envMapIntensity: 0.95 };
 const sides = [-1, 1];
-const hingeX = clearWidth / 2 - 0.007;
-const leafWidth = hingeX - 0.002;
-
 // A baked warm wash beneath each strip. The lamp changes only its colour multiplier.
 function rackWash() {
   const canvas = document.createElement('canvas');
@@ -42,71 +36,32 @@ function rackWash() {
 }
 
 type Props = { lamp: number; reducedMotion: boolean };
-export function WineCellar(props: Props) {
-  const invalidate = useThree((s) => s.invalidate);
-  const spirits = useMemo(() => createCellarPrints(false, invalidate), [invalidate]);
-  const wine = useMemo(() => createCellarPrints(true, invalidate), [invalidate]);
-  useEffect(() => () => { spirits.dispose(); wine.dispose(); }, [spirits, wine]);
+export function WineCellar({ lamp, reducedMotion }: Props) {
+  const cellar = useCellar(reducedMotion);
   return (
     <>
-      <CellarSection prints={wine} other={spirits} {...props} cold />
-      <CellarSection prints={spirits} other={wine} {...props} cold={false} />
+      <CellarSection cellar={cellar} lamp={lamp} cold />
+      <CellarSection cellar={cellar} lamp={lamp} cold={false} />
     </>
   );
 }
 
-function CellarSection({ lamp, reducedMotion, cold, prints, other }: Props & { cold: boolean; prints: CellarPrints; other: CellarPrints }) {
-  const { inspection, setInspection } = useSceneInspection();
-  const open = inspection?.id === (cold ? 'wine-cellar' : 'book-spirits');
-  const [selected, select] = useState(-1);
-  const aspect = useThree((s) => s.size.width / s.size.height);
-  const show = (wine: boolean) => {
-    (wine === cold ? prints : other).load();
-    const distance = Math.max(
-      1.02,
-      (cellarWidth / 2 + 0.105) / (aspect * Math.tan(((aspect < 1 ? 30 : 21) * Math.PI) / 180)),
-    );
-    const spiritsDistance = Math.max(aspect < 1 ? 1.87 : 2.13, distance);
-    setInspection(
-      wine
-        ? {
-            id: 'wine-cellar',
-            collection: true,
-            position: onLibrary([cellarX, 0.967, 2.88 - distance]),
-            target: onLibrary([cellarX, 0.522, 3.001]),
-          }
-        : {
-            id: 'book-spirits',
-            collection: true,
-            position: onLibrary([cellarX, 1.57, 2.94 - spiritsDistance]),
-            target: onLibrary([cellarX, 1.462, 3.04]),
-          },
-    );
-  };
-  const approach = () => show(cold);
-  const close = useCallback(() => setInspection(null), [setInspection]);
-  const choose = (i: number) => select((prev) => (prev === i ? -1 : i));
-  const door = useSceneAction({ disabled: !!inspection && !open, onActivate: open ? close : approach });
-  useEffect(() => {
-    if (!open) {
-      select(-1);
-      return;
-    }
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      if (selected >= 0) select(-1);
-      else close();
-    };
-    window.addEventListener('keydown', escape, true);
-    return () => window.removeEventListener('keydown', escape, true);
-  }, [open, selected, close]);
+function CellarSection({ lamp, cold, cellar }: { lamp: number; cold: boolean; cellar: Cellar }) {
+  const key = cold ? 'wine' : 'spirits';
+  const open = cellar.active === key && cellar.ready;
+  const approach = () => cellar.show(cold);
+  const door = useSceneAction({ disabled: cellar.disabled, onActivate: approach });
+  const power = (cold ? 0.24 : 0.38) + lamp * 0.48;
+  const group = useShelfMotion(cellar, cold, power);
   const wash = useMemo(() => (cold ? rackWash() : null), [cold]);
   useEffect(() => () => wash?.dispose(), [wash]);
-  const power = (cold ? 0.24 : 0.38) + lamp * 0.48 + (open ? 0.48 : 0);
   return (
-    <group name={cold ? 'Wine Cellar' : 'Book spirits'} position={[cellarX, 0, 3.08]} rotation-y={Math.PI}>
+    <group
+      ref={group}
+      name={cold ? 'Wine Cellar' : 'Book spirits'}
+      position={[cellarX, 0, 3.08]}
+      rotation-y={Math.PI}
+    >
       {!cold && (
         <group name="Spirits cabinet" {...door.handlers}>
           <BookBar power={power} />
@@ -116,13 +71,7 @@ function CellarSection({ lamp, reducedMotion, cold, prints, other }: Props & { c
         <>
           <group name="Smoked glass doors" {...door.handlers}>
             {sides.map((s) => (
-              <CellarDoor
-                key={s}
-                position={[s * hingeX, 0.526, 0.193]}
-                angle={s * 1.86}
-                open={open}
-                reducedMotion={reducedMotion}
-              >
+              <group key={s} name="Glass hinge" position={[s * hingeX, 0.526, 0.193]}>
                 <group position-x={(-s * leafWidth) / 2}>
                   <mesh name="Smoked glass">
                     <boxGeometry args={[leafWidth - 0.018, 0.493, 0.005]} />
@@ -152,15 +101,15 @@ function CellarSection({ lamp, reducedMotion, cold, prints, other }: Props & { c
                     <meshStandardMaterial {...steel} />
                   </mesh>
                 </group>
-              </CellarDoor>
+              </group>
             ))}
           </group>
-          <mesh position={[0, 0.526, -0.162]}>
-            <planeGeometry args={[clearWidth - 0.002, 0.53]} />
+          <mesh name="Shelf wash" position={[0, 0.526, -0.162]}>
+            <planeGeometry args={[clearWidth - 0.018, 0.53]} />
             <meshBasicMaterial map={wash!} toneMapped={false} color={[power, power, power]} />
           </mesh>
           {[0.462, 0.634, 0.789].map((y) => (
-            <mesh key={y} position={[0, y, 0.133]}>
+            <mesh name="Shelf LED" key={y} position={[0, y, 0.133]}>
               <boxGeometry args={[clearWidth - 0.056, 0.005, 0.017]} />
               <meshStandardMaterial color="#dcb888" emissive="#ffbf74" emissiveIntensity={power * 2.1} />
             </mesh>
@@ -168,16 +117,16 @@ function CellarSection({ lamp, reducedMotion, cold, prints, other }: Props & { c
         </>
       )}
       <CellarBottles
-        prints={prints}
+        prints={cellar.prints[key]}
+        reducedMotion={cellar.reducedMotion}
         cold={cold}
-        power={power}
-        selected={selected}
+        selected={open ? cellar.selected : -1}
         open={open}
-        disabled={!!inspection && !open}
+        disabled={cellar.disabled && !open}
         approach={approach}
-        choose={choose}
+        choose={cellar.choose}
       />
-      {!inspection && (
+      {!cellar.disabled && (
         <Html center position-y={cold ? 0.526 : 1.5} style={{ pointerEvents: 'none' }}>
           <button
             className="whisky-lecture-trigger"
@@ -189,10 +138,10 @@ function CellarSection({ lamp, reducedMotion, cold, prints, other }: Props & { c
       {open && (
         <CellarCatalog
           cold={cold}
-          switchSection={() => show(!cold)}
-          selected={selected}
-          choose={choose}
-          close={close}
+          switchSection={cellar.switchSection}
+          selected={open ? cellar.selected : -1}
+          choose={cellar.choose}
+          close={cellar.close}
         />
       )}
     </group>

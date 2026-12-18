@@ -1,4 +1,14 @@
-import { BufferGeometry, Float32BufferAttribute, Color } from 'three';
+import {
+  Box3,
+  Matrix4,
+  Mesh,
+  Ray,
+  type Raycaster,
+  type Intersection,
+  BufferGeometry,
+  Float32BufferAttribute,
+  Color,
+} from 'three';
 import { dimensions, profile, slot, type Bottle } from './cellarLayout';
 
 export const atlasUrl = (cold: boolean) => '/studio/lounge/' + (cold ? 'wine' : 'spirits') + '.webp';
@@ -25,6 +35,7 @@ export function makeRack(list: Bottle[], cold: boolean, low: boolean, upright = 
     triangles: number[] = [];
   const spans = list.map((b, i) => {
     const start = positions.length / 3;
+    const firstIndex = triangles.length;
     const spec = profile(b);
     const { section, depth, index, seal, print } = spec;
     const tint = new Color(spec.liquid),
@@ -81,7 +92,13 @@ export function makeRack(list: Bottle[], cold: boolean, low: boolean, upright = 
     }
     ring(h + 0.0004, path[0] * 0.85, 0, true);
     ring(h + 0.0005, 0, 0, true);
-    return { start, end: positions.length / 3, travel: cold ? 0.132 : cz > 0 ? 0.06 : 0.008 };
+    return {
+      start,
+      end: positions.length / 3,
+      firstIndex,
+      count: triangles.length - firstIndex,
+      travel: cold ? 0.132 : cz > 0 ? 0.06 : 0.008,
+    };
   });
   const geometry = new BufferGeometry();
   const position = new Float32BufferAttribute(positions, 3);
@@ -94,18 +111,44 @@ export function makeRack(list: Bottle[], cold: boolean, low: boolean, upright = 
   geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
   geometry.boundingSphere!.radius += 0.14;
-  let current = -1;
-  function select(index: number) {
-    if (current === index) return;
-    for (const i of [current, index]) {
+  // The previous bottle can still be returning when another is selected.
+  const pulls = spans.map(() => 0);
+  function select(index: number, step = 1) {
+    let moving = false;
+    for (let i = 0; i < spans.length; i++) {
+      const target = Number(i === index);
+      if (pulls[i] === target) continue;
       const span = spans[i];
-      if (!span) continue;
-      for (let j = span.start; j < span.end; j++)
-        position.setZ(j, positions[3 * j + 2] + (i === index ? span.travel : 0));
+      const t = (pulls[i] = target ? Math.min(1, pulls[i] + step) : Math.max(0, pulls[i] - step));
+      moving ||= t !== target;
+      const distance = span.travel * t * t * (3 - 2 * t);
+      for (let j = span.start; j < span.end; j++) position.setZ(j, positions[3 * j + 2] + distance);
       position.addUpdateRange(span.start * 3, (span.end - span.start) * 3);
+      position.needsUpdate = true;
     }
-    position.needsUpdate = true;
-    current = index;
+    return moving;
   }
-  return { geometry, spans, select };
+  // Keep one draw. Only intersect triangles of bottles on the ray, including
+  // their entire pull path so the moving neck remains selectable.
+  const bounds = spans.map(({ start, end, travel }) => {
+    const box = new Box3().setFromArray(position.array.subarray(start * 3, end * 3));
+    box.max.z += travel;
+    return box;
+  });
+  const inverse = new Matrix4(),
+    local = new Ray();
+  function raycast(this: Mesh, raycaster: Raycaster, hits: Intersection[]) {
+    local.copy(raycaster.ray).applyMatrix4(inverse.copy(this.matrixWorld).invert());
+    const { start, count } = geometry.drawRange;
+    try {
+      for (const [i, box] of bounds.entries()) {
+        if (!local.intersectsBox(box)) continue;
+        geometry.setDrawRange(spans[i].firstIndex, spans[i].count);
+        Mesh.prototype.raycast.call(this, raycaster, hits);
+      }
+    } finally {
+      geometry.setDrawRange(start, count);
+    }
+  }
+  return { geometry, spans, select, raycast };
 }

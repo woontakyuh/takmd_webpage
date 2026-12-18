@@ -9,8 +9,15 @@ const centre = (_: Object3D, __: unknown, size: { width: number; height: number 
 
 function Portrait({ bottle }: { bottle: Bottle }) {
   const { w, h, print } = profile(bottle);
-  return <img className="cellar-print" alt="" src={labelUrl(bottle)} decoding="async"
-    style={{ aspectRatio: String(w / (h * (print[1] - print[0]))) }} />;
+  return (
+    <img
+      className="cellar-print"
+      alt=""
+      src={labelUrl(bottle)}
+      decoding="async"
+      style={{ aspectRatio: String(w / (h * (print[1] - print[0]))) }}
+    />
+  );
 }
 
 export function CellarCatalog({
@@ -33,21 +40,44 @@ export function CellarCatalog({
   return (
     <Html fullscreen calculatePosition={centre} zIndexRange={[35, 30]} style={{ pointerEvents: 'none' }}>
       <section
+        role="dialog"
+        aria-modal="true"
+        onKeyDown={(e) => {
+          if (e.key !== 'Tab') return;
+          const controls = e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),select');
+          const start = controls[0],
+            end = controls[controls.length - 1];
+          if (e.target === (e.shiftKey ? start : end)) {
+            e.preventDefault();
+            (e.shiftKey ? end : start).focus();
+          }
+        }}
         className="bar-catalog cellar"
         aria-label={title}
         data-panel-right={(b && slot(selected, cold)[0] < 0) || undefined}
         onPointerDown={(e) => e.stopPropagation()}
       >
         <header>
-          <span>
-            {title} <small> / {list.length}</small>
-          </span>
-          <button className="cellar-switch" onClick={switchSection}>
-            {cold ? 'Spirits ↑' : 'Wine ↓'}
-          </button>
-          <button aria-label="Close cabinet" onClick={close}>
-            Close ×
-          </button>
+          <div className="cellar-title">
+            <h2>{title}</h2>
+            <button autoFocus aria-label="Close cabinet" onClick={close}>
+              Close ×
+            </button>
+          </div>
+          {!b && <p>{cold ? 'Select a bottle for wine and sake notes.' : 'Select a bottle for tasting notes.'}</p>}
+          <div className="cellar-chips" role="group" aria-label="Cabinet sections">
+            {['Spirits', 'Wine'].map((label) => (
+              <button
+                key={label}
+                className={label === title ? '' : 'cellar-switch'}
+                aria-pressed={label === title}
+                disabled={label === title}
+                onClick={switchSection}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </header>
         <nav aria-label="Drinks">
           <select aria-label="Select a bottle" value={selected} onChange={(e) => choose(Number(e.target.value))}>
@@ -93,7 +123,7 @@ export function CellarCatalog({
                   </p>
                 </>
               )}
-              <button onClick={back}>Return bottle</button>
+              <button onClick={back}>Back</button>
             </div>
           </article>
         )}

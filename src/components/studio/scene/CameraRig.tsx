@@ -100,7 +100,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   const swivel = inspection?.swivel;
   const returningChair = useRef<Swivel | null>(null);
   const chairPivot = useRef<Object3D | undefined>(undefined);
-  const cabinet = inspection?.id === 'lounge-bar';
+  const cabinet = !!inspection?.cellar;
   const cameraLocked = cabinet || !!seat || windowView || !roomReady || editing || (reading && (selected === 'ai' || selected === 'research')) || Boolean(readingObject);
   const { camera, size, gl, raycaster, scene } = useThree();
   const phone = usePhone();
@@ -171,7 +171,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   const previousAward = useRef(awardSubject);
   const previousTeaching = useRef(Boolean(tvTeachingPath));
   const userMoved = useRef(false);
-  const desiredFov = cabinet ? (compact ? 70 : 49) : seat ? 70 : windowView ? 2 * Math.atan(Math.min(Math.tan(91 * Math.PI / 360), .94 * size.height / size.width) / windowZoom) * 180 / Math.PI
+  const desiredFov = seat ? 70 : windowView ? 2 * Math.atan(Math.min(Math.tan(91 * Math.PI / 360), .94 * size.height / size.width) / windowZoom) * 180 / Math.PI
     : (inspection?.collection || (ACADEMIC_OFFICE && selected === 'award-photo')) ? focusFov(null, compact, size.width, size.height)
     : ((selected === 'education' && tvTeachingPath) || (ACADEMIC_OFFICE && !selected && viewCommand.view === 2)) ? teachingWallFov(size.width, size.height)
       : selected === 'ai' ? monitorReadingFov(size.width, size.height)
@@ -373,7 +373,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       priorLens.current = { shift: shift.current, fov: targetFov.current, translated: translated.current };
       shift.current = 0;
     }
-    const fromCabinet = previousObject.current?.id === 'lounge-bar';
+    const fromCabinet = !!previousObject.current?.cellar;
     if (swivel) {
       returningChair.current = null;
       chairPivot.current = scene.getObjectByName('Eames swivel');
@@ -387,7 +387,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       if (!objectReturnPose.current) objectReturnPose.current = { position: camera.position.clone(), target: orbit.target.clone() };
       clearOrbitMomentum(camera, orbit);
       transition.current = { kind: 'object', position: new Vector3(...inspection.position), target: new Vector3(...inspection.target) };
-      if (fromCabinet && cabinetReturn.current) {
+      if (fromCabinet && !cabinet && cabinetReturn.current) {
         transition.current.target.copy(cabinetReturn.current.aim);
         if (swivel) seatedView(transition.current.position, transition.current.target, swivel.yaw, swivel.look);
       }
@@ -564,10 +564,12 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       if (dragged || event.type !== 'pointerup') return;
       if (seat || windowView) {
         aimAt(event.clientX, event.clientY);
-        const cabinet = scene.getObjectByName('Lounge cabinet');
-        if (cabinet && raycaster.intersectObject(cabinet, true).length) {
-          canvas.dispatchEvent(new Event('office:seated-bar'));
-          return;
+        for (const cold of [true, false]) {
+          const section = scene.getObjectByName(cold ? 'Wine Cellar' : 'Book spirits');
+          if (section && raycaster.intersectObject(section, true).length) {
+            canvas.dispatchEvent(new CustomEvent('office:seated-cellar', { detail: cold }));
+            return;
+          }
         }
         const cube = seat === 'sofa' && scene.getObjectByName('LP rack tap surface');
         if (cube && raycaster.intersectObject(cube, false).length) {
