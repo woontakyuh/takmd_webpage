@@ -8,24 +8,18 @@ export function CellarDoor({
   angle,
   position,
   children,
-  bar = false,
 }: {
   open: boolean;
   reducedMotion: boolean;
   angle: number;
   position: [number, number, number];
   children: ReactNode;
-  bar?: boolean;
 }) {
   const hinge = useRef<Group>(null);
   const invalidate = useThree((s) => s.invalidate);
-  const scene = useThree((s) => s.scene);
   useLayoutEffect(() => {
     invalidate();
-    return () => {
-      if (bar) delete scene.userData.barMoving;
-    };
-  }, [open, invalidate, scene, bar]);
+  }, [open, invalidate]);
   useFrame((state, dt) => {
     const group = hinge.current!;
     const end = open ? angle : 0;
@@ -34,7 +28,6 @@ export function CellarDoor({
     const moving = Math.abs(next - end) > 0.002;
     group.rotation.y = moving ? next : end;
     group.userData.animating = moving;
-    if (bar) scene.userData.barMoving = moving;
     if (moving) state.invalidate();
   });
   return (

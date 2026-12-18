@@ -1,4 +1,3 @@
-import { bookBar } from './officeFinishes';
 import { Box3, MathUtils, Vector3 } from 'three';
 import type { Object3D } from 'three';
 import { monitorMountHeight, ROOM, WALL_TV } from './config';
@@ -36,7 +35,6 @@ function volumes() {
   return new Map([
     ['Listening sofa', box(ROOM.sofa.position, plan.main.width, plan.main.height, plan.main.depth)],
     ['Guest armchair', box(plan.guest.center, 1.142, .84, 1.142)],
-    ...(!bookBar ? [['Lounge cabinet', box(plan.barCenter, ...plan.size)]] : []),
     ['Noguchi coffee table', box(ROOM.table.position, 1.26, .37, .89)],
     ['Desk chair', box([ROOM.chair.position[0], 0, ROOM.chair.position[2] - .26], .58, 1.12, .13)],
     ['28 mm continuous laminate', box([ROOM.desk.position[0], 0, ROOM.desk.position[2] - ROOM.desk.centerZ], ROOM.desk.width, ROOM.desk.height, ROOM.desk.depth)],

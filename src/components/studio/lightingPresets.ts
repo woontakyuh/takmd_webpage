@@ -61,8 +61,6 @@ export function roomZones(settings: RoomLightSettings, daylightPower: number) {
   const lamps = [stand(stands[0]), stand(stands[1])] as const;
   const indicator: LightIndicator = master && lamps.every(level => level > 0) ? 'on'
     : master || lamps.some(level => level > 0) ? 'partial' : 'off';
-  // A local display strip stays dim in automatic daylight. Manual off still wins.
-  const bar = preset.shelf * (manual === null ? Math.max(master, .32 * brightness) : master);
-  return { master, bar, downlights: preset.downlights * master, shelf: preset.shelf * master, lamps, indicator };
+  return { master, downlights: preset.downlights * master, shelf: preset.shelf * master, lamps, indicator };
 }
 export type RoomZones = ReturnType<typeof roomZones>;

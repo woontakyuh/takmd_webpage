@@ -1,6 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chilled, dimensions, isPinned, profile, slot, spirits } from './cellarLayout';
+import {
+  chilled,
+  dimensions,
+  isPinned,
+  profile,
+  riserHeight,
+  slot,
+  spiritLevels,
+  spirits,
+  trayCenter,
+} from './cellarLayout';
+import { makeRack } from './cellarPrint';
+import { Box3, Vector3 } from 'three';
 import { auditCellar } from '../../../../scripts/cellar-public.mjs';
 import { WHISKY_BOTTLE_INFO } from './WhiskyBottleInfo';
 import pinned from '../../../../data/cellar-pinned.json';
@@ -20,32 +32,71 @@ test('pinned copy survives a refresh without suggesting ownership', () => {
   }
 });
 
-test('closed bottles fit the unchanged glass cabinet and the two recessed racks', () => {
+test('both tiers clear the tray, shelf edges and other bottles, including during selection', () => {
   for (const cold of [false, true]) {
     const list = cold ? chilled : spirits;
-    assert.ok(list.length <= (cold ? 20 : 18));
-    const bottles = list.map((b, i) => {
+    assert.ok(list.length <= (cold ? 20 : 17));
+    const rack = makeRack(list, cold, false);
+    const pos = rack.geometry.getAttribute('position');
+    const point = new Vector3();
+    const bounds = rack.spans.map(({ start, end, travel }, i) => {
+      const box = new Box3();
+      for (let j = start; j < end; j++) box.expandByPoint(point.fromBufferAttribute(pos, j));
       const [x, y, z] = slot(i, cold);
-      const [r, h] = dimensions(b);
-      const radius = r;
+      assert.ok(box.min.x > -0.583 && box.max.x < 0.583 && box.min.z > -0.161 && box.max.z < 0.19);
+      // Wine slides past the open door by design. Upright bottles stay on their shelf.
+      box.max.z += travel;
       if (cold) {
-        assert.ok(Math.abs(x) + radius < 0.583 && z >= -0.162 && z + h < 0.19);
-        assert.ok(y - radius > 0.261 && y + radius < 0.792);
+        assert.ok(box.min.y > 0.261 && box.max.y < 0.792);
+        assert.equal(x, ((i % 10) - 4.5) * 0.112);
+        assert.equal(y, i < 10 ? 0.619 : 0.405);
       } else {
-        assert.ok(Math.abs(x) + radius < 0.182 && Math.abs(z) + radius < 0.18);
-        assert.ok(y >= 0.097 && h < 0.386 && y + h < 1.651);
-        if (y > 1.29)
-          for (const s of [-1, 1]) {
-            assert.ok(Math.hypot(x - (0.087 + s * 0.042), z - s * 0.039) > radius + 0.033);
-          }
+        const base = y - (z <= 0 ? riserHeight : 0);
+        const level = spiritLevels.findIndex((h) => Math.abs(base - h) < 1e-6);
+        assert.ok(level === 0 || level === 1);
+        assert.ok(box.max.z < 0.194 && box.max.y < spiritLevels[level + 1] - 0.03);
+        assert.ok(Math.abs(box.min.y - y) < 1e-6);
+        if (!level) assert.ok(box.min.x > trayCenter[0] + 0.205 / 2);
       }
-      return { x, y, z, radius };
+      return box;
     });
-    bottles.forEach((b, i) => {
-      for (const a of bottles.slice(0, i)) {
-        assert.ok(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) > a.radius + b.radius);
-      }
-    });
+    for (const [i, box] of bounds.entries()) {
+      for (let j = 0; j < i; j++) assert.ok(!box.intersectsBox(bounds[j]), list[i].name + ' / ' + list[j].name);
+    }
+    rack.geometry.dispose();
+  }
+});
+
+test('each shelf has two staggered groups with space at both ends and between groups', () => {
+  const groups = [
+    [
+      [11, 16, 14, 15],
+      [9, 5, 10, 8],
+    ],
+    [
+      [1, 12, 3, 4, 7],
+      [6, 0, 13, 2],
+    ],
+  ];
+  for (const [level, pair] of groups.entries()) {
+    let occupied = 0;
+    let edge = -0.583;
+    for (const ids of pair) {
+      const cells = ids.map((id) => {
+        const i = spirits.findIndex((b) => profile(b).index === id);
+        const [x, y, z] = slot(i, false);
+        assert.equal(y, spiritLevels[level] + (z <= 0 ? riserHeight : 0));
+        return { x, z, r: dimensions(spirits[i])[0] };
+      });
+      assert.ok(cells.some((c) => c.z <= 0) && cells.some((c) => c.z > 0));
+      const start = cells[0].x - cells[0].r;
+      assert.ok(start - edge > 0.045);
+      edge = cells.at(-1)!.x + cells.at(-1)!.r;
+      occupied += edge - start;
+    }
+    assert.ok(edge < 0.538);
+    const empty = 1 - occupied / 1.166;
+    assert.ok(empty >= 0.25 && empty <= 0.35, String(empty));
   }
 });
 

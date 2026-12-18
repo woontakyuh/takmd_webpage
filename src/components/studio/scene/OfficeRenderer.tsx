@@ -1,4 +1,4 @@
-import { barView, plan } from './officePlan';
+import { plan } from './officePlan';
 import { compileShaders, shadersPending } from './compileShaders';
 import { deskTravelPass } from './deskTravelPass';
 import { folioReadingPose } from './folioFocus';
@@ -164,9 +164,7 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
     try {
       // Keep the poster, or the last frame, on screen until the driver has finished.
       if (compiledLow.current !== low) {
-        // Warm the cabinet and both seats under the loading poster.
-        const bar = scene.getObjectByName('Lounge cabinet');
-        if (bar) void gl.compileAsync(bar, camera, scene).catch(setShaderError);
+        // Warm both seats under the loading poster.
         const seating = scene.getObjectByName('Conversation set');
         if (seating) void gl.compileAsync(seating, camera, scene).catch(setShaderError);
         stopCompiling.current = compileShaders(gl, scene, camera, () => {
@@ -204,18 +202,7 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
           // priming the edge of the desk, instrument corner and TV wall.
           for (const mesh of warm) mesh.frustumCulled = true;
           warm.length = 0;
-          {
-            const pose = barView(phone);
-            probe.clearViewOffset();
-            probe.position.fromArray(pose.position);
-            probe.lookAt(...pose.target);
-            probe.fov = phone ? 70 : 49;
-            probe.updateProjectionMatrix();
-            probe.updateMatrixWorld();
-            gl.render(scene, probe);
-            travel?.render(scene, probe, 'bar');
-            travel?.invalidate();
-          }
+          probe.clearViewOffset();
           const entry = (phone ? MOBILE_TOUR : TOUR)[1], tv = FOCUS.education;
           let endFov = focusFov('education', phone, size.width, size.height);
           const target = new Vector3();
@@ -288,11 +275,10 @@ export function OfficeRenderer({ lighting, environmentIntensity, software }: Pic
       if (reading) accent.apply(reading, true);
       if (hovered) accent.apply(hovered);
       const lift = deskLift(scene).moving;
-      const bar = scene.userData.barMoving === true;
-      const ambient = !!(travel && ready && !bar && !lift && !moving && !animating && !hovered && !reading
+      const ambient = !!(travel && ready && !lift && !moving && !animating && !hovered && !reading
         && scene.userData.roomSettled && (scene.userData.grillePlaying || scene.getObjectByName('Banpo diorama')?.visible));
       // Simultaneous moving assemblies cannot reuse a stationary background.
-      const mode = ambient ? 'ambient' : bar ? (lift ? false : 'bar') : lift;
+      const mode = ambient ? 'ambient' : lift;
       if (!travel?.render(scene, camera, mode)) gl.render(scene, camera);
     }
     finally {

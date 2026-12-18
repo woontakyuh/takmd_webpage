@@ -17,7 +17,7 @@ await page.addInitScript(observeScene);
 const capture = name => page.screenshot({ path: out + '/' + name + '.png' });
 const report = { errors, sweeps: [], panels: [] };
 const save = () => writeFile(out + '/sweep.json', JSON.stringify(report, null, 2));
-const seats = ['Sit sofa', 'Guest armchair', 'Glass vitrine', 'Spirit bottles', 'Smoked glass doors', 'Wine rack'];
+const seats = ['Sit sofa', 'Guest armchair', 'Spirits cabinet', 'Spirit bottles', 'Smoked glass doors', 'Wine rack'];
 
 // Independently enumerate tap handlers. Exercise the registered R3F callbacks even
 // for tiny/occluded targets, then inspect the actual low-tier draw materials.
@@ -163,11 +163,12 @@ try {
     ['monitor',468,450,true],
     ['chair',381,450,false], ['sofa',608,592,true,seats[0]],
     ['guest-chair',956,595,true,seats[1]],
-    ['vitrine',1146,301,true,seats[2]], ['guitar',815,495,true,'Approach Fender Stratocaster'],
+    ['spirits',640,400,true,seats[2]], ['bottles',640,400,true,seats[3]], ['guitar',815,495,true,'Approach Fender Stratocaster'],
     ['amp',478,536,true,'Approach Fender amplifier'],
   ]) {
-    // The console wall is behind the entry view. Face the three music targets.
-    if (name === 'vitrine') await look([.51,1.32,1.78], [2.41,.54,1.78]);
+    if (name === 'spirits') await look([-.29,1.52,1.304], [-2.48,1.52,1.304]);
+    if (name === 'bottles') await look([-.29,1.44,1.304], [-2.48,1.44,1.304]);
+    if (name === 'guitar') await look([.51,1.32,2.18], [2.41,.54,2.18]);
     await page.mouse.move(x,y);
     await page.waitForTimeout(400);
     const pointer = await page.evaluate(() => getComputedStyle(office().gl.domElement).cursor === 'pointer');

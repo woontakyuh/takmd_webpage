@@ -1,4 +1,3 @@
-import { bookBar } from './officeFinishes';
 import catalog from '../../../data/cellar-public.json';
 import measured from './cellarProfiles.json';
 
@@ -36,25 +35,38 @@ export function dimensions(b: Bottle) {
   return [w / 2000, h / 1000] as const;
 }
 
+export const spiritLevels = [1.105, 1.635, 2.2185] as const;
+export const riserHeight = 0.048;
+export const trayCenter = [-0.46, spiritLevels[0], 0.047] as const;
+
+// Atlas indices are permanent, unlike catalogue positions after a bottle is finished.
+// Shelf, lateral offset and depth (mm). Positive depth is towards the visitor.
+const places: Record<number, [0 | 1, number, number]> = {
+  // Scotch: Glenfarclas, Bowmore, Lagavulin, Glendronach, Balvenie.
+  1: [1, -429, 60],
+  12: [1, -345, -2],
+  3: [1, -259, 54],
+  4: [1, -174, -9],
+  7: [1, -89, 57],
+  // Yamazaki, Hibiki, Ki One, Lark.
+  6: [1, 115, -3],
+  0: [1, 208, 62],
+  13: [1, 300, 0],
+  2: [1, 410, 49],
+  // Redbreast, Booker's, Ballantine's 30 and Limited.
+  11: [0, -280, 57],
+  16: [0, -180, -7],
+  14: [0, -82, 55],
+  15: [0, 16, -4],
+  // Diaoyutai, Castarède, Royal Weskill, Kinmen.
+  9: [0, 165, 52],
+  5: [0, 245, -6],
+  10: [0, 341, 0],
+  8: [0, 462, 60],
+};
+
 export function slot(i: number, cold: boolean) {
   if (cold) return [((i % 10) - 4.5) * 0.112, i < 10 ? 0.619 : 0.405, -0.152] as const;
-  if (bookBar) {
-    // Read left to right. Leave the last lower slot for the Glencairn pair.
-    const rows = [
-      [8, 9, 10, 2, 13],
-      [6, 14, 0, 3, 5, 12],
-      [1, 7, 4, 11, 15, 16],
-    ];
-    const row = rows.findIndex((indices) => indices.includes(i));
-    const column = rows[row].indexOf(i);
-    return [(column - 2.5) * 0.185, [0.82, 1.267, 1.712][row], 0.032] as const;
-  }
-  if (i < 3) return [[-0.064, -0.127, -0.013][i], 1.292, i ? -0.112 : 0.052] as const;
-  const level = Math.floor((i - 3) / 5);
-  const index = (i - 3) % 5;
-  return [
-    [-0.113, 0.003, 0.119, -0.087, 0.033][index],
-    0.894 - level * 0.398,
-    index < 3 ? 0.078 : -0.073,
-  ] as const;
+  const [shelf, x, z] = places[profile(spirits[i]).index];
+  return [x / 1000, spiritLevels[shelf] + (z <= 0 ? riserHeight : 0), z / 1000] as const;
 }

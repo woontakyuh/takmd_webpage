@@ -94,8 +94,7 @@ export function SceneFrameLoop({ active, settled, riverVisible, minimumTier, sof
       }
       const idleFrame = ambientPending && intervalMs === 0;
       ambientPending = false;
-      const barMoving = software && scene.userData.barMoving === true;
-      const mechanical = desk.moving || barMoving || (software && changingRecords.has(scene));
+      const mechanical = desk.moving || (software && changingRecords.has(scene));
       // A captured dial can submit the next pose while the compositor
       // rasterizes its tooltip. Keep the stationary camera's full resolution.
       const inFlight = mechanical || (software && sceneDetailsHeld()) ? 2 : 1;
@@ -118,7 +117,7 @@ export function SceneFrameLoop({ active, settled, riverVisible, minimumTier, sof
       const { width, height } = state.size;
       const dpr = state.viewport.dpr;
       const dragging = gesture.moving || (software && gesture.movedWhileHeld);
-      const moving = (settled || barMoving) && (dragging || mechanical) && studio?.getAttribute('data-entry') !== 'capture';
+      const moving = settled && (dragging || mechanical) && studio?.getAttribute('data-entry') !== 'capture';
       const cap = tierDensity(tier, width * height, dpr, moving);
       const density = moving ? budget(renderedInMotion ? elapsed / 1000 : 0, width * height, cap) : cap;
       setCameraMotion(moving);

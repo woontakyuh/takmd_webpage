@@ -17,7 +17,7 @@ Hover requires an unpressed mouse. The canvas owns one target at a time. Leaving
 
 ## Academic office inventory
 
-The 55 rows count independent 3D pick targets at rest, including objects outside the current camera frame. Each row gets the common surface highlight. “Label” means a hover-specific caption, excluding printed text, focus panels and accessible names. A selected exhibit with no further action is disabled. Eight additional book controls bring the sweep total to 63.
+The 57 rows count independent 3D pick targets at rest, including objects outside the current camera frame. Each row gets the common surface highlight. “Label” means a hover-specific caption, excluding printed text, focus panels and accessible names. A selected exhibit with no further action is disabled. Eight additional book controls bring the sweep total to 65.
 
 | # | Object | Click | Cursor | Visual | Label |
 |---|---|---|---|---|---|
@@ -74,8 +74,10 @@ The 55 rows count independent 3D pick targets at rest, including objects outside
 | 51 | Right linen stand | Toggle right lamp | pointer | Shade, stem and base | — |
 | 52 | Sofa | Sit facing the TV and speakers | pointer | Sofa | — |
 | 53 | Florence Knoll armchair | Sit facing the library | pointer | Chair upholstery | — |
-| 54 | Walnut cabinet | Open drinks cabinet | pointer | Cabinet | — |
-| 55 | Bottles | Open cabinet or inspect label | pointer | Bottle rack | — |
+| 54 | Open spirits shelves | Approach Spirits | pointer | Walnut back and tray | — |
+| 55 | Spirit bottles | Approach Spirits or inspect label | pointer | Spirit bottles | — |
+| 56 | Smoked glass doors | Open or close Wine | pointer | Glass doors | — |
+| 57 | Wine rack | Approach Wine or inspect label | pointer | Chilled bottles | — |
 
 ## Controls available after interaction
 
@@ -99,6 +101,6 @@ Run `nice -n 15 node scripts/test-office-hover.mjs dist .omo/evidence/seat-hover
 
 ## First-person seats
 
-Click the sofa to face the stereo. Click the guest armchair to sit facing the library along the local cushion axis. Chair details opens a separate popover while seated. Click the window for the river. Both seats allow turns of 60° to one side and 78.3° to the other, relative to the initial gaze. Dragging vertically shifts the lens while the eye stays fixed. Escape, Stand up or a tap on empty space restores the previous orbit, lens shift and zoom. The LP rack and cabinet return to the sofa when closed. During playback the resolved intensity of each linen stand is multiplied by 0.78, so a lamp switched off stays off.
+Click the sofa to face the stereo. Click the guest armchair to sit facing the library along the local cushion axis. Chair details opens a separate popover while seated. Click the window for the river. Both seats allow turns of 60° to one side and 78.3° to the other, relative to the initial gaze. Dragging vertically shifts the lens while the eye stays fixed. Escape, Stand up or a tap on empty space restores the previous orbit, lens shift and zoom. The LP rack returns to the sofa when closed. During playback the resolved intensity of each linen stand is multiplied by 0.78, so a lamp switched off stays off.
 
 With a production build available, run `nice -n 15 node scripts/test-office-seats.mjs all` for desktop, phone touch emulation and software rendering. Use `moved` to repeat after panning, walking and zooming out. Run one at a time on port 4398. The harness records animation timestamps and render submissions separately. A browser can run animation callbacks while the software renderer is waiting for its previous frame.

@@ -1,3 +1,127 @@
+.bar-catalog {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #34251d;
+  font:
+    14px/1.4 'Inter Variable',
+    sans-serif;
+}
+.bar-catalog :is(header, nav, article) {
+  pointer-events: auto;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #f9f5eced;
+  border: 1px solid #47341d26;
+  border-radius: 14px;
+  box-shadow: 0 6px 25px #2717071f;
+}
+.bar-catalog header {
+  top: 4%;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 5px 6px 5px 18px;
+  font:
+    italic 23px Georgia,
+    serif;
+  white-space: nowrap;
+}
+.bar-catalog nav {
+  bottom: 5%;
+  max-width: 94%;
+  display: flex;
+  justify-content: center;
+  padding: 5px;
+  gap: 3px;
+  flex-wrap: wrap;
+  width: max-content;
+}
+.bar-catalog button {
+  font:
+    500 13px 'Inter Variable',
+    sans-serif;
+  min-height: 42px;
+  padding: 7px 13px;
+  border: 0;
+  border-radius: 10px;
+  color: inherit;
+  background: #70472609;
+  cursor: pointer;
+}
+.bar-catalog button[aria-pressed='true'],
+.bar-catalog article button {
+  background: #523c2d;
+  color: white;
+}
+.bar-catalog small {
+  font:
+    500 11px 'Inter Variable',
+    sans-serif;
+  letter-spacing: 0.06em;
+}
+.bar-catalog article {
+  display: flex;
+  gap: 15px;
+  top: 48%;
+  left: 4%;
+  width: min(36%, 412px);
+  padding: 20px;
+  transform: translateY(-50%);
+  max-height: 58%;
+  overflow: auto;
+}
+.bar-catalog h2 {
+  font:
+    32px/1.12 Georgia,
+    serif;
+  margin: 8px 0 4px;
+}
+.bar-catalog p {
+  margin: 12px 0;
+}
+@media (max-width: 759px) {
+  .bar-catalog nav {
+    bottom: 1.8%;
+    gap: 1px;
+  }
+  .bar-catalog button {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+  .bar-catalog article {
+    top: auto;
+    bottom: 16%;
+    width: 92%;
+    max-height: 31%;
+    padding: 13px;
+    font-size: 12px;
+  }
+  .bar-catalog h2 {
+    font-size: 23px;
+  }
+  .bar-catalog header {
+    top: max(16px, env(safe-area-inset-top));
+    left: auto;
+    right: 14px;
+    transform: none;
+    font-size: 18px;
+    gap: 10px;
+    padding: 0 4px 0 12px;
+  }
+}
+
+@media (max-width: 360px) {
+  .bar-catalog header {
+    top: 74px;
+  }
+}
+/* The first blurred shadow compiles a costly raster pass on SwiftShader. */
+html[data-tier='low'] .bar-catalog :is(header, nav, article) {
+  box-shadow: none;
+}
+
 .bar-catalog.cellar nav {
   width: min(310px, 88%);
 }
@@ -48,7 +172,16 @@
   }
 }
 
-.bar-catalog.cellar .cellar-switch { background: #503523; color: #fff8ef; border-radius: 24px; }
-@media(max-width: 440px) {
-  .bar-catalog.cellar header:has(.cellar-switch) { top: 69px; left: 50%; right: auto; transform: translateX(-50%); }
+.bar-catalog.cellar .cellar-switch {
+  background: #503523;
+  color: #fff8ef;
+  border-radius: 24px;
+}
+@media (max-width: 440px) {
+  .bar-catalog.cellar header:has(.cellar-switch) {
+    top: 69px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
 }

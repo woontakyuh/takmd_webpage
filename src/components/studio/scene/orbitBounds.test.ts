@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { FOCUS, MOBILE_FOCUS, MOBILE_TOUR, TOUR } from './config';
-import { ampPosition, guitarPosition, lampZ, plan } from './officePlan';
+import { ampPosition, guitarPosition, lampZ, speakerZ } from './officePlan';
 import { constrainOrbit, translateView } from './orbitBounds';
 import { surfboardReadingPose } from './surfboardReading';
 
@@ -121,13 +121,10 @@ test('low orbits stop outside each furniture envelope', () => {
     constrainOrbit(eye, new Vector3(0, .35, z));
     assert.ok(eye.x <= x - .28);
   }
-  const cabinet = new Vector3(...plan.barCenter);
-  constrainOrbit(cabinet, new Vector3(0, .8, 0));
-  assert.ok(cabinet.y > plan.size[1]);
   const atLibrary = new Vector3(-2.30, .215, 1.304);
   constrainOrbit(atLibrary, new Vector3(0, .215, 1.304));
   assert.ok(atLibrary.x > -2.275 + .08);
-  for (const [x,stop] of [[0,2.71],[-1.43,2.82],[1.43,2.82]]) {
+  for (const [x,stop] of [[0,2.71],[-1.43,speakerZ-.226],[1.43,speakerZ-.226]]) {
     const eye=new Vector3(x,.4,3.1);
     constrainOrbit(eye,new Vector3(x,1,3.2));
     assert.ok(eye.z<=stop);

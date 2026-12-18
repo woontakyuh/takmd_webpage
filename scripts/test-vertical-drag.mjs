@@ -105,7 +105,7 @@ try {
         const coords=await page.evaluate(name=>{
           const {camera,scene,gl,raycaster}=window.office();
           const node=scene.getObjectByName(name==='eames'?'Guest armchair':'Sit sofa');
-          const targets=[scene.getObjectByName('Sit sofa'),scene.getObjectByName('Guest armchair'),scene.getObjectByName('Lounge cabinet')];
+          const targets=[scene.getObjectByName('Sit sofa'),scene.getObjectByName('Guest armchair'),scene.getObjectByName('Book spirits')];
           const ray=new raycaster.constructor();
           for(let y=innerHeight*.73;y>innerHeight*.22;y-=12)for(let x=innerWidth*.15;x<innerWidth*.94;x+=12){
             if(document.elementFromPoint(x,y)!==gl.domElement)continue;

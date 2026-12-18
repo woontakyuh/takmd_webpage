@@ -1,12 +1,9 @@
 import { useEffect, useMemo } from 'react';
 import { CanvasTexture, SRGBColorSpace } from 'three';
-import { CrystalPair } from './LoungeFixtures';
-import { barGlass } from './officeFinishes';
-import { CellarDoor } from './CellarDoor';
+import { tumbler } from './loungeCabinet';
+import { spiritLevels as levels, trayCenter } from './cellarLayout';
 
 const chrome = { color: '#c8c5be', metalness: 1, roughness: 0.22, envMapIntensity: 0.95 };
-const levels = [0.82, 1.267, 1.712, 2.2185];
-
 function walnutWash() {
   const canvas = document.createElement('canvas');
   canvas.width = 384;
@@ -24,7 +21,9 @@ function walnutWash() {
     c.fillRect(x, 0, 1, 128);
   }
   const edge = c.createLinearGradient(0, 0, 384, 0);
-  for (const x of [0, 0.13, 0.87, 1]) edge.addColorStop(x, x === 0 || x === 1 ? '#221407a6' : '#22140700');
+  for (const x of [0, 0.24, 0.54, 0.76, 1]) {
+    edge.addColorStop(x, x === 0 || x === 1 ? '#221407aa' : x === 0.54 ? '#22140766' : '#22140700');
+  }
   c.fillStyle = edge;
   c.fillRect(0, 0, 384, 128);
   const texture = new CanvasTexture(canvas);
@@ -32,7 +31,9 @@ function walnutWash() {
   return texture;
 }
 
-export function BookBar({ power, open, reducedMotion }: { power: number; open: boolean; reducedMotion: boolean }) {
+export function BookBar({ power }: { power: number }) {
+  const shape = useMemo(tumbler, []);
+  useEffect(() => () => shape.dispose(), [shape]);
   const wash = useMemo(walnutWash, []);
   useEffect(() => () => wash.dispose(), [wash]);
   return (
@@ -63,38 +64,30 @@ export function BookBar({ power, open, reducedMotion }: { power: number; open: b
             <boxGeometry args={[0.012, 1.38, 0.012]} />
             <meshStandardMaterial {...chrome} />
           </mesh>
-          {barGlass && (
-            <CellarDoor
-              position={[s * 0.575, 1.509, 0.208]}
-              angle={s * 1.73}
-              open={open}
-              reducedMotion={reducedMotion}
-            >
-              <mesh position-x={-s * 0.286}>
-                <boxGeometry args={[0.57, 1.36, 0.005]} />
-                <meshStandardMaterial
-                  color="#453225"
-                  metalness={0.34}
-                  roughness={0.16}
-                  transparent
-                  opacity={0.24}
-                  depthWrite={false}
-                />
-              </mesh>
-              <mesh position-x={-s * 0.569}>
-                <boxGeometry args={[0.009, 1.36, 0.012]} />
-                <meshStandardMaterial {...chrome} />
-              </mesh>
-              <mesh position={[-s * 0.528, -0.09, 0.012]}>
-                <boxGeometry args={[0.012, 0.193, 0.014]} />
-                <meshStandardMaterial {...chrome} />
-              </mesh>
-            </CellarDoor>
-          )}
         </group>
       ))}
-      <group position={[0.372, -0.472, 0.035]}>
-        <CrystalPair />
+      <group name="Glencairn pair" position={trayCenter}>
+        <mesh position-y={0.004}>
+          <boxGeometry args={[0.205, 0.008, 0.152]} />
+          <meshStandardMaterial {...chrome} />
+        </mesh>
+        <mesh position-y={0.009}>
+          <boxGeometry args={[0.196, 0.003, 0.143]} />
+          <meshStandardMaterial color="#542e1f" roughness={0.44} />
+        </mesh>
+        {[-1, 1].map((s) => (
+          <group key={s} position={[s * 0.045, 0.0105, s * 0.021]}>
+            <mesh geometry={shape}>
+              <meshBasicMaterial color="#c2d2d5" transparent opacity={0.34} depthWrite={false} />
+            </mesh>
+            {[0.004, 0.114].map((y) => (
+              <mesh key={y} position-y={y} rotation-x={Math.PI / 2}>
+                <torusGeometry args={[y < 0.01 ? 0.024 : 0.021, 0.00145, 6, 24]} />
+                <meshStandardMaterial {...chrome} />
+              </mesh>
+            ))}
+          </group>
+        ))}
       </group>
     </>
   );

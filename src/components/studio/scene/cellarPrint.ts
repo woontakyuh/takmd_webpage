@@ -15,46 +15,46 @@ export function outline(b: Bottle) {
   return path;
 }
 
-// Front label bounds in the measured 96-unit bottle portraits. The closed
-// cabinet uses the catalogue lettering until the visitor opens either section.
+// Front print extents (96 units high), paper, ink and primary mark from each
+// atlas tile. The low-detail pass needs no image request or WebGL variant.
 const labels = [
-  [42, 72],
-  [52, 86],
-  [25, 81],
-  [67, 88],
-  [42, 64],
-  [52, 78],
-  [40, 76],
-  [42, 80],
-  [39, 78],
-  [29, 82],
-  [37, 80],
-  [59, 86],
-  [44, 66],
-  [46, 81],
-  [42, 75],
-  [72, 88],
-  [59, 86],
-  [58, 89],
-  [34, 81],
-  [38, 74],
-  [38, 76],
-  [37, 80],
-  [40, 77],
-  [40, 79],
-  [37, 79],
-  [36, 69],
-  [40, 68],
-  [40, 69],
-  [51, 80],
-  [57, 80],
-  [40, 85],
-  [57, 83],
-  [64, 84],
-  [60, 90],
-  [63, 89],
-  [49, 89],
-];
+  [40, 72, '#ede4d9', '#231819', '響'],
+  [52, 87, '#a12531', '#fff0d4', 'Glenfarclas'],
+  [29, 82, '#1e1b20', '#d7b05e', 'LARK'],
+  [68, 89, '#ede1ca', '#6c2e16', 'LAGAVULIN'],
+  [42, 65, '#18335a', '#eee8d9', 'GLENDRONACH'],
+  [52, 78, '#fbefda', '#502610', 'CASTARÈDE'],
+  [41, 76, '#f6eee3', '#221715', '山崎'],
+  [43, 81, '#f4dece', '#4b291d', 'BALVENIE'],
+  [31, 89, '#ecebf2', '#986222', '22'],
+  [30, 92, '#102038', '#ebc787', '釣魚臺'],
+  [37, 81, '#dfc8a3', '#7d271d', '大聖'],
+  [59, 86, '#f5e4c2', '#46190d', 'REDBREAST'],
+  [44, 68, '#19181a', '#f5ecdf', 'BOWMORE'],
+  [51, 86, '#f8c7bb', '#59251f', '기원'],
+  [42, 75, '#ede8d4', '#382c21', 'Ballantine’s'],
+  [72, 85, '#f7ead4', '#693a26', 'LIMITED'],
+  [59, 86, '#efe0ba', '#34231b', 'Booker’s'],
+  [60, 89, '#211e1c', '#dedbd0', 'Blue Eyed Boy'],
+  [34, 81, '#181519', '#d4ad53', 'MARQUÉS'],
+  [38, 74, '#eee9df', '#393128', 'PARADUXX'],
+  [38, 76, '#f9f0d4', '#986b45', 'ROCAILLES'],
+  [37, 80, '#dfdfcf', '#4f3921', 'SALICI'],
+  [40, 77, '#fffdee', '#182444', 'TEXTBOOK'],
+  [40, 79, '#e8e4dd', '#292642', 'TEXTBOOK'],
+  [37, 79, '#f5f4ef', '#3e2623', 'RÈMOLE'],
+  [36, 69, '#252433', '#f3edd6', 'EDIZIONE'],
+  [40, 68, '#f7f6f2', '#575247', 'CANTEMERLE'],
+  [40, 69, '#edebe6', '#715451', 'LA LAGUNE'],
+  [51, 80, '#f3eacb', '#553928', 'ST. JEAN'],
+  [57, 80, '#eee7cf', '#332318', 'Barolo'],
+  [40, 85, '#fff6d5', '#835e30', '청수'],
+  [57, 83, '#564f23', '#ffeabf', 'SELAKS'],
+  [64, 84, '#fffbea', '#583a28', 'CLOUDY BAY'],
+  [60, 90, '#302e33', '#c89e70', 'WIRSCHING'],
+  [63, 89, '#c66d1e', '#2e180d', 'RĂDĂCINI'],
+  [49, 89, '#151317', '#f7efdf', '久保田'],
+] as const;
 
 export function preview(bottles: Bottle[]) {
   const canvas = document.createElement('canvas');
@@ -67,24 +67,37 @@ export function preview(bottles: Bottle[]) {
     const x = (index % cols) * 32,
       y = Math.floor(index / cols) * 96;
     const strip = atob(tones);
-    for (let i = 0; i < 24; i++) {
-      c.fillStyle = 'rgb(' + [0, 1, 2].map((d) => strip.charCodeAt(i * 3 + d)).join(',') + ')';
-      c.fillRect(x, y + i * 4, 32, 4);
-    }
-    const [start, end] = labels[index];
-    const row = Math.floor((start + end) / 8);
-    const ink = strip.charCodeAt(3 * row + 1) > 129 ? '#342118' : '#f6e6c2';
+    const tone = (row: number) => 'rgb(' + [0, 1, 2].map((d) => strip.charCodeAt(row * 3 + d)).join(',') + ')';
+    const [start, end, paper, ink, mark] = labels[index];
+    const height = end - start;
+    const seal = profile(b).seal * 96;
+    const body = c.createLinearGradient(0, y, 0, y + 96);
+    body.addColorStop(0, tone(0));
+    body.addColorStop(seal / 96, tone(Math.floor(seal / 4)));
+    body.addColorStop(0.35, tone(7));
+    body.addColorStop(0.52, tone(Math.max(5, Math.floor(start / 4) - 2)));
+    body.addColorStop(0.93, tone(22));
+    body.addColorStop(1, tone(23));
+    c.fillStyle = body;
+    c.fillRect(x, y, 32, 96);
     c.save();
     c.translate(x + 16, y + start);
     c.textAlign = 'center';
+    c.fillStyle = paper;
+    c.fillRect(-14, 0, 28, height);
+    c.strokeStyle = '#be985c';
+    c.lineWidth = 0.45;
+    c.strokeRect(-13, 1, 26, height - 2);
+    if (index === 3) {
+      c.beginPath();
+      c.ellipse(0, -13, 6, 10, 0, 0, 2 * Math.PI);
+      c.fill();
+    }
     c.fillStyle = ink;
-    c.font = 'bold 4px Georgia';
-    c.fillText(b.name.split(' ')[0], 0, (end - start) * 0.5, 22);
-    c.font = '2.5px Georgia';
-    c.fillText(b.vintage ?? b.style, 0, (end - start) * 0.76, 20);
-    c.fillStyle = '#d4ae62';
-    c.fillRect(-9, 0.3, 18, 0.42);
-    c.fillRect(-9, end - start - 0.45, 18, 0.42);
+    c.font = mark.length <= 3 ? 'bold 12px serif' : 'bold 5px Georgia';
+    c.fillText(mark, 0, height * 0.55, 23);
+    c.font = '3px Georgia';
+    c.fillText(b.vintage ?? b.style, 0, height * 0.8, 20);
     c.restore();
     const shade = c.createLinearGradient(x, 0, x + 32, 0);
     shade.addColorStop(0, '#100800a0');
@@ -217,7 +230,7 @@ export function makeRack(list: Bottle[], cold: boolean, low: boolean, upright = 
     }
     ring(h + 0.0004, path[0] * 0.85, 0, true);
     ring(h + 0.0005, 0, 0, true);
-    return { start, end: positions.length / 3, travel: cold ? 0.132 : cz > 0 ? 0.082 : 0.032 };
+    return { start, end: positions.length / 3, travel: cold ? 0.132 : cz > 0 ? 0.06 : 0.008 };
   });
   const geometry = new BufferGeometry();
   const position = new Float32BufferAttribute(positions, 3);

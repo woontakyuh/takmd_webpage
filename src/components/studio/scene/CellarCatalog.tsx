@@ -1,11 +1,10 @@
 import { Html } from '@react-three/drei';
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { Object3D } from 'three';
 import { chilled, isPinned, spirits, slot, type Bottle } from './cellarLayout';
 import { portrait, prints } from './cellarPrint';
 import './cellar.css';
 
-const Detail = lazy(() => import('./LoungeBottleDetail'));
 const centre = (_: Object3D, __: unknown, size: { width: number; height: number }) =>
   [size.width / 2, size.height / 2] as [number, number];
 
@@ -33,13 +32,13 @@ export function CellarCatalog({
   close,
 }: {
   cold?: boolean;
-  switchSection?: () => void;
+  switchSection: () => void;
   selected: number;
   choose: (i: number) => void;
   close: () => void;
 }) {
   const list = cold ? chilled : spirits;
-  const title = switchSection ? (cold ? 'Wine' : 'Spirits') : cold ? 'Wine Cellar' : 'Glass vitrine';
+  const title = cold ? 'Wine' : 'Spirits';
   const b = list[selected];
   const back = () => choose(-1);
   return (
@@ -54,11 +53,9 @@ export function CellarCatalog({
           <span>
             {title} <small> / {list.length}</small>
           </span>
-          {switchSection && (
-            <button className="cellar-switch" onClick={switchSection}>
-              {cold ? 'Spirits ↑' : 'Wine ↓'}
-            </button>
-          )}
+          <button className="cellar-switch" onClick={switchSection}>
+            {cold ? 'Spirits ↑' : 'Wine ↓'}
+          </button>
           <button aria-label="Close cabinet" onClick={close}>
             Close ×
           </button>
@@ -73,36 +70,44 @@ export function CellarCatalog({
             ))}
           </select>
         </nav>
-        {b &&
-          (isPinned(b) ? (
-            <Suspense fallback={null}>
-              <Detail index={5} back={back} />
-            </Suspense>
-          ) : (
-            <article aria-live="polite">
-              <Portrait bottle={b} />
-              <div>
-                <small>
-                  {[b.region && b.region !== b.country ? b.region : null, b.country].filter(Boolean).join(' · ')}
-                </small>
-                <h2>{b.name}</h2>
-                <strong>
-                  {[
-                    b.style,
-                    b.category === b.style ? null : b.category,
-                    b.vintage && !b.name.includes(b.vintage) ? b.vintage : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </strong>
-                {b.note && <p>{b.note}</p>}
-                <p className="cellar-meta">
-                  {[b.abv && b.abv + '%', b.volume && b.volume + ' ml', b.serving].filter(Boolean).join(' · ')}
-                </p>
-                <button onClick={back}>Return bottle</button>
-              </div>
-            </article>
-          ))}
+        {b && (
+          <article aria-live="polite">
+            <Portrait bottle={b} />
+            <div>
+              {isPinned(b) ? (
+                <>
+                  <small>
+                    {b.region} · {b.country} · {b.abv}% · {b.volume} ml
+                  </small>
+                  <h2>{b.producer}</h2>
+                  <strong>{b.name.replace(b.producer ?? '', '').trim()}</strong>
+                  <p>{b.note}</p>
+                </>
+              ) : (
+                <>
+                  <small>
+                    {[b.region && b.region !== b.country ? b.region : null, b.country].filter(Boolean).join(' · ')}
+                  </small>
+                  <h2>{b.name}</h2>
+                  <strong>
+                    {[
+                      b.style,
+                      b.category === b.style ? null : b.category,
+                      b.vintage && !b.name.includes(b.vintage) ? b.vintage : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </strong>
+                  {b.note && <p>{b.note}</p>}
+                  <p className="cellar-meta">
+                    {[b.abv && b.abv + '%', b.volume && b.volume + ' ml', b.serving].filter(Boolean).join(' · ')}
+                  </p>
+                </>
+              )}
+              <button onClick={back}>Return bottle</button>
+            </div>
+          </article>
+        )}
       </section>
     </Html>
   );

@@ -13,7 +13,7 @@ test('amp stands on the floor, connected to the guitar corner', () => {
   const world = new Vector3(...AMP_LOCAL).applyAxisAngle(new Vector3(0,1,0), ROOM.music.rotation).add(new Vector3(...ROOM.music.position));
   near(world.distanceTo(new Vector3(...ampPosition)), 0);
   near(world.y, .006 + .025 / 2);
-  near(world.distanceTo(new Vector3(...ROOM.music.position)), Math.hypot(.895,.015));
+  near(world.distanceTo(new Vector3(...ROOM.music.position)), Math.hypot(.780,.015));
 });
 
 test('side-hung garments clear both wardrobe posts and one another', () => {

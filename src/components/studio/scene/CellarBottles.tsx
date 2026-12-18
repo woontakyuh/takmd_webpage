@@ -16,7 +16,7 @@ export function CellarBottles({
   choose,
 }: {
   cold?: boolean;
-  loadPrints?: boolean;
+  loadPrints: boolean;
   power: number;
   selected: number;
   open: boolean;
@@ -38,7 +38,7 @@ export function CellarBottles({
     invalidate();
   }, [selected, rack, invalidate]);
   useEffect(() => {
-    if (!(loadPrints ?? open)) return;
+    if (!loadPrints) return;
     let active = true;
     prints()
       .then((image) => {
@@ -48,12 +48,12 @@ export function CellarBottles({
         }
       })
       .catch(() => {
-        /* Keep the measured colour strip offline. */
+        /* Keep the local label artwork offline. */
       });
     return () => {
       active = false;
     };
-  }, [loadPrints, open, map, invalidate]);
+  }, [loadPrints, map, invalidate]);
   const light = 0.85 + power * 0.28;
   return (
     <mesh

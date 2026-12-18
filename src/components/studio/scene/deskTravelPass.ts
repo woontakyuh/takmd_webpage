@@ -20,7 +20,7 @@ export function deskTravelPass(renderer: WebGLRenderer) {
   const hidden: Mesh[] = [];
   type Surface = { buffer: WebGLFramebuffer; color: WebGLRenderbuffer; depth: WebGLRenderbuffer };
   let still: Surface | null = null;
-  let stage: 'deskStage' | 'barStage' | 'playbackStage' = 'deskStage';
+  let stage: 'deskStage' | 'playbackStage' = 'deskStage';
   let cachedWidth = 0, cachedHeight = 0;
   let width = 0,
     height = 0,
@@ -97,8 +97,8 @@ export function deskTravelPass(renderer: WebGLRenderer) {
     for (const mesh of hidden) mesh.visible = true;
     hidden.length = 0;
   }
-  function render(scene: Scene, camera: Camera, active: boolean | 'ambient' | 'bar') {
-    const next = active === 'ambient' ? 'playbackStage' : active === 'bar' ? 'barStage' : 'deskStage';
+  function render(scene: Scene, camera: Camera, active: boolean | 'ambient') {
+    const next = active === 'ambient' ? 'playbackStage' : 'deskStage';
     if (stage !== next) {
       stage = next;
       invalidate();

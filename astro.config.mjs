@@ -22,7 +22,7 @@ export default defineConfig({
       'astro:config:setup': ({ command }) => { if (command === 'build') process.env.BUILD_ID = buildId; },
       'astro:build:done': async ({ dir }) => {
         await writeFile(new URL('build.json', dir), JSON.stringify({ id: buildId }));
-        // Keep the credit page, but publish only the resized seven-bottle set.
+        // Keep the credit page, but publish only the shared cellar atlas.
         const originals = new URL('models/whisky/', dir);
         for (const file of await readdir(originals)) {
           if (/\.(png|webp|jpe?g|svg)$/i.test(file)) await unlink(new URL(file, originals));

@@ -24,7 +24,7 @@ export function RoomContents(props: StudioSceneProps & { readonly phone: boolean
     <Movable id="desk" handle={false}><FamilyPhoto {...props} /></Movable>
     <Architecture reducedMotion={props.reducedMotion} night={props.night} shades={props.shades} power={zones.downlights} color={props.roomPalette.color} />
     {RIVER_SHELL && <WindowDaylight daylight={props.daylight} shades={props.shades} />}
-    <Furniture {...props} barPower={zones.bar} lamp={zones.shelf} />
+    <Furniture {...props} lamp={zones.shelf} />
     {(RIVER_SHELL || !ACADEMIC_OFFICE) && <OfficeLounge night={props.night} reducedMotion={props.reducedMotion} />}
     <OfficeLighting stands={zones.lamps} onStandChange={props.onStandChange} palette={props.roomPalette} power={props.lighting.sun.lamp} tvFocused={props.selected === 'education'} reducedMotion={props.reducedMotion} />
     <RoomSwitches indicator={zones.indicator} shadesDrawn={props.shades !== 'stacked'} onControl={props.onRoomControl} panel={props.roomControlPanel} />

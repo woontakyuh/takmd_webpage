@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { AR3A as B, AR3A_PAIR, cabinetY, supportY, toeIn, crossingBehind } from '../src/components/studio/scene/AR3aLayout';
-import { entry, plan } from '../src/components/studio/scene/officePlan';
+import { entry, plan, speakerHalfSpan, speakerZ } from '../src/components/studio/scene/officePlan';
 import { MOBILE_TOUR, ROOM, TOUR, WALL_TV } from '../src/components/studio/scene/config';
 
 const speakers = AR3A_PAIR.map(pose => {
@@ -38,14 +38,14 @@ describe('AR-3a stereo speakers', () => {
     expect(speakers.length).toBe(2);
     expect(B.stand).toBe(.245);
     expect(B.tilt * 180 / Math.PI).toBeCloseTo(4, 5);
-    expect(speakers.map(s => s.position.toArray())).toEqual([[-1.485, .0185, 3.04], [1.485, .0185, 3.04]]);
+    expect(speakers.map(s => s.position.toArray())).toEqual([[-speakerHalfSpan, .0185, speakerZ], [speakerHalfSpan, .0185, speakerZ]]);
     expect(speakers[0].rotation.y).toBe(-speakers[1].rotation.y);
     for (const speaker of speakers) {
       const forward = speaker.getWorldDirection(new Vector3());
       expect(forward.z).toBeLessThan(-.85);
       const crossing = speaker.position.clone().addScaledVector(forward, -speaker.position.x / forward.x);
       expect(crossing.z).toBeCloseTo(ROOM.sofa.position[2] - crossingBehind, 6);
-      expect(Math.hypot(speaker.position.x, speaker.position.z - ROOM.sofa.position[2]) / 2.97).toBeCloseTo(1, 6);
+      expect(Math.hypot(speaker.position.x, speaker.position.z - ROOM.sofa.position[2]) / (2 * speakerHalfSpan)).toBeCloseTo(1, 6);
     }
   });
 
@@ -53,7 +53,6 @@ describe('AR-3a stereo speakers', () => {
     const [mx, my, mz] = ROOM.music.position;
     const [sx, sy, sz] = ROOM.sofa.position;
     const [lx, ly, lz] = plan.guest.center;
-    const [ox, oy, oz] = plan.barCenter;
     const obstacles = [
       [[-.7615, .0185, 2.862], [.7615, .42, 3.260]], // console
       [[-.69, .42, 2.87], [.69, 1.18, 3.25]], // LPs, receiver and turntable
@@ -64,7 +63,6 @@ describe('AR-3a stereo speakers', () => {
         [WALL_TV.width / 2, ROOM.gallery.position[1] + WALL_TV.height / 2, 3.261]],
       ...[-1.79, 1.79].map(x => [[x-.24, .0185, -2.95], [x+.24, 1.84, -2.47]]),
       [[lx - .41, ly, lz - .41], [lx + .41, ly + .794, lz + .41]],
-      [[ox - .225, oy, oz - .32], [ox + .225, oy + .9, oz + .32]],
       [[sx - .8, sy, sz - .445], [sx + .8, sy + .795, sz + .445]], // sofa
     ];
     for (const speaker of speakers) {
@@ -75,7 +73,7 @@ describe('AR-3a stereo speakers', () => {
       expect(bounds.max.x).toBeLessThan(-ROOM.architecture.leftX);
       expect(bounds.max.z).toBeLessThan(3.32);
       const footprint = B.depth * Math.cos(B.tilt) + B.height * Math.sin(B.tilt);
-      const front = 3.04 - (B.width * Math.sin(toeIn) + footprint * Math.cos(toeIn)) / 2;
+      const front = speakerZ - (B.width * Math.sin(toeIn) + footprint * Math.cos(toeIn)) / 2;
       expect(bounds.min.z).toBeCloseTo(front, 6);
       expect(Math.min(Math.abs(bounds.min.x), Math.abs(bounds.max.x))).toBeGreaterThan(.80);
       // A rotated AABB's extreme x is not on the door swing radius.

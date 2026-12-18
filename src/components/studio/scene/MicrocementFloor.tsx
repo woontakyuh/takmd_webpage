@@ -1,4 +1,3 @@
-import { bookBar } from './officeFinishes';
 import { divisions } from './shelfLayout';
 import { plan, ampPosition, guitarPosition, lampX, lampZ, speakerHalfSpan, speakerZ } from './officePlan';
 import { useEffect, useMemo } from 'react';
@@ -35,7 +34,6 @@ function floorOcclusion() {
     shade(x, z, plan.guest.depth - .06, width - .06, 19, .38);
   }
   shade(table.position[0], table.position[2], .85, .64, 28, .25);
-  if (!bookBar) shade(plan.barCenter[0], plan.barCenter[2], plan.size[0], plan.size[2], 13, .46);
   shade(chair.position[0], chair.position[2], .58, .58, 26, .24);
   const z = desk.position[2] - DESKER.centerZ;
   shade(desk.position[0], z, desk.width, desk.depth, 46, .13);

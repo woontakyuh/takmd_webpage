@@ -1,4 +1,3 @@
-import { bookBar } from './officeFinishes';
 import { BookBar } from './BookBar';
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import { Html } from '@react-three/drei';
@@ -49,7 +48,7 @@ export function WineCellar(props: Props) {
   return (
     <>
       <CellarSection {...props} cold />
-      {bookBar && <CellarSection {...props} cold={false} />}
+      <CellarSection {...props} cold={false} />
     </>
   );
 }
@@ -104,7 +103,7 @@ function CellarSection({ lamp, reducedMotion, cold }: Props & { cold: boolean })
     <group name={cold ? 'Wine Cellar' : 'Book spirits'} position={[certificateBay, 0, 3.08]} rotation-y={Math.PI}>
       {!cold && (
         <group name="Spirits cabinet" {...door.handlers}>
-          <BookBar power={power} open={open} reducedMotion={reducedMotion} />
+          <BookBar power={power} />
         </group>
       )}
       {cold && (
@@ -163,7 +162,7 @@ function CellarSection({ lamp, reducedMotion, cold }: Props & { cold: boolean })
         </>
       )}
       <CellarBottles
-        loadPrints={open || (bookBar && (inspection?.id === 'wine-cellar' || inspection?.id === 'book-spirits'))}
+        loadPrints={inspection?.id === 'wine-cellar' || inspection?.id === 'book-spirits'}
         cold={cold}
         power={power}
         selected={selected}
@@ -184,7 +183,7 @@ function CellarSection({ lamp, reducedMotion, cold }: Props & { cold: boolean })
       {open && (
         <CellarCatalog
           cold={cold}
-          switchSection={bookBar ? () => show(!cold) : undefined}
+          switchSection={() => show(!cold)}
           selected={selected}
           choose={choose}
           close={close}
