@@ -9,14 +9,28 @@ import { AWARD_INSET_NAME, useAwardInteraction } from './useAwardInteraction';
 import { GoldAwardGlow } from './GoldAwardGlow';
 
 // Stable hooks preserve the renderer's area-light preparation across seat changes.
-const satinKey = () => 'gold-award-satin-grain-v1';
+const satinKey = () => 'gold-award-satin-grain-v2';
 const satinGrain: MeshStandardMaterial['onBeforeCompile'] = shader => {
-  shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
-    #include <color_fragment>
-    float awardGrain = texture2D(bumpMap, vBumpMapUv).r;
-    float awardGrainMean = texture2D(bumpMap, vBumpMapUv, 4.0).r;
-    diffuseColor.rgb *= 1.0 + (awardGrain - awardGrainMean) * 0.6;
-  `);
+  // Keep the authored grain in close-ups. When the sampling footprint
+  // spans several texels, leave only a broad satin reflection.
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <color_fragment>', `
+      #include <color_fragment>
+      float footprint = 128.0 * max(length(dFdx(vBumpMapUv)), length(dFdy(vBumpMapUv)));
+      float grainWeight = 1.0 - smoothstep(1.0, 4.0, footprint);
+      float awardGrain = texture2D(bumpMap, vBumpMapUv).r;
+      float awardGrainMean = texture2D(bumpMap, vBumpMapUv, 4.0).r;
+      diffuseColor.rgb *= 1.0 + grainWeight * (awardGrain - awardGrainMean) * 0.6;
+    `)
+    .replace('#include <roughnessmap_fragment>', `
+      #include <roughnessmap_fragment>
+      roughnessFactor = max(roughnessFactor, mix(0.72, 0.64, grainWeight));
+    `)
+    .replace('#include <normal_fragment_maps>', `
+      vec3 satinNormal = normal;
+      #include <normal_fragment_maps>
+      normal = normalize(mix(satinNormal, normal, grainWeight));
+    `);
 };
 
 const AWARD = {
@@ -139,7 +153,7 @@ export function GoldAward({ channelUrl, focused, reducedMotion, onSelect, positi
         <PhotoDecal texture={textures.logo} position={[-0.00065, 0.07565, 0.005]}
           size={[296 / 1536 * ARTWORK.width, 356 / 2304 * ARTWORK.height]} />
         <PhotoDecal texture={textures.ink} position={[0, 0, 0.00765]} size={[ARTWORK.width, ARTWORK.height]} ink />
-        <GoldAwardGlow focused={focused} reducedMotion={reducedMotion} />
+        <GoldAwardGlow focused={focused} />
         <BackPlate grain={grain} />
       </group>
     </group>

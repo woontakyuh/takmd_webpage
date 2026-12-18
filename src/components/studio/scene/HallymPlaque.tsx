@@ -7,6 +7,11 @@ import type { Point } from './config';
 import { Block, Rod } from './Primitives';
 
 const PLAQUE = { width: 0.245, height: 0.255, depth: 0.018, faceWidth: 0.183, lean: -0.2 } as const;
+// At shelf scale the black face is just 49 µm above the brass. A 24-bit
+// depth step at 4.75 m is 90 µm. Reserve separate depth layers without
+// lifting the engraving or its portrait away from the wood in close-up.
+const faceDepthBias = -4;
+const printDepthBias = faceDepthBias - 2;
 const ART = { width: 1472, height: 2048, photoX: 173, photoY: 1437, photoWidth: 1123, photoHeight: 526 } as const;
 const ORIGIN_Y = PLAQUE.height / 2 * Math.cos(PLAQUE.lean) + PLAQUE.depth / 2 * Math.abs(Math.sin(PLAQUE.lean));
 
@@ -89,7 +94,7 @@ export function HallymPlaque() {
         color={GOLD_AWARD.satin} radius={0.00015} metalness={0.64} roughness={0.32} />
       <mesh name="Hallym polished black engraved face" position={[0, 0, 0.00987]} castShadow receiveShadow>
         <planeGeometry args={[PLAQUE.faceWidth - 0.003, PLAQUE.height - 0.004]} />
-        <meshPhysicalMaterial color={PALETTE.rubber} metalness={0.18} roughness={0.34}
+        <meshPhysicalMaterial color={PALETTE.rubber} metalness={0.18} roughness={0.34} polygonOffset polygonOffsetUnits={faceDepthBias}
           clearcoat={0.48} clearcoatRoughness={0.23} envMapIntensity={0.9} />
       </mesh>
       <Artwork texture={textures.ink} size={[PLAQUE.faceWidth, PLAQUE.height]} position={[0, 0, 0.00998]} />
@@ -107,7 +112,7 @@ function Artwork({ texture, position, size, portrait = false }: {
   return <mesh position={[...position]} raycast={() => {}}>
     <planeGeometry args={[...size]} />
     <meshStandardMaterial map={texture} transparent depthWrite={false} alphaTest={0.025} color={PALETTE.white}
-      metalness={portrait ? 0.08 : 0.38} roughness={portrait ? 0.52 : 0.45} polygonOffset polygonOffsetFactor={-1} />
+      metalness={portrait ? 0.08 : 0.38} roughness={portrait ? 0.52 : 0.45} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={printDepthBias} />
   </mesh>;
 }
 
