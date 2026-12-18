@@ -4,6 +4,7 @@ import { useArrangement } from '../arrangement';
 import { useSceneAction } from './useSceneAction';
 import { type SceneInspection, useSceneInspection } from './SceneInspection';
 import { ROOM } from './config';
+import { createSwivel, eyeSetback } from './eamesSwivel';
 import { plan } from './officePlan';
 
 export function OfficeSeat({ children, seat = 'sofa' }: { children: ReactNode; seat?: SceneInspection['seat'] }) {
@@ -16,13 +17,13 @@ export function OfficeSeat({ children, seat = 'sofa' }: { children: ReactNode; s
     onActivate: () => {
       if (!group.current) return;
       // Local +Z is the front edge of either cushion, including after a layout change.
-      const eye = chair ? new Vector3(0, 1, 0) : new Vector3(...ROOM.sofa.position);
+      const eye = chair ? new Vector3(0, 1, -eyeSetback) : new Vector3(...ROOM.sofa.position);
       if (!chair) eye.y += plan.main.seat + .645;
       const target = eye.clone().add(new Vector3(0, -.025, 1));
       group.current.localToWorld(eye);
       group.current.localToWorld(target);
       startTransition(() => setInspection({
-        id: 'seat-' + seat, seat, position: eye.toArray(), target: target.toArray(),
+        id: 'seat-' + seat, seat, swivel: chair ? createSwivel() : undefined, position: eye.toArray(), target: target.toArray(),
       }));
     },
   });

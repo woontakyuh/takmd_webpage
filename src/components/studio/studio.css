@@ -296,6 +296,12 @@ body:has(.studio[data-inspecting]) { position: fixed; inset: 0; width: 100%; ove
 }
 .han-optics button { width: 46px; height: 44px; font: inherit; font-size: 13px; border-radius: 11px; border: 0; background: none; color: var(--studio-ink); cursor: pointer; }
 .han-optics button[aria-pressed="true"] { background: var(--studio-ink); color: var(--studio-paper); }
+.swivel-controls {
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 2px 12px #1715101a;
+}
+.swivel-controls button { width: auto; padding: 0 15px; white-space: nowrap; }
+.swivel-controls button:focus-visible { outline: 2px solid var(--studio-teal); outline-offset: -3px; }
 .office-overview-return svg { width: 18px; height: 18px; }
 .office-overview-return:focus-visible { outline: 2px solid var(--studio-ink); outline-offset: 3px; }
 

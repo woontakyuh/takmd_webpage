@@ -187,6 +187,19 @@ try {
     console.log(name, pointer);
     if (expected) await capture(name);
   }
+  await look(...frontPose);
+  await page.mouse.click(956,595);
+  await page.waitForSelector('.studio[data-seat=eames]');
+  await page.waitForFunction(() => office().scene.getObjectByName('Eames swivel').rotation.y < -2.4434);
+  await panel('Eames');
+  const chips = report.panels.at(-1).rows.filter(row => ['Face the room', 'Face the river'].includes(row.name));
+  assert.equal(chips.length, 2);
+  report.swivel = { clicks: chips.length, hovers: chips.filter(row => row.pointer && row.accent).length };
+  assert.equal(report.swivel.clicks, report.swivel.hovers);
+  await capture('swivel');
+  await page.getByRole('button', { name: 'Stand up' }).click();
+  await page.waitForFunction(() => !document.querySelector('.studio[data-inspecting]'));
+  await page.waitForTimeout(2200);
   await look([.26,1.31,.75], [1.82,.94,3.02]);
   const bottle = await page.evaluate(() => {
     const { camera, scene } = office();

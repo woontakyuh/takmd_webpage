@@ -1,3 +1,4 @@
+import { seatedView, type Swivel } from './eamesSwivel';
 import { deskLift } from './motionDeskLayout';
 import { constrainOrbit, measureOrbitVolumes, orbitLimits, translateView } from './orbitBounds';
 import { useRenderTier, usePhone } from './Device';
@@ -96,6 +97,9 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   const screenFocused = selected === 'education' || selected === 'ai';
   const windowView = inspection?.id === 'window';
   const seat = inspection?.seat;
+  const swivel = inspection?.swivel;
+  const returningChair = useRef<Swivel | null>(null);
+  const chairPivot = useRef<Object3D | undefined>(undefined);
   const cabinet = inspection?.id === 'lounge-bar';
   const cameraLocked = cabinet || !!seat || windowView || !roomReady || editing || (reading && (selected === 'ai' || selected === 'research')) || Boolean(readingObject);
   const { camera, size, gl, raycaster, scene } = useThree();
@@ -248,7 +252,10 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     if (camera instanceof PerspectiveCamera) { camera.fov = targetFov.current; camera.updateProjectionMatrix(); }
     orbit.update();
     transition.current = null;
-    if (value.kind === 'object') inspection?.onArrive?.();
+    if (value.kind === 'object') {
+      inspection?.onArrive?.();
+      inspection?.swivel?.arrive(performance.now());
+    }
     if (value.kind === 'intro') onEntryComplete();
     if (value.kind === 'return') savedFreePose.current = null;
     if (value.kind === 'restore-inspection') inspectionReturnPose.current = null;
@@ -367,13 +374,23 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       shift.current = 0;
     }
     const fromCabinet = previousObject.current?.id === 'lounge-bar';
+    if (swivel) {
+      returningChair.current = null;
+      chairPivot.current = scene.getObjectByName('Eames swivel');
+    } else if (previousObject.current?.swivel && !cabinet) {
+      returningChair.current = previousObject.current.swivel;
+      returningChair.current.stand(performance.now());
+    }
     previousObject.current = inspection;
     inspectionReturnPose.current = null;
     if (inspection) {
       if (!objectReturnPose.current) objectReturnPose.current = { position: camera.position.clone(), target: orbit.target.clone() };
       clearOrbitMomentum(camera, orbit);
       transition.current = { kind: 'object', position: new Vector3(...inspection.position), target: new Vector3(...inspection.target) };
-      if (fromCabinet && cabinetReturn.current) transition.current.target.copy(cabinetReturn.current.aim);
+      if (fromCabinet && cabinetReturn.current) {
+        transition.current.target.copy(cabinetReturn.current.aim);
+        if (swivel) seatedView(transition.current.position, transition.current.target, swivel.yaw, swivel.look);
+      }
       if (low && seat && !reducedMotion && !fromCabinet) {
         // On slower devices start at the seat and settle onto the
         // cushion. A long flight across the room can stall the CPU rasterizer.
@@ -472,18 +489,15 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     const dx0 = inspection.target[0] - inspection.position[0];
     const dz0 = inspection.target[2] - inspection.position[2];
     // The seat's near edge and the window sill limit how far down to look.
-    const swivel = seat === 'eames' ? scene.getObjectByName('Eames swivel') : undefined;
-    const lower = swivel ? .22 : seat ? .57 : .36;
+    const lower = seat ? .57 : .36;
     const limit = seat ? Math.PI / 3 : .35 + Math.atan(.94) - Math.atan(.94 / windowZoom);
     let start = 0;
     const aim = (yaw: number) => {
       const orbit = controls.current;
       if (!orbit) return;
-      // The island is about 141 degrees clockwise from the chair's initial -X axis.
-      const angle = MathUtils.clamp(yaw, swivel ? -Math.PI * .91 : -limit, seat ? Math.PI * .435 : limit);
-      if (swivel) swivel.rotation.y = angle;
+      const angle = MathUtils.clamp(yaw, -limit, seat ? Math.PI * .435 : limit);
       orbit.target.set(inspection.position[0] + dx0 * Math.cos(angle) + dz0 * Math.sin(angle),
-        inspection.target[1] - (swivel ? .126 * MathUtils.smoothstep(-angle, 1.45, 2.44) : 0),
+        inspection.target[1],
         inspection.position[2] + dz0 * Math.cos(angle) - dx0 * Math.sin(angle));
       camera.lookAt(orbit.target);
       canvas.dispatchEvent(new Event('office:motion'));
@@ -493,7 +507,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       const x = target.x - inspection.position[0], z = target.z - inspection.position[2];
       return Math.atan2(x * dz0 - z * dx0, x * dx0 + z * dz0);
     };
-    if (!transition.current && controls.current) aim(heading());
+    if (!swivel && !transition.current && controls.current) aim(heading());
     const fingers = new Map<number, Vector2>();
     const span = () => {
       const [a, b] = fingers.values();
@@ -532,9 +546,14 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       if (!dragged || transition.current || !orbit) return;
       const speed = seat ? 2.1 : 1 / Math.sqrt(windowZoom);
       const dy = (event.clientY - down.clientY) / size.height;
-      detailShift.current = MathUtils.clamp(detailShift.current + dy, -.36, lower);
-      aim(start - dx / size.width * speed);
-      start = heading();
+      if (swivel) {
+        swivel.drag(-dx / size.width * speed, dy);
+        canvas.dispatchEvent(new Event('office:motion'));
+      } else {
+        detailShift.current = MathUtils.clamp(detailShift.current + dy, -.36, lower);
+        aim(start - dx / size.width * speed);
+        start = heading();
+      }
       down = event;
     };
     const release = (event: PointerEvent) => {
@@ -569,6 +588,11 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       canvas.removeEventListener('pointercancel', release, true);
     };
   }, [camera, gl, inspection, setInspection, size.width, size.height, windowView, windowZoom, seat, scene, aimAt, raycaster, zoomInPlace]);
+
+  useEffect(() => {
+    if (!swivel) return;
+    return swivel.subscribe(() => gl.domElement.dispatchEvent(new Event('office:motion')));
+  }, [swivel, gl]);
 
   const sheetReturnPose = useRef<SavedPose | null>(null);
   useEffect(() => {
@@ -899,7 +923,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     return () => { controller.abort(); cancelAnimationFrame(frame); };
   }, [camera, cameraLocked, editing, gl, inspection, startTranslation, level, roomReady, seat, viewShift, windowView, zoomInPlace]);
 
-  useFrame((_, delta) => {
+  useFrame(({ invalidate }, delta) => {
     const orbit = controls.current;
     if (!orbit) return;
     if (editing) {
@@ -971,6 +995,18 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
         && scratch.target.lengthSq() <= CAMERA_TOLERANCE ** 2)) {
         finishTransition(active, orbit);
       }
+    }
+    const chair = swivel ?? returningChair.current;
+    if (chair && (!swivel || (swivel.arrived && !transition.current))) {
+      chair.advance(performance.now(), reducedMotion);
+      const pivot = chairPivot.current;
+      if (pivot) pivot.rotation.y = chair.yaw;
+      if (swivel) {
+        detailShift.current = swivel.tilt;
+        seatedView(camera.position, orbit.target, swivel.yaw, swivel.look);
+      }
+      if (chair.moving) invalidate();
+      else returningChair.current = null;
     }
     if (canWalk && walk.time && !active && !inspectionReturnPose.current) {
       const now = performance.now();

@@ -1,10 +1,12 @@
 import { createContext, useContext, useMemo, useState, useEffect } from 'react';
+import type { Swivel } from './eamesSwivel';
 import type { ReactNode } from 'react';
 import type { Point } from './config';
 
 export type SceneInspection = {
   readonly id: string;
   readonly seat?: 'sofa' | 'eames';
+  readonly swivel?: Swivel;
   readonly collection?: boolean;
   readonly onArrive?: () => void;
   readonly offsetX?: number;

@@ -1,3 +1,4 @@
+import { SwivelControls } from './SwivelControls';
 import { officeControlHover } from './officeControlHover';
 import { tvTeachingTopic } from './tvTeaching';
 import { ACADEMIC_OFFICE } from './scene/roomEdition';
@@ -394,6 +395,7 @@ function OfficeExperience(content: StudioContent) {
       {[1, 2, 4, 6].map(power => <button key={power} type="button" aria-pressed={windowZoom === power}
         onClick={() => setWindowZoom(power)}>{power}×</button>)}
     </div>}
+    {inspection?.swivel && <SwivelControls chair={inspection.swivel} />}
     {inspection?.seat ? <button type="button" className="office-overview-return" onClick={() => setInspection(null)} aria-label="Stand up"><OfficeIcon name="close" /><span>Stand up</span></button>
       : inspection?.id === 'window' ? <button className="office-overview-return" onClick={() => setInspection(null)} aria-label="Close window view"><OfficeIcon name="close" /><span>Back to room</span></button> : showOverviewReturn && <button className="office-overview-return" onClick={() => goToView(0)} aria-label="Return to the overview"><OfficeIcon name="overview" /><span>Overview</span></button>}
     <ReadingPanel {...content} detailsPath={tvTeachingPath ? null : details} selected={details ? null : (ACADEMIC_OFFICE && selected === 'research' && !compact) || selected === 'ai' || selected === 'education' || selected === 'family' || selected === 'award-photo' || selected === 'books' || selected === 'bookshelf' || selected === 'surfing' ? null : selected} collection={collection} onPaper={selectPaper} onTalk={selectTalk} talkSlideIndex={talkSlideIndex} onTalkSlide={setTalkSlideIndex} onClose={close} />

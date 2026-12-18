@@ -1,7 +1,7 @@
 import { useGLTF } from '@react-three/drei';
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { DoubleSide, Group, Mesh, MeshStandardMaterial } from 'three';
-import { useSceneInspection } from './SceneInspection';
+import { useEffect, useLayoutEffect, useMemo } from 'react';
+import { DoubleSide, type Group, Mesh, MeshStandardMaterial } from 'three';
+import { splitMount } from './eamesMount';
 import { loungeLeather } from './officeFinishes';
 import { chocolate, leatherRim } from './sofaFinish';
 
@@ -39,9 +39,7 @@ function eamesFinish(leather: MeshStandardMaterial) {
 
 export function EamesLounge({ night, leather }: { night: boolean; leather: MeshStandardMaterial }) {
   const { scene } = useGLTF(chairUrl, false);
-  const { inspection } = useSceneInspection();
-  const pivot = useRef<Group>(null);
-  const { shell, base, finish } = useMemo(() => {
+  const { shell, base, mount, finish } = useMemo(() => {
     const shell = scene.clone(true);
     const finish = eamesFinish(leather);
     shell.traverse(child => {
@@ -49,22 +47,21 @@ export function EamesLounge({ night, leather }: { night: boolean; leather: MeshS
       finish.apply(child);
       child.castShadow = child.receiveShadow = true;
     });
-    const base = shell.getObjectByName('Lounge_five-star_base')!;
+    const base = shell.getObjectByName('Lounge_five-star_base') as Group;
     base.removeFromParent();
-    return { shell, base, finish };
+    const mount = splitMount(base);
+    shell.add(mount.upper);
+    return { shell, base, mount, finish };
   }, [scene, leather]);
   useLayoutEffect(() => {
     finish.cushion.emissiveIntensity = night ? .43 : 0;
   }, [night, finish]);
-  useLayoutEffect(() => {
-    if (pivot.current && inspection?.seat !== 'eames') pivot.current.rotation.y = 0;
-  }, [inspection]);
-  useEffect(() => () => finish.dispose(), [finish]);
+  useEffect(() => () => { mount.dispose(); finish.dispose(); }, [finish, mount]);
 
   // The column is forward of the GLB origin. Only the upper assembly swivels.
   return <>
     <group position-z={-.076}><primitive object={base} dispose={null} /></group>
-    <group name="Eames swivel" ref={pivot} userData={{ batchRoot: true }}>
+    <group name="Eames swivel" userData={{ batchRoot: true }}>
       <primitive object={shell} position-z={-.076} dispose={null} />
     </group>
   </>;
