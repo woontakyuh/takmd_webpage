@@ -1,6 +1,6 @@
 import { Mesh, MeshStandardMaterial, ShaderChunk } from 'three';
 import type { Material, Object3D } from 'three';
-import { roomLighting } from './interiorTone';
+import { roomLighting, screenOutput } from './interiorTone';
 
 const marker = 'vec3 normal = geometryNormal;';
 // LTC_Evaluate already rejects this light-plane side, but only after its caller samples both lookup textures.
@@ -21,6 +21,7 @@ export function prepareAreaLightMaterial(material: Material): void {
   const cacheKey = material.customProgramCacheKey;
   material.onBeforeCompile = function (shader, renderer) {
     compile.call(this, shader, renderer);
+    if (material.emissiveMap) screenOutput(shader, material.userData.displayPanel === true);
     shader.fragmentShader = roomLighting(shader.fragmentShader.replace('#include <lights_physical_pars_fragment>', optimizedChunk));
   };
   hooks.add(material.onBeforeCompile);

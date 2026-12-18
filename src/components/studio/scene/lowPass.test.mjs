@@ -20,8 +20,9 @@ test('low pass preserves textures, emissive updates and the original material on
   expect(mesh.material.map).toBe(source.map);
   expect(mesh.material.aoMap).toBe(source.aoMap);
   expect(mesh.material.emissiveMap).toBe(source.emissiveMap);
-  const shader = { fragmentShader: '#include <aomap_fragment>' };
+  const shader = { uniforms: {}, fragmentShader: '#include <aomap_fragment>' };
   mesh.material.onBeforeCompile(shader);
+  expect(shader.uniforms.displayPanel.value).toBe(false);
   expect(shader.fragmentShader).toBe('#include <aomap_fragment>');
   const tint = mesh.material.color.clone();
   expect(tint.r).toBeGreaterThan(tint.b);

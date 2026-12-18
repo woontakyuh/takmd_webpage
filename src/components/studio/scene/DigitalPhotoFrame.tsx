@@ -1,9 +1,9 @@
+import { litPanel, DisplayGlow } from './ScreenGlow';
 import { printDepth } from './printDepth';
 import { useOfficeTextures } from './officeTextures';
-import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
-import { MathUtils, SRGBColorSpace, Vector3, VideoTexture } from 'three';
-import type { MeshStandardMaterial } from 'three';
+import { useThree } from '@react-three/fiber';
+import { useEffect, useMemo } from 'react';
+import { SRGBColorSpace, Vector3, VideoTexture } from 'three';
 import { Block } from './Primitives';
 
 const FRAME = { tilt: -0.16, radius: 0.0025, depth: 0.018, width: 0.246, height: 0.19 } as const;
@@ -43,9 +43,8 @@ function VideoScreen({ texture, width, height }: { texture: VideoTexture | null;
   </mesh>;
 }
 
-function Photograph({ src, active, reducedMotion, width, height, screenTexture, screenInset }: DigitalPhotoFrameProps & Required<Pick<DigitalPhotoFrameProps, 'width' | 'height' | 'screenInset'>>) {
+function Photograph({ src, active, width, height, screenTexture, screenInset }: DigitalPhotoFrameProps & Required<Pick<DigitalPhotoFrameProps, 'width' | 'height' | 'screenInset'>>) {
   const source = useOfficeTextures([src], active)[0];
-  const material = useRef<MeshStandardMaterial>(null);
   const texture = useMemo(() => {
     const copy = source.clone();
     copy.colorSpace = SRGBColorSpace;
@@ -57,21 +56,12 @@ function Photograph({ src, active, reducedMotion, width, height, screenTexture, 
   const image = source.image;
   const ratio = image instanceof HTMLImageElement ? image.naturalWidth / image.naturalHeight : 4 / 3;
   const photoWidth = Math.min(width - screenInset[0] * 2, (height - screenInset[1] * 2) * ratio);
-  const focus = useRef(0);
-  useFrame(({ invalidate }, delta) => {
-    if (!material.current) return;
-    const target = Number(active);
-    const step = delta / .25;
-    focus.current = reducedMotion ? target : focus.current + MathUtils.clamp(target - focus.current, -step, step);
-    material.current.emissiveIntensity = MathUtils.lerp(.1, 1.05, MathUtils.smoothstep(focus.current, 0, 1));
-    if (focus.current !== target) invalidate();
-  });
   return <>
     <mesh name="digital-photo-screen" position={[0, 0, .0102]} visible={!screenTexture}>
       <planeGeometry args={[photoWidth, photoWidth / ratio]} />
-      <meshStandardMaterial {...printDepth} ref={material} map={texture} emissiveMap={texture} emissive="#ffffff"
-        emissiveIntensity={0.1} roughness={0.4} />
+      <meshStandardMaterial {...printDepth} {...litPanel} map={texture} emissiveMap={texture} roughness={0.4} />
     </mesh>
+    <DisplayGlow texture={texture} position={[0, 0, .01025]} width={photoWidth} height={photoWidth / ratio} />
     {screenTexture !== undefined && <VideoScreen texture={screenTexture} width={photoWidth} height={photoWidth / ratio} />}
   </>;
 }

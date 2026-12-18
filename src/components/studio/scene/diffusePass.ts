@@ -1,3 +1,4 @@
+import { screenOutput } from './interiorTone';
 import { Color, MeshLambertMaterial, MeshStandardMaterial } from 'three';
 import type { Material, Mesh } from 'three';
 
@@ -20,6 +21,9 @@ export function diffusePass() {
         polygonOffsetUnits: source.polygonOffsetUnits,
       });
       target.aoMap = source.aoMap;
+      if (source.emissiveMap) {
+        target.onBeforeCompile = shader => screenOutput(shader, source.userData.displayPanel === true);
+      }
       cache.set(source, target);
       source.addEventListener('dispose', function release() {
         source.removeEventListener('dispose', release);

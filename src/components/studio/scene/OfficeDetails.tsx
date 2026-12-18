@@ -1,3 +1,5 @@
+import { ScreenSpill, spillStrength } from './ScreenGlow';
+import { shadeTransmission } from './verticalLayout';
 import { Movable } from './Movable';
 import { useLayoutEffect, useRef } from 'react';
 import type { DirectionalLight } from 'three';
@@ -33,7 +35,9 @@ export function OfficeDetails(props: StudioSceneProps & { readonly phone: boolea
   useLayoutEffect(() => {
     if (sunlight.current) fitRoomShadow(sunlight.current);
   }, [position]);
-  return <>
+  const daylight = skyFill * (.4 + .6 * shadeTransmission[props.shades]);
+  const spill = spillStrength(daylight, props.lighting.roomZones);
+  return <ScreenSpill.Provider value={spill}>
     <StaticMerge />
     {(mobile || low) && <PhoneMerge />}
     {!low && ROOM_ENVIRONMENT}
@@ -50,5 +54,5 @@ export function OfficeDetails(props: StudioSceneProps & { readonly phone: boolea
     <Movable id="desk" handle={false}><Folio {...props} /></Movable>
     <Displays {...props} />
     <RoomContents {...props} />
-  </>;
+  </ScreenSpill.Provider>;
 }

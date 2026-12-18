@@ -1,3 +1,5 @@
+import type { WebGLProgramParametersWithUniforms } from 'three';
+
 export const planters = {
   olive: [-2.46, -2.88, .209, .405],
   fig: [-2.405, -.765, .184, .338],
@@ -20,4 +22,17 @@ export function roomLighting(fragment: string) {
       if (pRoom.y < .02) reflectedLight.directDiffuse *= mix(1., ambientOcclusion, .72);
     #endif
   `);
+}
+
+// Keep one program for emissive maps on paper, clock numerals and screens.
+// A display's image is already graded for viewing, so bypass the room's
+// exposure curve before the renderer encodes linear RGB into sRGB.
+export function screenOutput(shader: WebGLProgramParametersWithUniforms, panel: boolean) {
+  shader.uniforms.displayPanel = { value: panel };
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform bool displayPanel;')
+    .replace('#include <tonemapping_fragment>', `
+      #include <tonemapping_fragment>
+      if (displayPanel) gl_FragColor.rgb = totalEmissiveRadiance;
+    `);
 }

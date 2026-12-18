@@ -1,3 +1,4 @@
+import { DisplayGlow, MonitorSpill, litPanel } from './ScreenGlow';
 import { deskLift } from './motionDeskLayout';
 import { shadersPending } from './compileShaders';
 import { afterOfficeFrame } from './firstOfficeFrame';
@@ -6,8 +7,7 @@ import { Movable } from './Movable';
 import { useFrame } from '@react-three/fiber';
 import { useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { MathUtils, Vector3 } from 'three';
-import type { MeshStandardMaterial } from 'three';
+import { Vector3 } from 'three';
 import { moveFocus, useArrangement } from '../arrangement';
 import type { StudioSceneProps } from '../types';
 import { Interactive } from './Interactive';
@@ -22,7 +22,7 @@ import { tvProgram, useTvPresentationTexture } from './TvPresentationTexture';
 import { TvScreenReader } from './TvScreenReader';
 import { MonitorScreenReader } from './MonitorScreenReader';
 import { MONITOR_SCREEN } from './monitorReading';
-import { FOCUS, MONITOR, MOTION, PALETTE, ROOM, WALL_TV } from './config';
+import { FOCUS, MONITOR, PALETTE, ROOM, WALL_TV } from './config';
 import { setWallTvHovered, useWallTvBacklight } from './hoverReactions';
 import { TEACHING_WALL_POSE } from './config';
 import { monitorReadingPose } from './monitorReading';
@@ -38,11 +38,9 @@ export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready,
   const lift = useThree(state=>deskLift(state.scene));
   const camera = useThree(state => state.camera);
   const { layout } = useArrangement();
-  const monitorMaterial = useRef<MeshStandardMaterial>(null);
-  const tvMaterial = useRef<MeshStandardMaterial>(null);
   const focusedScreenRef = useRef<'ai' | 'education' | null>(null);
   const cameraDirection = useMemo(() => new Vector3(), []);
-  const { hovered: tvHovered } = useWallTvBacklight();
+  const { hovered: tvHovered, edges } = useWallTvBacklight();
   const [monitorHovered, setMonitorHovered] = useState(false);
   const [focusedScreen, setFocusedScreen] = useState<'ai' | 'education' | null>(null);
   const [tvTreeScrollOffset, setTvTreeScrollOffset] = useState(0);
@@ -50,15 +48,7 @@ export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready,
     focusedScreenRef.current = null;
     setFocusedScreen(null);
   }, [selected, Boolean(tvTeachingPath)]);
-  useFrame((_, delta) => {
-    if (tvMaterial.current) {
-      const target = selected === 'education' ? 0.5 : tvHovered ? .18 : .1;
-      tvMaterial.current.emissiveIntensity = reducedMotion ? target
-        : MathUtils.damp(tvMaterial.current.emissiveIntensity, target, MOTION.object, delta);
-    }
-    const targetBrightness = selected === 'ai' ? 0.5 : monitorHovered ? .18 : .1;
-    if (monitorMaterial.current) monitorMaterial.current.emissiveIntensity = reducedMotion ? targetBrightness
-      : MathUtils.damp(monitorMaterial.current.emissiveIntensity, targetBrightness, MOTION.object, delta);
+  useFrame(() => {
     if (selected !== 'ai' && selected !== 'education') return;
     const pose = moveFocus(selected === 'ai' ? monitorReadingPose() : tvTeachingPath ? TEACHING_WALL_POSE : FOCUS.education, selected, layout, lift.offset);
     const next = (tvTeachingPath && focusedScreenRef.current === 'education') || isScreenFocusSettled(true, camera.position, camera.getWorldDirection(cameraDirection), pose) ? selected : null;
@@ -92,6 +82,7 @@ export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready,
     <group>
       <Movable id="desk" handle={false}>
         <group position={ROOM.monitor.position} rotation={[0, ROOM.monitor.rotation, 0]}>
+          {showMonitor && <MonitorSpill texture={monitor} />}
           <group position={MONITOR_SCREEN.mount} rotation={[MONITOR_SCREEN.tilt, 0, 0]}>
             <ScreenBarLights power={showMonitor ? halo.power : 0} temperature={halo.temperature} />
           </group>
@@ -107,7 +98,11 @@ export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready,
                 emissive={bezelLight} emissiveIntensity={halo.power * (low ? .19 : .12)} />
             </mesh>
             <Block size={[0.3, 0.26, 0.035]} position={[0, 0, -0.025]} color={PALETTE.ink} radius={0.028} />
-            <mesh visible={focusedScreen !== 'ai' && !entryReader} name="Desk monitor screen" userData={{ playbackStage: true }} position={MONITOR_SCREEN.surface}><planeGeometry args={[MONITOR.screenWidth, MONITOR.screenHeight]} /><meshStandardMaterial ref={monitorMaterial} map={monitor} emissiveMap={monitor} emissive={PALETTE.white} emissiveIntensity={0.1} roughness={0.4} /></mesh>
+            <mesh visible={focusedScreen !== 'ai' && !entryReader} name="Desk monitor screen" userData={{ playbackStage: true }} position={MONITOR_SCREEN.surface}>
+              <planeGeometry args={[MONITOR.screenWidth, MONITOR.screenHeight]} />
+              <meshStandardMaterial {...litPanel} map={monitor} emissiveMap={monitor} roughness={0.4} />
+            </mesh>
+            <DisplayGlow texture={monitor} position={MONITOR_SCREEN.surface} width={MONITOR.screenWidth} height={MONITOR.screenHeight} />
             {(focusedScreen === 'ai' || entryReader) && ready && <MonitorScreenReader active entry={entryReader} onEngage={entryReader ? () => onSelect('ai') : undefined} hovered={monitorHovered} scrollState={monitorScroll} publicationCount={collection.paperCount} presentationCount={presentations.length} onClose={onClose} />}
             <mesh position={[0.332, -0.203, 0.015]}><sphereGeometry args={[0.002, 8, 6]} /><meshBasicMaterial color={PALETTE.tealLight} /></mesh>
             <ScreenBarHalo2 power={halo.power} temperature={halo.temperature} />
@@ -121,9 +116,11 @@ export function Displays({ tvTeachingPath, guidedSection, entry, compact, ready,
           <mesh visible={focusedScreen !== 'education'} name="Wall TV screen" userData={{ playbackStage: true }} position={[0, 0.003, WALL_TV.depth / 2 + 0.001]}>
             <planeGeometry args={[WALL_TV.screenWidth, WALL_TV.screenHeight]} />
             {/* Keep the shallow screen clear of its chassis at distant, oblique camera angles. */}
-            <meshStandardMaterial ref={tvMaterial} map={screenTexture} emissiveMap={screenTexture} emissive={PALETTE.white} emissiveIntensity={0.1} roughness={0.82}
+            <meshStandardMaterial {...litPanel} map={screenTexture} emissiveMap={screenTexture} roughness={0.82}
               polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
           </mesh>
+          <DisplayGlow texture={screenTexture} revision={edges} position={[0, .003, WALL_TV.depth / 2 + .001]}
+            width={WALL_TV.screenWidth} height={WALL_TV.screenHeight} />
           {focusedScreen === 'education' && teachingTopic && <TvTeachingReader path={teachingTopic.path} onTalk={onTalk} onClose={onClose} />}
           {(readingTV || preparingTV) && !teachingTopic && <TvScreenReader active={readingTV} compact={compact} hovered={tvHovered} talk={talk} slide={collection.talkSlide} presentations={presentations}
             onTalk={onTalk} onSlide={onTalkSlide} onClose={onClose} treeScrollOffset={tvTreeScrollOffset} onTreeScrollOffset={setTvTreeScrollOffset} />}
