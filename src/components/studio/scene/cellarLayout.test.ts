@@ -27,16 +27,17 @@ test('closed bottles fit the unchanged glass cabinet and the two recessed racks'
     const bottles = list.map((b, i) => {
       const [x, y, z] = slot(i, cold);
       const [r, h] = dimensions(b);
-      const radius = ['square', 'decanter'].includes(profile(b)) ? r * 1.27 : r;
+      const radius = r;
       if (cold) {
-        assert.ok(Math.abs(x) + radius < .583 && z >= -.162 && z + h < .19);
-        assert.ok(y - radius > .261 && y + radius < .792);
+        assert.ok(Math.abs(x) + radius < 0.583 && z >= -0.162 && z + h < 0.19);
+        assert.ok(y - radius > 0.261 && y + radius < 0.792);
       } else {
-        assert.ok(Math.abs(x) + radius < .182 && Math.abs(z) + radius < .18);
-        assert.ok(y >= .097 && h < .386 && y + h < 1.651);
-        if (y > 1.29) for (const s of [-1, 1]) {
-          assert.ok(Math.hypot(x - (.087 + s * .042), z - s * .039) > radius + .033);
-        }
+        assert.ok(Math.abs(x) + radius < 0.182 && Math.abs(z) + radius < 0.18);
+        assert.ok(y >= 0.097 && h < 0.386 && y + h < 1.651);
+        if (y > 1.29)
+          for (const s of [-1, 1]) {
+            assert.ok(Math.hypot(x - (0.087 + s * 0.042), z - s * 0.039) > radius + 0.033);
+          }
       }
       return { x, y, z, radius };
     });
@@ -46,4 +47,18 @@ test('closed bottles fit the unchanged glass cabinet and the two recessed racks'
       }
     });
   }
+});
+
+test('every displayed product has a measured silhouette and a separate print', () => {
+  const bottles = [...spirits, ...chilled];
+  assert.equal(new Set(bottles.map((b) => profile(b).index)).size, bottles.length);
+  assert.equal(new Set(bottles.map((b) => profile(b).radii)).size, bottles.length);
+  for (const b of bottles) {
+    const p = profile(b);
+    assert.equal(atob(p.radii).length, 65);
+    assert.equal(atob(p.tones).length, 72);
+    assert.ok(p.w > 0 && p.h > 0);
+    if (chilled.includes(b)) assert.ok(p.h / p.w > 3.25);
+  }
+  assert.throws(() => profile({ ...bottles[0], name: 'Unverified' }));
 });

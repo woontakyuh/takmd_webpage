@@ -52,7 +52,7 @@ export function WineCellar({ lamp, reducedMotion }: { lamp: number; reducedMotio
     setInspection({
       id: 'wine-cellar',
       collection: true,
-      position: onLibrary([certificateBay, 0.88, 2.88 - distance]),
+      position: onLibrary([certificateBay, 1.085, 2.88 - distance]),
       target: onLibrary([certificateBay, 0.522, 3.001]),
     });
   };

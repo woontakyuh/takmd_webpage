@@ -1,3 +1,4 @@
+import { chilled, dimensions, slot } from './cellarLayout';
 import { shelfLighting } from './shelfLighting';
 import { artDisplay } from './officeFinishes';
 import { artBay, awardBay, awardLevel, certificateBay, divisions, niche, printLevel } from './shelfLayout';
@@ -66,8 +67,14 @@ export function modularParts() {
   // Bay 01 keeps its carcass. Recess the bottle cradles behind the glass.
   for (const y of [.405,.619]) {
     for (const z of [3.015,3.184]) board([certificateBay,y-.055,z],[1.157,.025,.044],'#ac8056');
-    for (let i = 0; i <= 10; i++) {
-      board([certificateBay+(i-5)*.112,y-.031,3.10],[.034,.026,.30],'#c29a6f');
+    // Twin oak lips meet the lower quadrant of each bottle at its own radius.
+    for (let i = 0; i < 10; i++) {
+      const id = (y > .5 ? 0 : 10) + i;
+      const r = chilled[id] ? dimensions(chilled[id])[0] : .04;
+      for (const side of [-1,1]) {
+        const x = certificateBay - slot(id,true)[0] + side * (r*.72 + .006);
+        board([x,y-r*.694-.008,3.102],[.012,.016,.268],'#c29a6f');
+      }
     }
     board([certificateBay,y-.058,2.949],[1.153,.041,.022],'#c29768');
   }

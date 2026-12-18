@@ -20,8 +20,8 @@ export const plan = {
 export function barView(phone: boolean) {
   const [x, , z] = plan.barCenter;
   return {
-    position: [x - .155, 1.035, z - (phone ? 2.04 : 2.18)] as [number, number, number],
-    target: [x, phone ? .58 : .87, z] as [number, number, number],
+    position: [x - .19, 1.31, z - (phone ? 1.75 : 2.45)] as [number, number, number],
+    target: [x, .87, z] as [number, number, number],
   };
 }
 export const seatFront = main.depth / 2;

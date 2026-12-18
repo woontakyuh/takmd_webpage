@@ -1,36 +1,28 @@
 import { Html } from '@react-three/drei';
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import type { Object3D } from 'three';
-import { chilled, dimensions, isPinned, profile, spirits, type Bottle } from './cellarLayout';
-import { outline, printBottle } from './cellarPrint';
+import { chilled, isPinned, spirits, type Bottle } from './cellarLayout';
+import { portrait, prints } from './cellarPrint';
 import './cellar.css';
 
 const Detail = lazy(() => import('./LoungeBottleDetail'));
 const centre = (_: Object3D, __: unknown, size: { width: number; height: number }) =>
   [size.width / 2, size.height / 2] as [number, number];
 
-function Portrait({ bottle, ink }: { bottle: Bottle; ink: number }) {
+function Portrait({ bottle }: { bottle: Bottle }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const ctx = ref.current!.getContext('2d')!;
-    const shape = profile(bottle);
-    const path = outline(shape);
-    const [r, h] = dimensions(bottle);
-    const radius = (r / h) * 360;
-    ctx.clearRect(0, 0, 160, 384);
-    ctx.save();
-    ctx.beginPath();
-    for (const [x, y] of path) ctx.lineTo(80 + x * radius, 372 - y * 360);
-    for (const [x, y] of path.reverse()) ctx.lineTo(80 - x * radius, 372 - y * 360);
-    ctx.closePath();
-    ctx.clip();
-    ctx.translate(80, 12);
-    ctx.scale(radius / 57, 360 / 384);
-    ctx.translate(-128, 0);
-    printBottle(ctx, bottle, shape, ink);
-    ctx.restore();
-  }, [bottle, ink]);
-  return <canvas width={160} height={384} ref={ref} aria-hidden />;
+    let active = true;
+    prints()
+      .then((image) => {
+        if (active) portrait(ref.current!.getContext('2d')!, bottle, image);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [bottle]);
+  return <canvas width={192} height={384} ref={ref} aria-hidden />;
 }
 
 export function CellarCatalog({
@@ -81,10 +73,7 @@ export function CellarCatalog({
             </Suspense>
           ) : (
             <article aria-live="polite">
-              <Portrait
-                bottle={b}
-                ink={list.slice(0, selected).filter((item) => profile(item) === profile(b)).length}
-              />
+              <Portrait bottle={b} />
               <div>
                 <small>
                   {[b.region && b.region !== b.country ? b.region : null, b.country].filter(Boolean).join(' · ')}
