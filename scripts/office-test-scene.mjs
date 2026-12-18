@@ -73,7 +73,7 @@ export function observeScene() {
     return { subject, eye: camera.position.toArray(), target: controls.target.toArray(), fov: camera.getEffectiveFOV(),
       samples, lamps: lamps.length, blocked: [...blocked] };
   };
-  window.deskSight = (viewpoint = [0, 1.20, -2.59]) => {
+  window.deskSight = (viewpoint = [0, 1.20, -2.04]) => {
     const { scene, camera, raycaster } = window.office();
     scene.updateMatrixWorld(true);
     const screen = scene.getObjectByName('Wall TV screen');

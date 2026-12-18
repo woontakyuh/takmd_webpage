@@ -16,7 +16,6 @@ test('original tufted sofa stays inside the approved footprint', () => {
     bounds.union(part.boundingBox!);
     part.dispose();
   }
-  for (const part of Object.values(model.chair)) part.dispose();
   model.pads.dispose();
   const back = bounds.max.y + ROOM.sofa.position[1];
   assert.ok(back <= .75);

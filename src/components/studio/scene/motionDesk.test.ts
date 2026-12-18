@@ -64,7 +64,7 @@ test('arm holds the upright screen clear of the desk and keeps the VESA faces fl
   near(tilt, 0);
   near(ROOM.monitor.rotation, ROOM.desk.rotation);
   near(ROOM.monitor.rotation, ROOM.chair.rotation);
-  near(ROOM.chair.position[2], -2.59);
+  near(ROOM.chair.position[2], -2.04);
   const display = new Vector3(...monitorReadingPose().target);
   const rear = ROOM.desk.position[2] - DESKER.centerZ + DESKER.depth / 2;
   const front = rear - DESKER.depth;

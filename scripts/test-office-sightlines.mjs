@@ -84,7 +84,7 @@ async function run(phone, hour) {
       await panel.waitFor({ state: 'hidden' });
     }
     // From the seated side, desk-local +X points toward world -X.
-    await look([-.33, 1.49, -2.82], [-.33, .88, -1.694]);
+    await look([-.33, 1.49, -2.27], [-.33, .88, -1.144]);
     await inspect('ScreenBar Halo 2 wireless dial');
     await look(front.eye, front.target);
     const tvSight = await page.evaluate(() => window.deskSight());
@@ -94,8 +94,8 @@ async function run(phone, hour) {
     await page.waitForTimeout(750);
     const overview = await checkView('Overview');
     for (const [name, eye, target, fov] of [
-      ['Entry', [-2.17, 1.60, 2.73], phone ? [.37, 1.34, -1.06] : [1.12, 1.38, -.71], phone ? 72 : 60],
-      ['Axis', [0, 1.53, 2.68], [0, 1.37, -1.7], phone ? 80 : 41],
+      ['Entry', [-2.18, 1.60, 2.88], phone ? [.68, 1.34, -.91] : [1.07, 1.38, -.56], phone ? 72 : 60],
+      ['Axis', [0, 1.53, 3.04], [0, 1.37, -1.15], phone ? 80 : 41],
       ['Restore', overview.eye, overview.target, overview.fov],
     ]) {
       await page.evaluate(([eye, target, fov]) => {
@@ -226,7 +226,7 @@ async function run(phone, hour) {
     await snap('lp');
     await button('Close LP rack').click();
     await page.waitForTimeout(500);
-    await look([1.24, 1.32, 1.38], [2.32, .54, 2.68]);
+    await look([.61, 1.32, 1.78], [2.41, .54, 1.78]);
     await button('Approach Fender amplifier').press('Enter');
     await button('Close music corner').waitFor();
     await page.waitForTimeout(500);

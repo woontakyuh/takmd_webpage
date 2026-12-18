@@ -4,16 +4,7 @@ import bottles from './loungeBottles.json';
 
 export const bottlePath = (i: number, small: boolean) => '/studio/lounge/bar/' + i + (small ? '-small' : '') + '.webp';
 
-// The last lane holds the walnut grain. All seven label lanes are available
-// before first paint, with photographs decoded only on opening the door.
-const atlasLanes = bottles.length + 1;
-const surfaces = ['#935f40', '#482719', '#724526', '#c69962', '#b0641c'] as const;
-export const [walnut, dark, edge, brass, whisky] = surfaces;
-export type Finish = typeof surfaces[number];
-
-export function cabinetU(finish: Finish, x: number) {
-  return (bottles.length + (surfaces.indexOf(finish) + x) / surfaces.length) / atlasLanes;
-}
+const atlasLanes = bottles.length;
 
 export function bottleRack(low: boolean) {
   const W = 128,
@@ -22,20 +13,6 @@ export function bottleRack(low: boolean) {
   canvas.width = W * atlasLanes;
   canvas.height = H;
   const c = canvas.getContext('2d')!;
-  const grain = c.createImageData(W, H);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const p = y / H + Math.sin(x / 9 + y / 28) * .004 + Math.sin(x / 29 - y / 3) * .002;
-    const idx = Math.floor(x * surfaces.length / W);
-    const tone = parseInt(surfaces[idx].slice(1), 16);
-    const shade = idx < 3 ? .965 + .038 * Math.sin(p * 290) + .025 * Math.sin(p * 643) : 1;
-    const i = (y * W + x) * 4;
-    grain.data[i] = (tone >> 16) * shade;
-    grain.data[i + 1] = ((tone >> 8) & 255) * shade;
-    grain.data[i + 2] = (tone & 255) * shade;
-    grain.data[i + 3] = 255;
-  }
-  c.putImageData(grain, W * bottles.length, 0);
-
   function gloss(i: number) {
     const x = i * W;
     const light = c.createLinearGradient(x, 0, x + W, 0);

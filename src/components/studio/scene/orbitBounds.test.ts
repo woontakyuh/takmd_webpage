@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { FOCUS, MOBILE_FOCUS, MOBILE_TOUR, TOUR } from './config';
+import { ampPosition, guitarPosition, lampZ, plan } from './officePlan';
 import { constrainOrbit, translateView } from './orbitBounds';
 import { surfboardReadingPose } from './surfboardReading';
 
@@ -109,13 +110,24 @@ test('walls, floor and a coincident pivot leave finite poses and a nonzero orbit
 });
 
 test('low orbits stop outside each furniture envelope', () => {
-  for (const [x,z,top] of [[0,.56,.74],[1.065,.508,.628],[1.465,1.337,.812],[0,1.74,.388]]) {
+  for (const [x,z,top] of [[0,.56,.74],[1.42,1.42,.8585],[0,1.74,.388]]) {
     const eye=new Vector3(x,.215,z), target=new Vector3(x,.215,3.06);
     constrainOrbit(eye,target);
     assert.ok(eye.y>=top+.07);
     assert.ok(Math.abs(eye.y-target.y)<1e-6);
   }
-  for (const [x,stop] of [[0,2.71],[-1.43,2.82],[1.43,2.82],[2.365,2.05]]) {
+  for (const [x, , z] of [ampPosition, guitarPosition]) {
+    const eye = new Vector3(x, .35, z);
+    constrainOrbit(eye, new Vector3(0, .35, z));
+    assert.ok(eye.x <= x - .28);
+  }
+  const cabinet = new Vector3(...plan.barCenter);
+  constrainOrbit(cabinet, new Vector3(0, .8, 0));
+  assert.ok(cabinet.y > plan.size[1]);
+  const atLibrary = new Vector3(-2.30, .215, 1.304);
+  constrainOrbit(atLibrary, new Vector3(0, .215, 1.304));
+  assert.ok(atLibrary.x > -2.275 + .08);
+  for (const [x,stop] of [[0,2.71],[-1.43,2.82],[1.43,2.82]]) {
     const eye=new Vector3(x,.4,3.1);
     constrainOrbit(eye,new Vector3(x,1,3.2));
     assert.ok(eye.z<=stop);
@@ -147,8 +159,8 @@ test('pan and walk stop at the glass and lamp without storing overshoot', () => 
   const offset = pivot.clone().sub(eye);
   translateView(eye,pivot,new Vector3(0,0,-6));
   assert.ok(Math.abs(eye.z+3.2)<1e-6);
-  translateView(eye,pivot,new Vector3(0,0,.6));
-  assert.ok(Math.abs(eye.z+2.6)<1e-6);
+  translateView(eye,pivot,new Vector3(0,0,3.2+lampZ));
+  assert.ok(Math.abs(eye.z-lampZ)<1e-6);
   translateView(eye,pivot,new Vector3(3,0,0));
   assert.ok(eye.x<1.5 && eye.x>1.4);
   const contact = eye.clone();

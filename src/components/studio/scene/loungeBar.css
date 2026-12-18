@@ -142,34 +142,3 @@
 html[data-tier='low'] .bar-catalog :is(header, nav, article) {
   box-shadow: none;
 }
-
-.office-overview-return.chair-info-button {
-  left: auto;
-  right: max(16px, env(safe-area-inset-right));
-}
-.settee-note {
-  position: fixed;
-  margin: 0;
-  inset: calc(max(16px, env(safe-area-inset-top)) + 52px) max(16px, env(safe-area-inset-right)) auto auto;
-  width: min(236px, 75vw);
-  padding: 18px 30px 18px 18px;
-  border: 1px solid #fff3;
-  border-radius: 12px;
-  background: #211e1bed;
-  color: #fffaf2;
-  font: 14px/1.4 system-ui, sans-serif;
-}
-.settee-note p { margin: 6px 0; color: #dfd7cf; font-size: 12px; }
-.settee-note small { color: #d8b78b; }
-.settee-note button {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 30px;
-  height: 30px;
-  background: transparent;
-  border: 0;
-  color: inherit;
-  cursor: pointer;
-  font-size: 20px;
-}

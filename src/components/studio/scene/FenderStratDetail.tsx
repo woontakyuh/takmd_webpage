@@ -7,7 +7,7 @@ import { GUITAR_MODEL } from './loungeAssets';
 import { useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useLayoutEffect, useMemo, useState } from 'react';
-import { Float32BufferAttribute, Mesh, MeshStandardMaterial, Source } from 'three';
+import { Float32BufferAttribute, Mesh, MeshStandardMaterial, NoBlending, Source } from 'three';
 import type { BufferGeometry, Group, Material, Texture } from 'three';
 import { Rod } from './Primitives';
 
@@ -78,6 +78,17 @@ function adaptMaterial(source: Material, limit: number, resized: Map<Texture, Te
     const texture = material[key];
     if (texture) material[key] = fitGuitarTexture(texture, limit, resized);
   }
+  if (ACADEMIC_OFFICE) {
+    // Keep one program per finish through the detail crossfade. The room
+    // asset has no normal image. Reuse a bound sampler and bypass the
+    // entire tangent-space transform until the authored map is available.
+    if (!material.normalMap) {
+      material.normalMap = material.roughnessMap;
+      material.normalScale.set(0, 0);
+    }
+    material.blending = NoBlending;
+    material.forceSinglePass = true;
+  }
   const fragment = material.name === 'Neck' ? MAPLE_FRAGMENT : material.name === 'Guitar' ? SIENNA_FRAGMENT : null;
   if (!fragment) return material;
   material.onBeforeCompile = shader => {
@@ -90,6 +101,13 @@ function adaptMaterial(source: Material, limit: number, resized: Map<Texture, Te
         '#include <common>\nvarying float vBodySurface;\nvarying vec3 vBodyPosition;',
       );
     }
+    if (ACADEMIC_OFFICE) {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `
+        if (normalScale.x != 0. || normalScale.y != 0.) {
+          #include <normal_fragment_maps>
+        }
+      `);
+    }
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', fragment);
   };
   material.customProgramCacheKey = () => `fender-${material.name}-sienna-maple-v2`;
@@ -101,6 +119,11 @@ function prepareGeometry(source: BufferGeometry): BufferGeometry {
   const position = geometry.getAttribute('position');
   const bodySurface = new Float32Array(position.count);
   const index = geometry.getIndex();
+  // The room GLB omits tangents to save transfer. Match the detailed
+  // model's tangent-space shader without fetching the larger asset early.
+  if (ACADEMIC_OFFICE && index && geometry.attributes.normal && !geometry.attributes.tangent) {
+    geometry.computeTangents();
+  }
   if (!index || position.count < 9_000) {
     geometry.setAttribute('bodySurface', new Float32BufferAttribute(bodySurface, 1));
     return geometry;

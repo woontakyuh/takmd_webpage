@@ -467,16 +467,18 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     const dx0 = inspection.target[0] - inspection.position[0];
     const dz0 = inspection.target[2] - inspection.position[2];
     // The seat's near edge and the window sill limit how far down to look.
-    const lower = seat ? .57 : .36;
+    const swivel = seat === 'eames' ? scene.getObjectByName('Eames swivel') : undefined;
+    const lower = swivel ? .22 : seat ? .57 : .36;
     const limit = seat ? Math.PI / 3 : .35 + Math.atan(.94) - Math.atan(.94 / windowZoom);
     let start = 0;
     const aim = (yaw: number) => {
       const orbit = controls.current;
       if (!orbit) return;
-      // Turn a little farther toward the glass on the window-side armrest.
-      const angle = MathUtils.clamp(yaw, -limit, seat ? Math.PI * .435 : limit);
+      // The island is about 141 degrees clockwise from the chair's initial -X axis.
+      const angle = MathUtils.clamp(yaw, swivel ? -Math.PI * .91 : -limit, seat ? Math.PI * .435 : limit);
+      if (swivel) swivel.rotation.y = angle;
       orbit.target.set(inspection.position[0] + dx0 * Math.cos(angle) + dz0 * Math.sin(angle),
-        inspection.target[1],
+        inspection.target[1] - (swivel ? .126 * MathUtils.smoothstep(-angle, 1.45, 2.44) : 0),
         inspection.position[2] + dz0 * Math.cos(angle) - dx0 * Math.sin(angle));
       camera.lookAt(orbit.target);
       canvas.dispatchEvent(new Event('office:motion'));

@@ -71,7 +71,7 @@ async function run(profile){
         errors.push(state + ' Halo dial clearance ' + JSON.stringify(gap));
       if (Math.abs(data.miniCenterX)>.001 || data.clampGap<.02 || data.clampGap>.04 ||
           data.miniRearInset<0 || data.miniRearInset>.04 || data.miniToKeys<.30 ||
-          Math.abs(data.seat[2]+2.59)>.001 || data.rearInset>.12 || data.clearDepth<.55 ||
+          Math.abs(data.seat[2]+2.04)>.001 || data.rearInset>.12 || data.clearDepth<.55 ||
           data.eyeDistance<.70 || data.eyeDistance>.80 || data.keys<.10 || data.keys>.15 || Math.abs(data.normal[2]+1)>1e-7 || data.screenGap<.15 || data.screenGap>.18 || seatedTop<1.26 || seatedTop>1.29)
         errors.push(state+' desk fit '+JSON.stringify(data));
     };
@@ -79,14 +79,14 @@ async function run(profile){
       const stand=state==='stand';
       await fit(state);
       if(!phone&&!low){
-        await pose([.035,1.65,-3.09],[0,stand?1.29:.935,-1.64],54);
+        await pose([.035,1.65,-2.54],[0,stand?1.29:.935,-1.09],54);
         await snap(state+'-front');
-        await pose([2.47,1.12,-2.02],[0,.966,-2.02],44);
+        await pose([2.47,1.12,-1.47],[0,.966,-1.47],44);
         await snap(state+'-side');
         const guides=await page.evaluate(stand=>{
           const {camera,scene}=window.office();
           const px=p=>{const v=p.project(camera);return [(v.x+1)*innerWidth/2,(1-v.y)*innerHeight/2]};
-          const eye=camera.position.clone().set(0,.0185+(stand?1.58:1.20),-2.37);
+          const eye=camera.position.clone().set(0,.0185+(stand?1.58:1.20),-1.82);
           const display=scene.getObjectByName('Desk monitor screen').getWorldPosition(eye.clone());
           return {angle:Math.atan2(eye.y-display.y,display.z-eye.z)*180/Math.PI,eye:px(eye.clone()),screen:px(display),feet:px(eye.clone().setY(.0185)),head:px(eye.setY(.0185+(stand?1.72:1.34)))};
         },stand);

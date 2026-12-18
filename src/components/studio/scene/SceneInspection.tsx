@@ -4,7 +4,7 @@ import type { Point } from './config';
 
 export type SceneInspection = {
   readonly id: string;
-  readonly seat?: 'sofa' | 'chair';
+  readonly seat?: 'sofa' | 'eames';
   readonly collection?: boolean;
   readonly offsetX?: number;
   readonly offsetY?: number;

@@ -131,12 +131,14 @@ export function SceneFrameLoop({ active, settled, riverVisible, minimumTier, sof
       const limit = software && ratio === 1
         ? Math.max(.375, Math.min(.65, Math.sqrt(96_000 / pixels)))
         : tierDensity(tier, pixels, dpr, true);
-      if (surface && (surface.width !== width || surface.height !== height || surface.cap !== limit)) {
-        surface.dispose();
-        motion.current = surface = undefined;
-      }
-      if (!surface && ratio > Math.min(limit, 1.25) && width && height) {
-        motion.current = surface = motionSurface(gl, width, height, limit, software && !settled);
+      if (!surface || surface.width !== width || surface.height !== height || surface.cap !== limit) {
+        // A density change only resizes the copy texture. Let the replacement
+        // acquire the shared program before releasing its last reference.
+        const previous = surface;
+        motion.current = surface = ratio > Math.min(limit, 1.25) && width && height
+          ? motionSurface(gl, width, height, limit, software && !settled)
+          : undefined;
+        previous?.dispose();
       }
       // The CPU rasterizer also needs a bounded fragment workload during desk
       // travel and while successive map layers are being composited.

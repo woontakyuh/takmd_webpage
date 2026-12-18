@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { RIVER_SHELL } from './scene/roomEdition';
 import { ROOM, type CameraPose, type Point } from './scene/config';
 import type { ExhibitId } from './types';
 import { WHISKY_CABINET } from './scene/WhiskyCabinetLayout';
@@ -19,7 +20,7 @@ export const FURNITURE_IDS: readonly FurnitureId[] = ['desk', 'chair', 'sofa', '
 export type FurniturePose = { readonly x: number; readonly z: number; readonly angle: number };
 type Layout = Partial<Record<FurnitureId, FurniturePose>>;
 const ZERO: FurniturePose = { x: 0, z: 0, angle: 0 };
-function clampPose(id: FurnitureId, pose: FurniturePose): FurniturePose {
+export function clampPose(id: FurnitureId, pose: FurniturePose): FurniturePose {
   const { center, radius } = FURNITURE[id];
   const cosine = Math.abs(Math.cos(pose.angle)), sine = Math.abs(Math.sin(pose.angle));
   if (id === 'whisky') {
@@ -36,11 +37,16 @@ function clampPose(id: FurnitureId, pose: FurniturePose): FurniturePose {
       angle: pose.angle % (2 * Math.PI),
     };
   }
-  // The sofa's 1.60 m width runs along z in its designed pose; its back is only 0.445 m from the center.
-  const halfX = id === 'sofa' ? 0.4445 * cosine + 0.8001 * sine : radius;
-  const halfZ = id === 'sofa' ? 0.8001 * cosine + 0.4445 * sine : radius;
+  // The sofa's 1.60 m width runs along x in its designed pose; its back is only 0.445 m from the center.
+  const halfX = id === 'sofa' ? 0.8001 * cosine + 0.4445 * sine : radius;
+  const halfZ = id === 'sofa' ? 0.4445 * cosine + 0.8001 * sine : radius;
+  // Reserve the rear aisle even when the chair is pulled away from the desk.
+  // The mesh extends 352.2 mm behind the swivel axis and 315.1 mm sideways.
+  const rearStop = id === 'chair' && RIVER_SHELL
+    ? -ROOM.architecture.farZ + .90 + Math.min(radius, .353 * cosine + .316 * sine)
+    : -3.32 + halfZ;
   return { x: Math.max(Math.min(0, -2.7 + halfX - center[0]), Math.min(Math.max(0, (id === 'sofa' ? 2.76 : 2.78) - halfX - center[0]), pose.x)),
-    z: Math.max(Math.min(0, -3.32 + halfZ - center[2]), Math.min(Math.max(0, 3.27 - halfZ - center[2]), pose.z)), angle: pose.angle % (2 * Math.PI) };
+    z: Math.max(Math.min(0, rearStop - center[2]), Math.min(Math.max(0, 3.27 - halfZ - center[2]), pose.z)), angle: pose.angle % (2 * Math.PI) };
 }
 function useArrangementState() {
   const [layout, setLayout] = useState<Layout>({});

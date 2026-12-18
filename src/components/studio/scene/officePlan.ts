@@ -6,30 +6,28 @@ export const speakerHalfSpan = 1.485;
 export const speakerZ = 3.04;
 export const sofaCenter = speakerZ - Math.sqrt(3) * speakerHalfSpan;
 export const coffeeGap = .425;
-const cabinetSize = [.45, .61, .64] as const;
+export const deskAdvance = .55;
 const main = { width: 1.60, depth: .889, height: .723, seat: .405 };
-const barCenter = [main.width / 2 + .04 + cabinetSize[0] / 2, .0185, sofaCenter + .04] as const;
-const side = .819;
-
 export const plan = {
-  main, barCenter, size: cabinetSize,
+  main,
+  barCenter: [2.13, .0185, 3.045] as Point,
+  size: [.4, 1.70, .39] as Point,
   guest: {
-    center: [.63 + coffeeGap + side / 2, .0185, barCenter[2] + cabinetSize[2] / 2 + .10 + side / 2],
-    width: side, depth: side, height: .794, seat: .445, arm: .597, yaw: -Math.PI / 2,
+    center: [1.42, .0185, 1.42], width: .85, depth: .89, height: .84, yaw: -Math.PI / 2,
   },
 } as const;
 
 export function barView(phone: boolean) {
   const [x, , z] = plan.barCenter;
   return {
-    position: [x + (phone ? .18 : .42), phone ? 1.22 : 1.32, z - (phone ? 2.55 : 2.18)] as [number, number, number],
-    target: [x, .57, z - .46] as [number, number, number],
+    position: [x - .69, 1.86, z - (phone ? 1.99 : 2.60)] as [number, number, number],
+    target: [x, .87, z] as [number, number, number],
   };
 }
 export const seatFront = main.depth / 2;
 export const tableCenter = sofaCenter + seatFront + coffeeGap + .45;
 export const lampX = 1.79;
-export const lampZ = -2.71;
+export const lampZ = -2.71 + deskAdvance;
 export const library = { position: [.58, 0, 0], rotation: [0, -Math.PI / 2, 0] } as const;
 
 export function onLibrary([x, y, z]: Point): Point {
@@ -57,6 +55,6 @@ export const libraryFinish = '#ede7dc';
 export const wallFinish = '#d8d3ca';
 export const entry = { hinge: 3.24, width: .90, height: 2.28, casing: .042 } as const;
 export const switchZ = entry.hinge - entry.width - entry.casing - .112;
-export const guitarYaw = -Math.PI + .84;
-export const guitarPosition = [2.365, .0185, 2.34] as const;
-export const ampPosition = [2.32, .0185, 2.90] as const;
+export const guitarYaw = -Math.PI / 2;
+export const guitarPosition = [2.41, .0185, 2.26] as const;
+export const ampPosition = [2.425, .0185, 1.365] as const;

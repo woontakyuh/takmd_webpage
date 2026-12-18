@@ -16,10 +16,9 @@ function leather(parts: BufferGeometry[], piping: BufferGeometry[]) {
 
 export function conversationGeometry() {
   const pads = knollPads();
-  const { main, guest } = plan;
+  const { main } = plan;
   return {
-    main: knoll(main.width, main.depth, main.seat / guest.seat),
-    chair: knoll(guest.width, guest.depth, 1),
+    main: knoll(main.width, main.depth, main.seat / .445),
     pads: leather(pads.leather, pads.seams),
   };
 }

@@ -54,12 +54,12 @@ test('the glass surface and its cut edge have distinct material slots', () => {
   legs.dispose();
 });
 
-test('the two Knoll frames share one tufted cushion and rest on the floor', () => {
+test('the Knoll sofa retains its tufted cushion and rests on the floor', () => {
   const model = conversationGeometry();
   const colors = model.pads.attributes.color.array;
   expect(colors.some(value => value < .7)).toBe(true);
   expect(colors.every(value => value > 0 && value <= 1)).toBe(true);
-  for (const [parts, expected] of [[model.main, [1.6, .723, .889]], [model.chair, [.819, .794, .819]]]) {
+  for (const [parts, expected] of [[model.main, [1.6, .723, .889]]]) {
     const bounds = new Box3();
     for (const part of Object.values(parts)) {
       expect(part.attributes.normal.array.every(Number.isFinite)).toBe(true);

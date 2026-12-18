@@ -52,7 +52,7 @@ function WallButton({ position, rotation, label, indicator, control, panel, doub
     }} onClick={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>
     <Block size={[0.086, 0.126, 0.012]} color="#564f46" radius={0.005} roughness={0.74} />
     <mesh name={label+' indicator'} position={[0,.058,.0064]}>
-      <planeGeometry args={[.018,.004]} /><meshBasicMaterial color={indicator === 'on' ? '#ffe1a2' : indicator === 'partial' ? '#e89b4f' : '#302f2a'} toneMapped={false}/>
+      <planeGeometry args={[.018,.004]} /><meshBasicMaterial color={indicator === 'on' ? '#ffe1a2' : indicator === 'partial' ? '#e89b4f' : '#302f2a'} toneMapped={false} transparent/>
     </mesh>
     {(double ? [-.019, .019] : [0]).map(x => <group key={x} position={[x, 0, 0.008]}>
       <Block size={[double ? .033 : .056, 0.105, 0.004]} color="#65645c" radius={0.004} roughness={0.76} />

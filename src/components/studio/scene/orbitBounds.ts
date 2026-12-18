@@ -34,15 +34,15 @@ function box([x, y, z]: readonly number[], w: number, h: number, d: number) {
 function volumes() {
   return new Map([
     ['Listening sofa', box(ROOM.sofa.position, plan.main.width, plan.main.height, plan.main.depth)],
-    ['Guest armchair', box(plan.guest.center, plan.guest.depth, plan.guest.height, plan.guest.width)],
+    ['Guest armchair', box(plan.guest.center, 1.142, .84, 1.142)],
     ['Lounge cabinet', box(plan.barCenter, ...plan.size)],
     ['Noguchi coffee table', box(ROOM.table.position, 1.26, .37, .89)],
     ['Desk chair', box([ROOM.chair.position[0], 0, ROOM.chair.position[2] - .26], .58, 1.12, .13)],
     ['28 mm continuous laminate', box([ROOM.desk.position[0], 0, ROOM.desk.position[2] - ROOM.desk.centerZ], ROOM.desk.width, ROOM.desk.height, ROOM.desk.depth)],
-    ['Folded monitor arm', box([ROOM.monitor.position[0] + .076, ROOM.monitor.position[1], ROOM.monitor.position[2] + .14], .28, monitorMountHeight + .061, .32)],
+    ['Folded monitor arm', box([ROOM.monitor.position[0] + .14, ROOM.monitor.position[1], ROOM.monitor.position[2] + .086], .38, monitorMountHeight + .061, .19)],
     ['Monitor display and ScreenBar', box(ROOM.monitor.position, .718, monitorMountHeight + .25, .15)],
-    ['Approach Fender Stratocaster', box(guitarPosition, .51, 1.12, .43)],
-    ['Fender 65 Deluxe Reverb amplifier', box(ampPosition, .63, .45, .59)],
+    ['Approach Fender Stratocaster', box(guitarPosition, .42, 1.12, .52)],
+    ['Fender 65 Deluxe Reverb amplifier', box(ampPosition, .43, .45, .63)],
     ['Vintage stereo', box([0,0,ROOM.stereo.position[2]], 2.02, .86, .56)],
     ...AR3A_PAIR.map(s => ['AR-3a ' + s.channel, box(s.position, AR3A.width, AR3A.stand + AR3A.height, AR3A.depth)] as const),
   ] as [string, Box3][]);
@@ -85,7 +85,10 @@ export function constrainOrbit(eye: Vector3, target: Vector3, inspecting = false
   for (const [name, b] of bounds) {
     const dx = Math.max(b.min.x-eye.x, eye.x-b.max.x);
     const dz = Math.max(b.min.z-eye.z, eye.z-b.max.z);
-    if (name.startsWith('AR-3a') || name.includes('Fender') || name === 'Vintage stereo') {
+    if (name.includes('Fender')) {
+      const weight = blend(dz, .24) * blend(eye.y-b.max.y, .21);
+      eye.x = Math.min(eye.x, MathUtils.lerp(rightLimit, b.min.x-guard, weight));
+    } else if (name.startsWith('AR-3a') || name === 'Vintage stereo') {
       const weight = blend(dx, .24) * blend(eye.y-b.max.y, .21);
       eye.z = Math.min(eye.z, MathUtils.lerp(tvLimit,b.min.z-guard,weight));
     } else {

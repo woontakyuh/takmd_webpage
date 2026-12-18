@@ -48,7 +48,7 @@ function floorOcclusion() {
       shade(sofa.position[0] + side * .79, sofa.position[2] + end * .434, .065, .065, 5, .58);
     }
   }
-  shade(ampPosition[0], ampPosition[2], .54, .31, 13, .52);
+  shade(ampPosition[0], ampPosition[2], .31, .54, 13, .52);
   shade(guitarPosition[0], guitarPosition[2], .37, .34, 10, .45);
   return new CanvasTexture(canvas);
 }

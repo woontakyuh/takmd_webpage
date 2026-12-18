@@ -17,7 +17,7 @@ await page.addInitScript(observeScene);
 const capture = name => page.screenshot({ path: out + '/' + name + '.png' });
 const report = { errors, sweeps: [], panels: [] };
 const save = () => writeFile(out + '/sweep.json', JSON.stringify(report, null, 2));
-const seats = ['Sit sofa', 'Guest armchair', 'Walnut bar', 'Seven bottles'];
+const seats = ['Sit sofa', 'Guest armchair', 'Glass vitrine', 'Seven bottles'];
 
 // Independently enumerate tap handlers. Exercise the registered R3F callbacks even
 // for tiny/occluded targets, then inspect the actual low-tier draw materials.
@@ -144,12 +144,30 @@ try {
   await capture('front');
   await sweep('front');
   report.mouse = [];
+  const frontPose = await page.evaluate(() => {
+    const { camera, controls } = office();
+    return [camera.position.toArray(), controls.target.toArray()];
+  });
+  const look = async (eye, target) => {
+    await page.evaluate(([eye, target]) => {
+      const { camera, controls, invalidate } = office();
+      camera.position.fromArray(eye);
+      controls.target.fromArray(target);
+      controls.update();
+      invalidate(.5);
+    }, [eye, target]);
+    await page.waitForTimeout(800);
+  };
   for (const [name,x,y,expected,seat] of [
-    ['floor',220,710,false], ['window',210,368,true], ['lamp-left',57,350,true], ['lamp-right',547,358,true],
-    ['monitor',420,442,true],
-    ['chair',350,451,false], ['sofa',608,592,true,seats[0]],
-    ['guest-chair',967,561,true,seats[1]], ['walnut-bar',814,570,true,seats[2]],
+    ['floor',220,710,false], ['window',210,368,true], ['lamp-left',80,347,true], ['lamp-right',578,355,true],
+    ['monitor',468,450,true],
+    ['chair',381,450,false], ['sofa',608,592,true,seats[0]],
+    ['guest-chair',956,595,true,seats[1]],
+    ['vitrine',1146,301,true,seats[2]], ['guitar',815,495,true,'Approach Fender Stratocaster'],
+    ['amp',478,536,true,'Approach Fender amplifier'],
   ]) {
+    // The console wall is behind the entry view. Face the three music targets.
+    if (name === 'vitrine') await look([.51,1.32,1.78], [2.41,.54,1.78]);
     await page.mouse.move(x,y);
     await page.waitForTimeout(400);
     const pointer = await page.evaluate(() => getComputedStyle(office().gl.domElement).cursor === 'pointer');
@@ -168,6 +186,7 @@ try {
     console.log(name, pointer);
     if (expected) await capture(name);
   }
+  await look(...frontPose);
   // A disabled highlight alone does not prevent Fiber from raycasting
   // every hover target. Count the picks around a real orbit and its release.
   await page.mouse.move(608,592);

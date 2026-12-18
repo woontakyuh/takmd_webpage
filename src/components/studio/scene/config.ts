@@ -1,5 +1,5 @@
 import { librarySample } from './officeFinishes';
-import { garmentCenter, garmentFront, giX, guitarPosition, guitarYaw, libraryView, sofaCenter, tableCenter } from './officePlan';
+import { deskAdvance, garmentCenter, garmentFront, giX, guitarPosition, guitarYaw, libraryView, sofaCenter, tableCenter } from './officePlan';
 import { awardBay, awardLevel, ceremonyX, goldX, niche, specimenX } from './shelfLayout';
 import type { ExhibitId } from '../types';
 import { ACADEMIC_OFFICE, RIVER_SHELL, TV_WALL_SHIFT } from './roomEdition';
@@ -70,7 +70,7 @@ export const PERSONAL_ROOM = {
 } as const;
 
 // The rotated desk's top is offset 50 mm from its frame origin.
-const chairZ = RIVER_SHELL ? -2.59 : -3.26;
+const chairZ = RIVER_SHELL ? -2.59 + deskAdvance : -3.26;
 const deskZ = chairZ + .61;
 const rearEdge = deskZ - PERSONAL_ROOM.desk.centerZ + PERSONAL_ROOM.desk.depth / 2;
 const monitorZ = rearEdge - .066;
@@ -141,9 +141,9 @@ export function overviewFov(compact: boolean, width: number, height: number) {
 
 export const TOUR: typeof PERSONAL_TOUR = ACADEMIC_OFFICE ? [
   { position: [2.50, 2.49, 3.065], target: [-.5, .91, -.36], zoom: 1 },
-  { position: [-2.17, 1.60, 2.73], target: [1.12, 1.38, -.71], zoom: 1 },
+  { position: [-2.18, 1.60, 2.88], target: [1.07, 1.38, -.56], zoom: 1 },
   TEACHING_WALL_POSE,
-  libraryView([0,1.52,-1.4], [0,1.43,3.05]), { position: [0,1.53,2.68], target: [0,1.37,-1.7], zoom: 1 },
+  libraryView([0,1.52,-1.4], [0,1.43,3.05]), { position: [0,1.53,3.04], target: [0,1.37,deskZ+.28], zoom: 1 },
 ] : PERSONAL_TOUR;
 
 export const PERSONAL_FOCUS: Readonly<Record<ExhibitId, CameraPose>> = {
@@ -195,7 +195,7 @@ export const PERSONAL_MOBILE_TOUR: readonly [CameraPose, CameraPose, CameraPose,
 
 export const MOBILE_TOUR: typeof PERSONAL_MOBILE_TOUR = ACADEMIC_OFFICE ? [
   { position: [-2.38, 2.44, 3.03], target: [1.16, 1.15, -.98], zoom: 1 },
-  { position: [-2.17, 1.60, 2.73], target: [.69, 1.34, -1.06], zoom: 1 },
+  { position: [-2.18, 1.60, 2.88], target: [.68, 1.34, -.91], zoom: 1 },
   TOUR[2], TOUR[3], TOUR[4],
 ] : PERSONAL_MOBILE_TOUR;
 

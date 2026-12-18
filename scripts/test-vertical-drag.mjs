@@ -98,13 +98,13 @@ try {
         const point=phone?[-.69,2.11,-3.36]:[2.76,1.85,-.62];
         await aim([0,1.62,.9],point);await clickAt(point);await wait(790);return;
       }
-      if(name==='sofa'||name==='chair'){
+      if(name==='sofa'||name==='eames'){
         if(prepare)await wait(2050);
-        if(phone)await aim([-1.27,1.49,2.38],name==='chair'?[1.46,.66,1.34]:[0,.66,.41]);
+        if(phone)await aim([-1.27,1.49,2.38],name==='eames'?[1.42,.66,1.42]:[0,.66,.41]);
         if(prepare)await prepare();
         const coords=await page.evaluate(name=>{
           const {camera,scene,gl,raycaster}=window.office();
-          const node=scene.getObjectByName(name==='chair'?'Guest armchair':'Sit sofa');
+          const node=scene.getObjectByName(name==='eames'?'Guest armchair':'Sit sofa');
           const targets=[scene.getObjectByName('Sit sofa'),scene.getObjectByName('Guest armchair'),scene.getObjectByName('Lounge cabinet')];
           const ray=new raycaster.constructor();
           for(let y=innerHeight*.73;y>innerHeight*.22;y-=12)for(let x=innerWidth*.15;x<innerWidth*.94;x+=12){
@@ -209,7 +209,7 @@ async function seatZoomCheck(page, cdp, device, visit) {
     if (button==='left') await page.keyboard.up('Shift');
     await wait(260);
   };
-  for(const name of ['sofa','chair']){
+  for(const name of ['sofa','eames']){
     if(process.env.ONLY && !new RegExp(process.env.ONLY).test(name))continue;
     const row = {device,name,checks:[],ok:false};
     const check = (condition,reason) => { if(!condition)row.checks.push(reason); };
@@ -227,16 +227,9 @@ async function seatZoomCheck(page, cdp, device, visit) {
       await wait(1600);
       const base=row.base=await pose();
       check(base.locked && base.state.seat===name,'seat entry');
-      if(name==='chair'){
-        check(distance(base.eye,[1.4645,1.0635,1.33740455])<.003,'armchair eye');
+      if(name==='eames'){
+        check(distance(base.eye,[1.42,1.0185,1.42])<.003,'armchair eye');
         check(Math.abs(base.target[2]-base.eye[2])<.001 && base.target[0]<base.eye[0]-.99,'armchair must face -X');
-        const info=page.getByRole('button',{name:'Chair details',exact:true});
-        if(phone)await info.tap();else await info.click();
-        await page.locator('#armchair-info:popover-open').waitFor({timeout:3000});
-        await shot('details');
-        await page.keyboard.press('Escape');
-        await page.locator('#armchair-info').waitFor({state:'hidden',timeout:3000});
-        check((await pose()).state.seat===name,'details must close without standing');
       }
       const expected=70;
       check(Math.abs(base.fov-expected)<.05,'default seat lens '+base.fov+' vs '+expected);

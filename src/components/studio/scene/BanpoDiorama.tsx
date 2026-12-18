@@ -1,3 +1,4 @@
+import { closeRiverMaterial } from './closeRiverMaterial';
 import { riverProjection, glassOpening } from './riverProjection';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -214,7 +215,7 @@ export function BanpoDiorama({ sky, night, ambient, phone, glassOpen }: Props) {
   const { inspection } = useSceneInspection();
   // Keep the normal car and skyline budget through the approach. On slow
   // rasterizers the extra lanes alone can stall the first seated frames.
-  const close = useIdleDetail(glassOpen && inspection?.id === 'window');
+  const close = useIdleDetail(glassOpen && (inspection?.id === 'window' || inspection?.seat === 'eames'));
   const lastTick = useRef<number | null>(null);
   const tier = useRenderTier();
   const low = tier === 'low';
@@ -235,6 +236,10 @@ export function BanpoDiorama({ sky, night, ambient, phone, glassOpen }: Props) {
     night: { value: 0 },
     aperture: { value: new Vector4(-leftX, -farZ, opening.bottom, opening.top) },
   }), []);
+  // The initial scene compile retains this program between window and swivel
+  // visits. Tile generation, upload and disposal still belong to the stream.
+  const closeMaterial = useMemo(() => closeRiverMaterial(uniforms), [uniforms]);
+  useEffect(() => () => closeMaterial.dispose(), [closeMaterial]);
   const material = useMemo(() => new ShaderMaterial({
     uniforms, vertexShader, fragmentShader, toneMapped: false, side: DoubleSide,
   }), [uniforms]);
@@ -348,6 +353,7 @@ export function BanpoDiorama({ sky, night, ambient, phone, glassOpen }: Props) {
     setDioramaMotion(geometry, cameraMoving() && (phone || tier !== 'high'), close);
   }, .5);
   return <group ref={group} name="Banpo diorama">
+    <mesh name="Han close shader" visible={false} geometry={geometry['Han water']} material={closeMaterial} raycast={() => undefined} />
     <mesh {...bounds} name="Banpo sky" material={skyMaterial} frustumCulled={false} renderOrder={-100} raycast={() => undefined}>
       <sphereGeometry args={[1, 20, 12]} />
     </mesh>

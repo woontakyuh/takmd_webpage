@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BoxGeometry, Mesh, MeshLambertMaterial, MeshStandardMaterial } from 'three';
+import { BoxGeometry, Mesh, MeshLambertMaterial, MeshStandardMaterial, NoBlending, NormalBlending } from 'three';
 import { guitarDetailUrl, guitarMix, setDetailOpacity } from './guitarFocus';
 import { diffusePass } from './diffusePass';
 import { GUITAR_MODEL } from './loungeAssets';
@@ -35,6 +35,7 @@ test('only the fully visible inspection mesh writes depth', () => {
     setDetailOpacity(material, mix);
     assert.equal(material.opacity, mix ** 2 * (3 - 2 * mix));
     assert.equal(material.transparent, mix < 1);
+    assert.equal(material.blending, mix < 1 ? NormalBlending : NoBlending);
     assert.equal(material.depthWrite, mix === 1);
   }
   material.dispose();

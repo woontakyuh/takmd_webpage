@@ -18,11 +18,11 @@ import { useSceneInspection } from './SceneInspection';
 import { useCabinetAction } from './WhiskyCabinetDoor';
 
 export const FENDER_MUSIC_CORNER_BOUNDS = {
-  min: [-.19, 0, AMP_LOCAL[2] - .16],
-  max: [AMP_LOCAL[0] + .38, 1.112, .20],
+  min: [AMP_LOCAL[0] - .32, 0, -.19],
+  max: [.26, 1.112, .28],
 } as const;
 
-const [ampX] = AMP_LOCAL;
+const { min, max } = FENDER_MUSIC_CORNER_BOUNDS;
 
 function InstrumentLead() {
   const hardware = useMemo(guitarHardware, []);
@@ -47,10 +47,10 @@ export function FenderMusicCorner({ reducedMotion = false }: { readonly reducedM
   const approach = useCallback(() => {
     if (!corner.current || editing) return;
     const tangent = Math.tan(focusFov(null, width < 760, width, height) * Math.PI / 360);
-    const distance = Math.max(1.48 * height / Math.max(100, width - 64),
+    const distance = Math.max((max[0] - min[0] + .18) * height / Math.max(100, width - 64),
       1.28 * height / Math.max(100, height - 128)) / (2 * tangent);
-    const target = new Vector3((ampX + .38 - .19) / 2, .57, AMP_LOCAL[2] / 2);
-    const position = target.clone().add(new Vector3(ACADEMIC_OFFICE ? (width < 760 ? .18 : 0) : distance * .62, distance * (ACADEMIC_OFFICE ? .27 : .18), distance));
+    const target = new Vector3((max[0] + min[0]) / 2, .57, AMP_LOCAL[2] / 2);
+    const position = target.clone().add(new Vector3(ACADEMIC_OFFICE ? (width < 760 ? .18 : 0) : distance * .62, ACADEMIC_OFFICE ? Math.max(.58, distance * .27) : distance * .18, distance));
     corner.current.updateWorldMatrix(true, false);
     setInspection({ id: 'music-corner', position: corner.current.localToWorld(position).toArray(), target: corner.current.localToWorld(target).toArray() });
   }, [editing, setInspection, width, height]);

@@ -59,11 +59,13 @@ export function leadCurve() {
     start, start.clone().addScaledVector(stratAxis, .017),
     new Vector3(.193,.118,.066), new Vector3(.206,.052,.076), new Vector3(.214,.014,.092),
     new Vector3(.226,.0045,.116), new Vector3(.257,.00365,.150),
-    new Vector3(.332,.00365,.174), new Vector3(.425,.00365,.142), new Vector3(.464,.00365,.059),
-    new Vector3(.449,.00365,-.029), new Vector3(.389,.00365,-.093), new Vector3(.304,.00365,-.106),
-    new Vector3(.237,.00365,-.087), new Vector3(.205,.0055,-.092),
-    new Vector3(.187,.022,-.108), new Vector3(end.x,.093,-.128),
-    new Vector3(end.x,.259,-.134), new Vector3(end.x,.322,-.151),
+    new Vector3(.24,.00365,.213), new Vector3(.15,.00365,.239),
+    new Vector3(-.17,.00365,.192), new Vector3(-.35,.00365,.133),
+    new Vector3(-.47,.00365,.165), new Vector3(-.59,.00365,.226),
+    new Vector3(end.x+.28,.00365,end.z+.062), new Vector3(end.x+.16,.00365,end.z+.056),
+    new Vector3(end.x+.12,.00365,end.z+.053), new Vector3(end.x+.092,.005,end.z+.051),
+    new Vector3(end.x+.049,.024,end.z+.046), new Vector3(end.x+.012,.108,end.z+.035),
+    new Vector3(end.x,.263,end.z+.042), new Vector3(end.x,.322,end.z+.034),
     end.clone().addScaledVector(forward,.015), end,
   ]);
 }

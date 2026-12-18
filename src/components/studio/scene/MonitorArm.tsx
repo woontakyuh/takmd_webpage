@@ -22,7 +22,8 @@ const pivot = behindPanel(0, 0, plateDepth)[1];
 const hingeDepth = plateDepth + .007 + .018 + .029;
 const clampWidth = .116;
 const clamp = -(M4_MAC_MINI.size[0] / 2 + .03 + clampWidth / 2);
-const elbow = clamp / 2;
+// Fold sideways along the back of the display to clear the aisle.
+const elbow = -.275;
 const baseHeight = .146;
 const elbowHeight = (baseHeight + pivot) / 2;
 const back = DESKER.centerZ - DESKER.depth / 2 + ROOM.monitor.position[2] - ROOM.desk.position[2] + .011668;
@@ -33,7 +34,7 @@ const MINI_REAR_Z = ROOM.macMini.position[2] + ROOM.monitor.position[2] - ROOM.d
 export const MONITOR_ARM = {
   deskEdgeContact: [clamp, 0, back],
   basePivot: [clamp, baseHeight, back],
-  elbowPivot: [elbow, elbowHeight, back - .212],
+  elbowPivot: [elbow, elbowHeight, back - .072],
   vesaPivot: behindPanel(0, 0, hingeDepth),
   vesaPlate: behindPanel(0, 0, plateDepth),
   miniDisplayPort: [miniX - 0.0015, MINI_REAR_Y, MINI_REAR_Z],

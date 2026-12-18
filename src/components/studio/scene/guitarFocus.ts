@@ -1,4 +1,4 @@
-import type { Material } from 'three';
+import { type Material, NoBlending, NormalBlending } from 'three';
 import type { RenderTier } from './renderTier';
 
 export function guitarDetailUrl(phone: boolean, tier: RenderTier) {
@@ -14,6 +14,7 @@ export function guitarMix(previous: number, focused: boolean, reducedMotion: boo
 
 export function setDetailOpacity(material: Material, mix: number) {
   const translucent = mix < 1;
+  material.blending = translucent ? NormalBlending : NoBlending;
   if (material.transparent !== translucent) {
     material.transparent = translucent;
     material.depthWrite = !translucent;
