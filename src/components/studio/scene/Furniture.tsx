@@ -1,3 +1,4 @@
+import { bookBar } from './officeFinishes';
 import { LoungeBar } from './LoungeBar';
 import { Movable } from './Movable';
 import { OfficeChair } from './OfficeChair';
@@ -14,7 +15,7 @@ export function Furniture({ lamp, barPower, night, reducedMotion, selected, onAw
       <Movable id="chair"><group position={[...chair.position]} rotation={[0, chair.rotation, 0]}>
         <OfficeChair night={night} reducedMotion={reducedMotion} />
       </group></Movable>
-      <LoungeBar power={barPower} reducedMotion={reducedMotion} />
+      {!bookBar && <LoungeBar power={barPower} reducedMotion={reducedMotion} />}
       <OfficeStorage wood={wood} lamp={lamp} selected={selected} reducedMotion={reducedMotion} onAwardPhoto={onAwardPhoto} />
     </group>
   );

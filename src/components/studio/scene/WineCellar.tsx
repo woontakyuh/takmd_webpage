@@ -1,3 +1,5 @@
+import { bookBar } from './officeFinishes';
+import { BookBar } from './BookBar';
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import { Html } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
@@ -42,20 +44,41 @@ function rackWash() {
   return map;
 }
 
-export function WineCellar({ lamp, reducedMotion }: { lamp: number; reducedMotion: boolean }) {
+type Props = { lamp: number; reducedMotion: boolean };
+export function WineCellar(props: Props) {
+  return (
+    <>
+      <CellarSection {...props} cold />
+      {bookBar && <CellarSection {...props} cold={false} />}
+    </>
+  );
+}
+
+function CellarSection({ lamp, reducedMotion, cold }: Props & { cold: boolean }) {
   const { inspection, setInspection } = useSceneInspection();
-  const open = inspection?.id === 'wine-cellar';
+  const open = inspection?.id === (cold ? 'wine-cellar' : 'book-spirits');
   const [selected, select] = useState(-1);
   const aspect = useThree((s) => s.size.width / s.size.height);
-  const approach = () => {
+  const show = (wine: boolean) => {
     const distance = Math.max(0.99, 0.71 / (aspect * Math.tan(((aspect < 1 ? 30 : 21) * Math.PI) / 180)));
-    setInspection({
-      id: 'wine-cellar',
-      collection: true,
-      position: onLibrary([certificateBay, 1.085, 2.88 - distance]),
-      target: onLibrary([certificateBay, 0.522, 3.001]),
-    });
+    const spiritsDistance = Math.max(aspect < 1 ? 1.89 : 2.13, distance);
+    setInspection(
+      wine
+        ? {
+            id: 'wine-cellar',
+            collection: true,
+            position: onLibrary([certificateBay, 1.085, 2.88 - distance]),
+            target: onLibrary([certificateBay, 0.522, 3.001]),
+          }
+        : {
+            id: 'book-spirits',
+            collection: true,
+            position: onLibrary([certificateBay, 1.57, 2.94 - spiritsDistance]),
+            target: onLibrary([certificateBay, 1.5, 3.04]),
+          },
+    );
   };
+  const approach = () => show(cold);
   const close = useCallback(() => setInspection(null), [setInspection]);
   const choose = (i: number) => select((prev) => (prev === i ? -1 : i));
   const door = useSceneAction({ disabled: !!inspection && !open, onActivate: open ? close : approach });
@@ -74,64 +97,74 @@ export function WineCellar({ lamp, reducedMotion }: { lamp: number; reducedMotio
     window.addEventListener('keydown', escape, true);
     return () => window.removeEventListener('keydown', escape, true);
   }, [open, selected, close]);
-  const wash = useMemo(rackWash, []);
-  useEffect(() => () => wash.dispose(), [wash]);
-  const power = 0.24 + lamp * 0.48 + (open ? 0.48 : 0);
+  const wash = useMemo(() => (cold ? rackWash() : null), [cold]);
+  useEffect(() => () => wash?.dispose(), [wash]);
+  const power = (cold ? 0.24 : 0.38) + lamp * 0.48 + (open ? 0.48 : 0);
   return (
-    <group name="Wine Cellar" position={[certificateBay, 0, 3.08]} rotation-y={Math.PI}>
-      <group name="Smoked glass doors" {...door.handlers}>
-        {sides.map((s) => (
-          <CellarDoor
-            key={s}
-            position={[s * 0.576, 0.526, 0.193]}
-            angle={s * 1.86}
-            open={open}
-            reducedMotion={reducedMotion}
-          >
-            <group position-x={-s * 0.287}>
-              <mesh name="Smoked glass">
-                <boxGeometry args={[0.556, 0.493, 0.005]} />
-                <meshStandardMaterial
-                  color="#352e29"
-                  roughness={0.18}
-                  metalness={0.38}
-                  transparent
-                  opacity={0.41}
-                  depthWrite={false}
-                />
-              </mesh>
-              {sides.map((sign) => (
-                <group key={sign}>
-                  <mesh position-x={sign * 0.28}>
-                    <boxGeometry args={[0.014, 0.517, 0.018]} />
-                    <meshStandardMaterial {...steel} />
+    <group name={cold ? 'Wine Cellar' : 'Book spirits'} position={[certificateBay, 0, 3.08]} rotation-y={Math.PI}>
+      {!cold && (
+        <group name="Spirits cabinet" {...door.handlers}>
+          <BookBar power={power} open={open} reducedMotion={reducedMotion} />
+        </group>
+      )}
+      {cold && (
+        <>
+          <group name="Smoked glass doors" {...door.handlers}>
+            {sides.map((s) => (
+              <CellarDoor
+                key={s}
+                position={[s * 0.576, 0.526, 0.193]}
+                angle={s * 1.86}
+                open={open}
+                reducedMotion={reducedMotion}
+              >
+                <group position-x={-s * 0.287}>
+                  <mesh name="Smoked glass">
+                    <boxGeometry args={[0.556, 0.493, 0.005]} />
+                    <meshStandardMaterial
+                      color="#352e29"
+                      roughness={0.18}
+                      metalness={0.38}
+                      transparent
+                      opacity={0.41}
+                      depthWrite={false}
+                    />
                   </mesh>
-                  <mesh position-y={sign * 0.251}>
-                    <boxGeometry args={[0.548, 0.015, 0.018]} />
+                  {sides.map((sign) => (
+                    <group key={sign}>
+                      <mesh position-x={sign * 0.28}>
+                        <boxGeometry args={[0.014, 0.517, 0.018]} />
+                        <meshStandardMaterial {...steel} />
+                      </mesh>
+                      <mesh position-y={sign * 0.251}>
+                        <boxGeometry args={[0.548, 0.015, 0.018]} />
+                        <meshStandardMaterial {...steel} />
+                      </mesh>
+                    </group>
+                  ))}
+                  <mesh position={[-s * 0.248, 0, 0.012]}>
+                    <boxGeometry args={[0.012, 0.193, 0.014]} />
                     <meshStandardMaterial {...steel} />
                   </mesh>
                 </group>
-              ))}
-              <mesh position={[-s * 0.248, 0, 0.012]}>
-                <boxGeometry args={[0.012, 0.193, 0.014]} />
-                <meshStandardMaterial {...steel} />
-              </mesh>
-            </group>
-          </CellarDoor>
-        ))}
-      </group>
-      <mesh position={[0, 0.526, -0.162]}>
-        <planeGeometry args={[1.164, 0.53]} />
-        <meshBasicMaterial map={wash} toneMapped={false} color={[power, power, power]} />
-      </mesh>
-      {[0.538, 0.789].map((y) => (
-        <mesh key={y} position={[0, y, 0.133]}>
-          <boxGeometry args={[1.11, 0.005, 0.017]} />
-          <meshStandardMaterial color="#dcb888" emissive="#ffbf74" emissiveIntensity={power * 2.1} />
-        </mesh>
-      ))}
+              </CellarDoor>
+            ))}
+          </group>
+          <mesh position={[0, 0.526, -0.162]}>
+            <planeGeometry args={[1.164, 0.53]} />
+            <meshBasicMaterial map={wash!} toneMapped={false} color={[power, power, power]} />
+          </mesh>
+          {[0.538, 0.789].map((y) => (
+            <mesh key={y} position={[0, y, 0.133]}>
+              <boxGeometry args={[1.11, 0.005, 0.017]} />
+              <meshStandardMaterial color="#dcb888" emissive="#ffbf74" emissiveIntensity={power * 2.1} />
+            </mesh>
+          ))}
+        </>
+      )}
       <CellarBottles
-        cold
+        loadPrints={open || (bookBar && (inspection?.id === 'wine-cellar' || inspection?.id === 'book-spirits'))}
+        cold={cold}
         power={power}
         selected={selected}
         open={open}
@@ -140,11 +173,23 @@ export function WineCellar({ lamp, reducedMotion }: { lamp: number; reducedMotio
         choose={choose}
       />
       {!inspection && (
-        <Html center position-y={0.526} style={{ pointerEvents: 'none' }}>
-          <button className="whisky-lecture-trigger" aria-label="Open wine cellar" onClick={approach} />
+        <Html center position-y={cold ? 0.526 : 1.5} style={{ pointerEvents: 'none' }}>
+          <button
+            className="whisky-lecture-trigger"
+            aria-label={cold ? 'Open wine cellar' : 'Open drinks cabinet'}
+            onClick={approach}
+          />
         </Html>
       )}
-      {open && <CellarCatalog cold selected={selected} choose={choose} close={close} />}
+      {open && (
+        <CellarCatalog
+          cold={cold}
+          switchSection={bookBar ? () => show(!cold) : undefined}
+          selected={selected}
+          choose={choose}
+          close={close}
+        />
+      )}
     </group>
   );
 }

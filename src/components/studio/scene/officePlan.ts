@@ -1,9 +1,11 @@
+import { bookBar } from './officeFinishes';
 import type { CameraPose, Point } from './config';
 
 // Keep the cabinets behind the front of the console so they cannot mask
 // the receiver from the door. A wider baseline moves the listening point back.
-export const speakerHalfSpan = 1.485;
-export const speakerZ = 3.04;
+export const speakerZ = bookBar ? 3.06 : 3.04;
+// Preserve the sofa centre and the equilateral listening triangle.
+export const speakerHalfSpan = 1.485 + (speakerZ - 3.04) / Math.sqrt(3);
 export const sofaCenter = speakerZ - Math.sqrt(3) * speakerHalfSpan;
 export const coffeeGap = .425;
 export const deskAdvance = .55;
@@ -56,5 +58,5 @@ export const wallFinish = '#d8d3ca';
 export const entry = { hinge: 3.24, width: .90, height: 2.28, casing: .042 } as const;
 export const switchZ = entry.hinge - entry.width - entry.casing - .112;
 export const guitarYaw = -Math.PI / 2;
-export const guitarPosition = [2.41, .0185, 2.26] as const;
-export const ampPosition = [2.425, .0185, 1.365] as const;
+export const guitarPosition = [2.41, .0185, bookBar ? 2.61 : 2.26] as const;
+export const ampPosition = [2.425, .0185, bookBar ? 1.83 : 1.365] as const;

@@ -7,6 +7,7 @@ import { useSceneAction } from './useSceneAction';
 
 export function CellarBottles({
   cold = false,
+  loadPrints,
   power,
   selected,
   open,
@@ -15,6 +16,7 @@ export function CellarBottles({
   choose,
 }: {
   cold?: boolean;
+  loadPrints?: boolean;
   power: number;
   selected: number;
   open: boolean;
@@ -36,7 +38,7 @@ export function CellarBottles({
     invalidate();
   }, [selected, rack, invalidate]);
   useEffect(() => {
-    if (!open) return;
+    if (!(loadPrints ?? open)) return;
     let active = true;
     prints()
       .then((image) => {
@@ -51,7 +53,7 @@ export function CellarBottles({
     return () => {
       active = false;
     };
-  }, [open, map, invalidate]);
+  }, [loadPrints, open, map, invalidate]);
   const light = 0.85 + power * 0.28;
   return (
     <mesh

@@ -15,7 +15,47 @@ export function outline(b: Bottle) {
   return path;
 }
 
-// The closed-door texture contains only 24 measured colour samples per product.
+// Front label bounds in the measured 96-unit bottle portraits. The closed
+// cabinet uses the catalogue lettering until the visitor opens either section.
+const labels = [
+  [42, 72],
+  [52, 86],
+  [25, 81],
+  [67, 88],
+  [42, 64],
+  [52, 78],
+  [40, 76],
+  [42, 80],
+  [39, 78],
+  [29, 82],
+  [37, 80],
+  [59, 86],
+  [44, 66],
+  [46, 81],
+  [42, 75],
+  [72, 88],
+  [59, 86],
+  [58, 89],
+  [34, 81],
+  [38, 74],
+  [38, 76],
+  [37, 80],
+  [40, 77],
+  [40, 79],
+  [37, 79],
+  [36, 69],
+  [40, 68],
+  [40, 69],
+  [51, 80],
+  [57, 80],
+  [40, 85],
+  [57, 83],
+  [64, 84],
+  [60, 90],
+  [63, 89],
+  [49, 89],
+];
+
 export function preview(bottles: Bottle[]) {
   const canvas = document.createElement('canvas');
   canvas.width = 128 * cols;
@@ -31,6 +71,21 @@ export function preview(bottles: Bottle[]) {
       c.fillStyle = 'rgb(' + [0, 1, 2].map((d) => strip.charCodeAt(i * 3 + d)).join(',') + ')';
       c.fillRect(x, y + i * 4, 32, 4);
     }
+    const [start, end] = labels[index];
+    const row = Math.floor((start + end) / 8);
+    const ink = strip.charCodeAt(3 * row + 1) > 129 ? '#342118' : '#f6e6c2';
+    c.save();
+    c.translate(x + 16, y + start);
+    c.textAlign = 'center';
+    c.fillStyle = ink;
+    c.font = 'bold 4px Georgia';
+    c.fillText(b.name.split(' ')[0], 0, (end - start) * 0.5, 22);
+    c.font = '2.5px Georgia';
+    c.fillText(b.vintage ?? b.style, 0, (end - start) * 0.76, 20);
+    c.fillStyle = '#d4ae62';
+    c.fillRect(-9, 0.3, 18, 0.42);
+    c.fillRect(-9, end - start - 0.45, 18, 0.42);
+    c.restore();
     const shade = c.createLinearGradient(x, 0, x + 32, 0);
     shade.addColorStop(0, '#100800a0');
     shade.addColorStop(0.2, '#fff7e840');

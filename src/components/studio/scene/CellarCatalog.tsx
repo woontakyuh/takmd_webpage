@@ -1,7 +1,7 @@
 import { Html } from '@react-three/drei';
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import type { Object3D } from 'three';
-import { chilled, isPinned, spirits, type Bottle } from './cellarLayout';
+import { chilled, isPinned, spirits, slot, type Bottle } from './cellarLayout';
 import { portrait, prints } from './cellarPrint';
 import './cellar.css';
 
@@ -27,17 +27,19 @@ function Portrait({ bottle }: { bottle: Bottle }) {
 
 export function CellarCatalog({
   cold = false,
+  switchSection,
   selected,
   choose,
   close,
 }: {
   cold?: boolean;
+  switchSection?: () => void;
   selected: number;
   choose: (i: number) => void;
   close: () => void;
 }) {
   const list = cold ? chilled : spirits;
-  const title = cold ? 'Wine Cellar' : 'Glass vitrine';
+  const title = switchSection ? (cold ? 'Wine' : 'Spirits') : cold ? 'Wine Cellar' : 'Glass vitrine';
   const b = list[selected];
   const back = () => choose(-1);
   return (
@@ -45,13 +47,18 @@ export function CellarCatalog({
       <section
         className="bar-catalog cellar"
         aria-label={title}
-        data-panel-right={(cold && selected % 10 < 5) || undefined}
+        data-panel-right={(b && slot(selected, cold)[0] < 0) || undefined}
         onPointerDown={(e) => e.stopPropagation()}
       >
         <header>
           <span>
             {title} <small> / {list.length}</small>
           </span>
+          {switchSection && (
+            <button className="cellar-switch" onClick={switchSection}>
+              {cold ? 'Spirits ↑' : 'Wine ↓'}
+            </button>
+          )}
           <button aria-label="Close cabinet" onClick={close}>
             Close ×
           </button>

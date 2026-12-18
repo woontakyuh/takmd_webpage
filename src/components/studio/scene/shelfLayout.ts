@@ -1,3 +1,4 @@
+import { bookBar } from './officeFinishes';
 import { lipHeight, shelfLighting } from './shelfLighting';
 import { artDisplay } from './officeFinishes';
 import { floorHeight, wardrobePosts } from './officePlan';
@@ -38,6 +39,14 @@ export const certificateBay = (niche.center + divisions[6]) / 2;
 export const [paintingX, canvasX] = artDisplay === 'shelf'
   ? centeredRow(artBay, [.42, .315], .08) : centeredRow(artBay, [.42, .42], .15);
 export function artworkMount(x: number, height: number, thickness: number) {
+  if (bookBar) {
+    // Put the artwork on the same plane as its neighbours to keep the
+    // certificates clear even in the oblique group inspection.
+    const base = height > .5 ? niche.top : printLevel;
+    const scale = height > .5 ? .48 : .53;
+    const rise = scale * (height * Math.cos(.09) + thickness * Math.sin(.09)) / 2;
+    return { position: [artBay-.459, base+rise, 3.087] as Point, tilt: -.09 };
+  }
   const wall = artDisplay === 'wall';
   const y = wall ? 1.84 : artDisplay === 'ledge' ? 1.545 + height / 2 : 1.7105;
   // The 80 mm library wall is centred at x = -2.76. Leave a 4 mm
@@ -45,8 +54,9 @@ export function artworkMount(x: number, height: number, thickness: number) {
   const z = wall ? 3.296 - thickness / 2 : 3.061;
   return { position: [x, y, z] as [number, number, number], tilt: wall ? 0 : -.09 };
 }
-export const upperPrints = centeredRow(certificateBay, [.210, .154, .210, .210], .062);
-export const lowerPrints = centeredRow(certificateBay, [.154, .154, .210, .140], .062);
+const documentCenter = bookBar ? artBay+.129 : certificateBay;
+export const upperPrints = bookBar ? centeredRow(documentCenter,[.184,.134,.184,.184],.048) : centeredRow(certificateBay, [.210, .154, .210, .210], .062);
+export const lowerPrints = bookBar ? centeredRow(documentCenter,[.134,.134,.184,.122],.066) : centeredRow(certificateBay, [.154, .154, .210, .140], .062);
 
 export type Part = { position: Point; size: Point; color: string; axis?: 'x' | 'z'; tilt?: number; roll?: number };
 

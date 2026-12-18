@@ -1,3 +1,4 @@
+import { bookBar } from './officeFinishes';
 import { useOfficeTextures } from './officeTextures';
 import { Html } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
@@ -44,7 +45,7 @@ export function TexturedArtwork() {
   const { handlers } = useCabinetAction({ disabled: editing || active, onActivate: approach });
   useEffect(() => { if (active) approach(); }, [active, approach]);
   return <group ref={group} name="SZQ Gallery textured canvas, 2020"
-    position={mount.position} scale={artDisplay === 'shelf' ? .75 : 1} rotation={[mount.tilt, Math.PI, 0, 'YXZ']} {...handlers}>
+    position={mount.position} scale={bookBar ? .48 : artDisplay === 'shelf' ? .75 : 1} rotation={[mount.tilt, Math.PI, 0, 'YXZ']} {...handlers}>
     <Block size={[WIDTH, HEIGHT, DEPTH]} color={PALETTE.paperLight} radius={.001} roughness={.96} />
     <mesh name="Original SZQ canvas paint and signature" position={[0, 0, DEPTH / 2 + .0008]} castShadow receiveShadow>
       <planeGeometry args={[WIDTH, HEIGHT, 48, 64]} />

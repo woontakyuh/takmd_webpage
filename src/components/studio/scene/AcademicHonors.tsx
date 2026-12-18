@@ -1,3 +1,4 @@
+import { bookBar } from './officeFinishes';
 import { useCollectionTextures } from './officeTextures';
 import { useEffect, useMemo } from 'react';
 import { SRGBColorSpace } from 'three';
@@ -46,13 +47,13 @@ export function AcademicHonors({ wood, onAwardPhoto, selected, reducedMotion }: 
       const y = top ? printLevel : niche.top;
       const item = top ? ADDITIONAL_DOCUMENTS[index].item : CREDENTIAL_ITEMS[index - 4];
       return <CollectionInspectionItem key={frame.id} item={item}>
-        <group position={[x, y, 3.075]} scale={.65}>
+        <group position={[x, y, 3.075]} scale={bookBar ? .56 : .65}>
           <AcademicPrint frame={frame} source={sources[index]} />
         </group>
       </CollectionInspectionItem>;
     })}
     <CollectionInspectionItem item={SNU_MASTERS_ITEM}>
-      <group position={[lowerPrints[3], niche.top, 3.075]} rotation={[0, Math.PI, 0]} scale={.65}><SnuMastersPlaque wood={wood} /></group>
+      <group position={[lowerPrints[3], niche.top, 3.075]} rotation={[0, Math.PI, 0]} scale={bookBar ? .56 : .65}><SnuMastersPlaque wood={wood} /></group>
     </CollectionInspectionItem>
     {trophies.map((trophy, index) => <CollectionInspectionItem key={AWARD_ITEMS[index].id} item={AWARD_ITEMS[index]}>
       <group position={[plaqueX[index], printLevel, 3.115]} rotation={[0, Math.PI, 0]} scale={.70}>{trophy}</group>

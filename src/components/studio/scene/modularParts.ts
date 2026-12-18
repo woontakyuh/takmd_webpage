@@ -1,3 +1,4 @@
+import { bookBar } from './officeFinishes';
 import { chilled, dimensions, slot } from './cellarLayout';
 import { shelfLighting } from './shelfLighting';
 import { artDisplay } from './officeFinishes';
@@ -38,7 +39,14 @@ export function modularParts() {
       joints.push({position:[x,y,3.179],size:[.007,.007,.007],color:chrome});
     }
   }
-  for (const x of [certificateBay,artBay]) {
+  if (bookBar) {
+    shelf(artBay,1.216,top,printLevel,.31);
+    shelf(artBay,1.216,printLevel,niche.top,.31);
+    // Walnut carcass shares the wine bay's posts and its front plane.
+    board([certificateBay,1.52,3.258],[1.168,1.39,.024],'#55321e');
+    for (const sign of [-1,1]) board([certificateBay+sign*.595,1.52,3.079],[.024,1.392,.397],'#69452f');
+    for (const y of [1.267,1.712,top]) board([certificateBay,y-.012,3.08],[1.168,.024,.389],'#765037');
+  } else for (const x of [certificateBay,artBay]) {
     shelf(x,1.216,top,x === artBay ? niche.top : printLevel,.31);
     if (x === certificateBay) shelf(x,1.216,printLevel,niche.top,.31);
   }
@@ -86,21 +94,22 @@ export function modularParts() {
   // Each upper panel and light ends at the shared upright. The front
   // post sits behind the glass joint, clear of both doors and their tracks.
   const half = (niche.width - .033) / 2;
-  for (const side of [-1,1]) shelf(niche.center + side * half / 2, half, niche.top, niche.base, .42, 3.276);
+  for (const side of bookBar ? [-1] : [-1,1]) shelf(niche.center + side * half / 2, half, niche.top, niche.base, .42, 3.276);
   const height = niche.top - .028 - niche.base;
   const mid = niche.base + height / 2;
   tube([niche.center,mid,2.892],niche.postRadius,height);
   board([niche.center,mid,3.048],[niche.sideThickness,height,.284]);
-  backs.push({position:[niche.center,1.15,3.282],size:[niche.width-.06,.66,.012],color:'#aa9784'});
-  if (artDisplay === 'ledge') {
+  backs.push({position:[bookBar ? artBay : niche.center,1.15,3.282],size:[bookBar ? 1.20 : niche.width-.06,.66,.012],color:'#aa9784'});
+  if (!bookBar && artDisplay === 'ledge') {
     board([artBay,1.522,3.073],[1.12,.044,.195]);
     board([artBay,1.562,2.984],[1.12,.036,.017]);
   }
 
   for (const side of [-1,1]) {
     const x=niche.center+side*(niche.width/2-.026);
-    board([x,mid,niche.depth],[niche.sideThickness,height,.415]);
-    panels.push({position:[niche.center,1.149+side*.319,2.857],size:[2.47,.013,.026],color:'#8e928a'});
+    if (!bookBar || side<0) board([x,mid,niche.depth],[niche.sideThickness,height,.415]);
+    panels.push({position:[bookBar ? artBay : niche.center,1.149+side*.319,2.857],size:[bookBar ? 1.206 : 2.47,.013,.026],color:'#8e928a'});
+    if (bookBar && side===1) continue;
     tube([niche.center+side*1.142,1.14,2.843],.008,.128);
     for (const h of [1.08,1.20]) tube([niche.center+side*1.142,h,2.85],.006,.019,'z');
   }

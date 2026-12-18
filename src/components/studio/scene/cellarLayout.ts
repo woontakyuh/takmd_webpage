@@ -1,3 +1,4 @@
+import { bookBar } from './officeFinishes';
 import catalog from '../../../data/cellar-public.json';
 import measured from './cellarProfiles.json';
 
@@ -37,6 +38,17 @@ export function dimensions(b: Bottle) {
 
 export function slot(i: number, cold: boolean) {
   if (cold) return [((i % 10) - 4.5) * 0.112, i < 10 ? 0.619 : 0.405, -0.152] as const;
+  if (bookBar) {
+    // Read left to right. Leave the last lower slot for the Glencairn pair.
+    const rows = [
+      [8, 9, 10, 2, 13],
+      [6, 14, 0, 3, 5, 12],
+      [1, 7, 4, 11, 15, 16],
+    ];
+    const row = rows.findIndex((indices) => indices.includes(i));
+    const column = rows[row].indexOf(i);
+    return [(column - 2.5) * 0.185, [0.82, 1.267, 1.712][row], 0.032] as const;
+  }
   if (i < 3) return [[-0.064, -0.127, -0.013][i], 1.292, i ? -0.112 : 0.052] as const;
   const level = Math.floor((i - 3) / 5);
   const index = (i - 3) % 5;

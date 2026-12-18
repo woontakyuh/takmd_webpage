@@ -47,3 +47,8 @@
     right: 4%;
   }
 }
+
+.bar-catalog.cellar .cellar-switch { background: #503523; color: #fff8ef; border-radius: 24px; }
+@media(max-width: 440px) {
+  .bar-catalog.cellar header:has(.cellar-switch) { top: 69px; left: 50%; right: auto; transform: translateX(-50%); }
+}
