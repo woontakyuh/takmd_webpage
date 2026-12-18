@@ -1,4 +1,4 @@
-import { clearWidth, halfBay } from './cellarWidth';
+import { clearWidth } from './cellarWidth';
 import catalog from '../../../data/cellar-public.json';
 import measured from './cellarProfiles.json';
 
@@ -38,7 +38,7 @@ export function dimensions(b: Bottle) {
 
 export const spiritLevels = [0.82, 1.268, 1.728, 2.2185] as const;
 export const riserHeight = 0.038;
-export const trayCenter = [halfBay ? -0.22 : -0.265, spiritLevels[0], 0.035] as const;
+export const trayCenter = [-0.22, spiritLevels[0], 0.035] as const;
 export const trayWidth = 0.139;
 
 // Measured atlas ID -> level, lateral offset and depth in mm. Back-row
