@@ -4,7 +4,7 @@ import { WHISKY_BOTTLE_INFO } from './WhiskyBottleInfo';
 import { bottlePath } from './loungeFinish';
 import { useIdleDetail } from './motionIdle';
 
-export default function LoungeBottleDetail({ index, back }: { index: number; back: () => void }) {
+export default function LoungeBottleDetail({ index }: { index: number }) {
   const [decoded, setDecoded] = useState(false);
   const ready = useIdleDetail(true);
   const info = WHISKY_BOTTLE_INFO[WHISKY_BOTTLES[index].image];
@@ -25,10 +25,11 @@ export default function LoungeBottleDetail({ index, back }: { index: number; bac
         <small>
           {info.origin} · {info.strength} · {info.volume}
         </small>
-        <h2>{info.brand}</h2>
+        <h3>{info.brand}</h3>
         <strong>{info.expression}</strong>
+        <p>{info.style} · {info.age}</p>
+        <p>{info.story}</p>
         <p>{info.character}</p>
-        <button onClick={back}>Return bottle</button>
       </div>
     </article>
   );

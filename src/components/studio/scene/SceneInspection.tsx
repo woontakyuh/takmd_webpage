@@ -6,6 +6,7 @@ export type SceneInspection = {
   readonly id: string;
   readonly seat?: 'sofa' | 'eames';
   readonly collection?: boolean;
+  readonly onArrive?: () => void;
   readonly offsetX?: number;
   readonly offsetY?: number;
   readonly position: Point;

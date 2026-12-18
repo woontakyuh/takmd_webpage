@@ -1,88 +1,74 @@
 .bar-catalog {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
-  color: #34251d;
-  font:
-    14px/1.4 'Inter Variable',
-    sans-serif;
-}
-.bar-catalog :is(header, nav, article) {
+  top: 50%;
+  left: 4%;
+  transform: translateY(-50%);
+  width: min(35%, 395px);
+  max-height: 90%;
+  overflow: auto;
+  box-sizing: border-box;
   pointer-events: auto;
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #f9f5eced;
+  padding: 16px 20px 20px;
+  background: #fcf8f0f7;
   border: 1px solid #47341d26;
-  border-radius: 14px;
+  border-radius: 15px;
+  color: #34251d;
   box-shadow: 0 6px 25px #2717071f;
+  font: 14px/1.45 'Inter Variable', sans-serif;
 }
 .bar-catalog header {
-  top: 4%;
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 24px;
-  padding: 5px 6px 5px 18px;
-  font:
-    italic 23px Georgia,
-    serif;
-  white-space: nowrap;
+  gap: 8px;
 }
-.bar-catalog nav {
-  bottom: 5%;
-  max-width: 94%;
-  display: flex;
-  justify-content: center;
-  padding: 5px;
-  gap: 3px;
-  flex-wrap: wrap;
-  width: max-content;
+.bar-catalog h2, .bar-catalog h3 {
+  margin: 0;
+  font: 26px/1.12 Georgia, serif;
 }
+.bar-catalog h2 { margin-right: auto; font-style: italic; }
+.bar-catalog h3 { margin: 8px 0 4px; }
+.bar-catalog p { margin: 9px 0; }
+.bar-catalog > p { margin: 3px 0 0; }
 .bar-catalog button {
-  font:
-    500 13px 'Inter Variable',
-    sans-serif;
-  min-height: 42px;
-  padding: 7px 13px;
+  font: 500 13px 'Inter Variable', sans-serif;
+  min-height: 40px;
+  padding: 6px 12px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 9px;
+  white-space: nowrap;
   color: inherit;
-  background: #70472609;
+  background: #7047260e;
   cursor: pointer;
 }
-.bar-catalog button[aria-pressed='true'],
-.bar-catalog article button {
+.bar-catalog nav button:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.bar-catalog nav button:focus-visible,
+.bar-catalog button[aria-pressed="true"] {
+  margin-top: 5px;
   background: #523c2d;
   color: white;
 }
 .bar-catalog small {
-  font:
-    500 11px 'Inter Variable',
-    sans-serif;
-  letter-spacing: 0.06em;
+  font: 500 11px/1.4 'Inter Variable', sans-serif;
+  letter-spacing: .04em;
 }
 .bar-catalog article {
   display: flex;
-  gap: 15px;
-  top: 48%;
-  left: 4%;
-  width: min(36%, 412px);
-  padding: 20px;
-  transform: translateY(-50%);
-  max-height: 58%;
-  overflow: auto;
-}
-.bar-catalog h2 {
-  font:
-    32px/1.12 Georgia,
-    serif;
-  margin: 8px 0 4px;
-}
-.bar-catalog p {
-  margin: 12px 0;
+  gap: 14px;
+  margin-top: 10px;
+  padding-top: 14px;
+  border-top: 1px solid #47341d26;
 }
 .bar-photo {
-  width: 27%;
+  width: 24%;
   flex: none;
   position: relative;
   min-height: 130px;
@@ -94,51 +80,33 @@
   height: 100%;
   object-fit: contain;
   mix-blend-mode: multiply;
-  transition: opacity 0.28s;
+  transition: opacity .28s;
+}
+@media (max-width: 950px) {
+  .bar-catalog { padding: 12px; font-size: 13px; }
+  .bar-catalog h2, .bar-catalog h3 { font-size: 21px; }
+  .bar-catalog button { font-size: 12px; padding: 5px 9px; }
 }
 @media (max-width: 759px) {
-  .bar-catalog nav {
-    bottom: 1.8%;
-    gap: 1px;
-  }
-  .bar-catalog button {
-    font-size: 12px;
-    padding: 5px 8px;
-  }
-  .bar-catalog article {
+  .bar-catalog {
+    left: 4%;
     top: auto;
-    bottom: 16%;
-    width: 92%;
-    max-height: 31%;
-    padding: 13px;
-    font-size: 12px;
-  }
-  .bar-catalog h2 {
-    font-size: 23px;
-  }
-  .bar-catalog header {
-    top: max(16px, env(safe-area-inset-top));
-    left: auto;
-    right: 14px;
     transform: none;
-    font-size: 18px;
-    gap: 10px;
-    padding: 0 4px 0 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: 92%;
+    max-height: 29%;
+    padding: 9px 15px 14px;
   }
+  .bar-catalog:has(article) { display: flex; flex-direction: column; }
+  .bar-catalog article { overflow-y: auto; margin-top: 4px; padding-top: 8px; }
+  .bar-photo { position: sticky; top: 0; min-height: 80px; }
 }
-
-@media (max-width: 360px) {
-  .bar-catalog header {
-    top: 74px;
-  }
+@media (max-width: 390px) {
+  .bar-catalog header { gap: 4px; }
+  .bar-catalog h2 { font-size: 18px; }
+  .bar-catalog button { padding: 5px 7px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bar-photo img {
-    transition: none;
-  }
+  .bar-photo img { transition: none; }
 }
-
-/* The first blurred shadow compiles a costly raster pass on SwiftShader. */
-html[data-tier='low'] .bar-catalog :is(header, nav, article) {
-  box-shadow: none;
-}
+html[data-tier='low'] .bar-catalog { box-shadow: none; }

@@ -313,7 +313,7 @@ function OfficeExperience(content: StudioContent) {
     : selected === 'spine' ? 'Exhibit spine'
     : null;
   const guidedTitle = guided.title;
-  const showOverviewReturn = Boolean(focused || selected || details || inspection || zoomed);
+  const showOverviewReturn = inspection?.id !== 'lounge-bar' && Boolean(focused || selected || details || inspection || zoomed);
 
   return <div className="studio" data-seat={inspection?.seat} data-entry={entry} data-desk-ready={ready} data-room-ready={roomReady} data-guided={guidedSection ?? undefined} data-night={lighting ? night : typeof document !== 'undefined' && document.querySelector('.studio')?.getAttribute('data-night') === 'true'} data-selected={selected ?? focused ?? (details ? 'details' : undefined)} data-reading={selected ?? undefined} data-approached={focused ?? undefined} data-inspecting={inspection?.seat ?? (inspection?.id === 'window' ? 'window' : inspection ? 'whisky' : undefined)} data-explored={explored} data-arranging={arrangement.editing}>
     <section className="studio-stage" aria-label="TakMD's office">

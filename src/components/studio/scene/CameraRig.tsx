@@ -96,7 +96,8 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   const screenFocused = selected === 'education' || selected === 'ai';
   const windowView = inspection?.id === 'window';
   const seat = inspection?.seat;
-  const cameraLocked = !!seat || windowView || !roomReady || editing || (reading && (selected === 'ai' || selected === 'research')) || Boolean(readingObject);
+  const cabinet = inspection?.id === 'lounge-bar';
+  const cameraLocked = cabinet || !!seat || windowView || !roomReady || editing || (reading && (selected === 'ai' || selected === 'research')) || Boolean(readingObject);
   const { camera, size, gl, raycaster, scene } = useThree();
   const phone = usePhone();
   const low = useRenderTier() === 'low';
@@ -166,7 +167,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   const previousAward = useRef(awardSubject);
   const previousTeaching = useRef(Boolean(tvTeachingPath));
   const userMoved = useRef(false);
-  const desiredFov = inspection?.id === 'lounge-bar' ? (compact ? 70 : 49) : seat ? 70 : windowView ? 2 * Math.atan(Math.min(Math.tan(91 * Math.PI / 360), .94 * size.height / size.width) / windowZoom) * 180 / Math.PI
+  const desiredFov = cabinet ? (compact ? 70 : 49) : seat ? 70 : windowView ? 2 * Math.atan(Math.min(Math.tan(91 * Math.PI / 360), .94 * size.height / size.width) / windowZoom) * 180 / Math.PI
     : (inspection?.collection || (ACADEMIC_OFFICE && selected === 'award-photo')) ? focusFov(null, compact, size.width, size.height)
     : ((selected === 'education' && tvTeachingPath) || (ACADEMIC_OFFICE && !selected && viewCommand.view === 2)) ? teachingWallFov(size.width, size.height)
       : selected === 'ai' ? monitorReadingFov(size.width, size.height)
@@ -183,8 +184,17 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
   // Keep their previous free-view shift separate for the return journey.
   const detailShift = useRef(0);
   const viewShift = inspection || selected || readingObject ? detailShift : shift;
-  useLayoutEffect(() => { detailShift.current = 0; }, [inspection, selected, readingObject, reading, viewCommand.sequence]);
   const translated = useRef(false);
+  // Inspecting the cabinet from a seat is nested. Preserve the actual head
+  // direction, zoom and lens shift independently of the standing pose.
+  const cabinetReturn = useRef<{ aim: Vector3; fov: number; shift: number; translated: boolean } | null>(null);
+  useLayoutEffect(() => {
+    if (cabinet && !cabinetReturn.current && controls.current) {
+      cabinetReturn.current = { aim: controls.current.target.clone(), fov: targetFov.current,
+        shift: detailShift.current, translated: translated.current };
+    }
+    detailShift.current = cabinet ? 0 : cabinetReturn.current?.shift ?? 0;
+  }, [inspection, selected, readingObject, reading, viewCommand.sequence]);
   const priorLens = useRef<{ shift: number; fov: number; translated: boolean } | null>(null);
   useLayoutEffect(() => { shift.current = 0; }, [viewCommand.sequence]);
   const initialPose = useRef(entry === 'seated' || entry === 'capture'
@@ -238,11 +248,12 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     if (camera instanceof PerspectiveCamera) { camera.fov = targetFov.current; camera.updateProjectionMatrix(); }
     orbit.update();
     transition.current = null;
+    if (value.kind === 'object') inspection?.onArrive?.();
     if (value.kind === 'intro') onEntryComplete();
     if (value.kind === 'return') savedFreePose.current = null;
     if (value.kind === 'restore-inspection') inspectionReturnPose.current = null;
     if (value.kind === 'restore-object') objectReturnPose.current = null;
-  }, [camera, onEntryComplete]);
+  }, [camera, inspection, onEntryComplete]);
 
   useLayoutEffect(() => {
     const orbit = controls.current;
@@ -355,21 +366,15 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       priorLens.current = { shift: shift.current, fov: targetFov.current, translated: translated.current };
       shift.current = 0;
     }
+    const fromCabinet = previousObject.current?.id === 'lounge-bar';
     previousObject.current = inspection;
     inspectionReturnPose.current = null;
     if (inspection) {
       if (!objectReturnPose.current) objectReturnPose.current = { position: camera.position.clone(), target: orbit.target.clone() };
       clearOrbitMomentum(camera, orbit);
       transition.current = { kind: 'object', position: new Vector3(...inspection.position), target: new Vector3(...inspection.target) };
-      if (low && inspection.id === 'lounge-bar' && camera instanceof PerspectiveCamera) {
-        // Keep the animated door and bottles on a stationary low-tier view.
-        camera.position.copy(transition.current.position);
-        orbit.target.copy(transition.current.target);
-        camera.fov = desiredFov;
-        camera.updateProjectionMatrix();
-        camera.lookAt(orbit.target);
-      }
-      if (low && seat && !reducedMotion) {
+      if (fromCabinet && cabinetReturn.current) transition.current.target.copy(cabinetReturn.current.aim);
+      if (low && seat && !reducedMotion && !fromCabinet) {
         // On slower devices start at the seat and settle onto the
         // cushion. A long flight across the room can stall the CPU rasterizer.
         transition.current.lift = { start: performance.now(), progress: 0 };
@@ -382,7 +387,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     } else if (objectReturnPose.current) {
       clearOrbitMomentum(camera, orbit);
       transition.current = {
-        kind: 'restore-object', translated: priorLens.current?.translated,
+        kind: 'restore-object', translated: cabinetReturn.current?.translated ?? priorLens.current?.translated,
         position: objectReturnPose.current.position.clone(), target: objectReturnPose.current.target.clone(),
       };
       if (low && priorLens.current && !reducedMotion) {
@@ -538,16 +543,14 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
       event.stopImmediatePropagation();
       down = undefined;
       if (dragged || event.type !== 'pointerup') return;
-      if (seat === 'sofa') {
-        // Hit the side cabinet or LP cube, including its invisible tap target. Other
-        // canvas taps stand up rather than activating an exhibit behind it.
+      if (seat || windowView) {
         aimAt(event.clientX, event.clientY);
         const cabinet = scene.getObjectByName('Lounge cabinet');
         if (cabinet && raycaster.intersectObject(cabinet, true).length) {
           canvas.dispatchEvent(new Event('office:seated-bar'));
           return;
         }
-        const cube = scene.getObjectByName('LP rack tap surface');
+        const cube = seat === 'sofa' && scene.getObjectByName('LP rack tap surface');
         if (cube && raycaster.intersectObject(cube, false).length) {
           canvas.dispatchEvent(new Event('office:seated-lp'));
           return;
@@ -624,7 +627,8 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
 
   useEffect(() => {
     if (!(camera instanceof PerspectiveCamera)) return;
-    targetFov.current = desiredFov;
+    targetFov.current = !cabinet && cabinetReturn.current ? cabinetReturn.current.fov : desiredFov;
+    if (!cabinet) cabinetReturn.current = null;
     if (priorLens.current && !inspection) {
       if (!selected && transition.current?.kind === 'restore-object') {
         targetFov.current = priorLens.current.fov;
@@ -782,7 +786,7 @@ export function CameraRig({ tvTeachingPath, selected, compact, reducedMotion, vi
     const orbit = controls.current;
     // The reader owns its HTML scroll surface. A drag on exposed canvas
     // beside it may still shift the view without orbiting the screen.
-    if (!orbit || !roomReady || editing || seat || windowView || !(camera instanceof PerspectiveCamera)) return;
+    if (!orbit || !roomReady || editing || seat || windowView || cabinet || !(camera instanceof PerspectiveCamera)) return;
     const controller = new AbortController();
     const options = { signal: controller.signal, capture: true };
     const delta = new Vector3(), vertical = new Vector3();
