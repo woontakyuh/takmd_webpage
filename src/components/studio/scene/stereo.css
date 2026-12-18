@@ -1,0 +1,131 @@
+.stereo-panel {
+  position: absolute;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  color: #302c25;
+  background: #f8f6f0f5;
+  box-shadow: 0 4px 16px #221a111a;
+  pointer-events: auto;
+}
+.stereo-panel select {
+  width: clamp(58px, calc(100vw - 310px), 288px);
+  height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: 14px var(--studio-sans);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.stereo-panel button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font: 600 14px var(--studio-sans);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.stereo-panel .office-music-volume { order: 1; }
+.stereo-panel .office-music-volume-popup {
+  top: auto;
+  bottom: calc(100% + 10px);
+  background: #f8f6f0;
+  padding: 10px 0;
+  border-radius: 8px;
+  --studio-muted: #454038;
+  --studio-line: #c7bfae;
+  --studio-light: #f8f6f0;
+}
+.stereo-error {
+  position: absolute;
+  top: calc(100% + 4px);
+  width: max-content;
+  padding: 6px 10px;
+  color: #302c25;
+  background: #f8f6f0;
+  font: 13px var(--studio-sans);
+}
+.stereo-panel .stereo-error { top: auto; bottom: 100%; }
+
+html[data-tier="low"] .stereo-panel select {
+  appearance: none;
+  border-radius: 0;
+  padding-right: 22px;
+}
+html[data-tier="low"] .stereo-panel::after {
+  content: "▾";
+  position: absolute;
+  left: calc(44px + clamp(58px, 100vw - 310px, 288px) - 8px);
+  pointer-events: none;
+}
+
+.receiver-targets { position: absolute; inset: 0 auto auto 0; }
+.receiver-targets > div {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 98%;
+  height: 44px;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+}
+.receiver-targets > [data-dial="loudness"] { width: 65%; }
+.receiver-targets span {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  pointer-events: none;
+  border-radius: 5px;
+  background: #26221df2;
+  color: #ffe4af;
+  padding: 5px 9px;
+  font: 13px var(--studio-sans);
+}
+.stereo-panel [aria-label="Receiver EQ"] { order: 1; }
+.receiver-eq {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  background: #f8f6f0;
+  border-radius: 10px;
+  padding: 8px 14px;
+  box-shadow: 0 4px 16px #221a1122;
+  font: 14px var(--studio-sans);
+  font-variant-numeric: tabular-nums;
+  max-height: calc(100dvh - 100px);
+  overflow: auto;
+}
+.stereo-panel:has(.office-music-volume-popup) .receiver-eq { display: none; }
+.receiver-eq label {
+  display: grid;
+  grid-template-columns: 62px 1fr 64px;
+  align-items: center;
+}
+.receiver-eq input { accent-color: #805932; height: 44px; width: min(38vw, 158px); margin: 0; }
+.receiver-eq span { text-align: right; }
+.stereo-panel .receiver-eq button { width: 100%; border-radius: 6px; background: #ebe6dd; }
+.stereo-panel .receiver-eq button[aria-pressed="true"] { background: #54381f; color: #ffde99; }
+@media (max-width: 370px) {
+  .stereo-panel { gap: 0; padding-inline: 2px; }
+  .stereo-panel select { width: calc(100vw - 270px); }
+}
+
+@media (min-width: 620px) and (max-height: 530px) {
+  .receiver-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+  .receiver-eq input { width: 124px; }
+  .receiver-eq button { grid-column: 1 / -1; }
+}

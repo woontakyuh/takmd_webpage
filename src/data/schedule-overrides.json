@@ -1,40 +1,198 @@
 {
-  "_comment": "Manual English overrides for Korean presentation entries. Keyed by YYYY-MM-DD. Each override may specify name, place, and/or topics (full array to replace).",
-
+  "_comment": "Public English fields keyed by date or Notion page ID (ID takes precedence). calendar pins a role or excludes a non-conference. _calendarEvents holds verified non-speaker events outside the presentation query.",
+  "_calendarEvents": [
+    {
+      "id": "1b8908af25b980a792d4dea1adfb7320",
+      "title": "Korean Neurosurgical Society Spring Meeting",
+      "startDate": "2025-04-17",
+      "endDate": "2025-04-19",
+      "venue": "Hotel Inter-Burgo, Daegu",
+      "participation": "Attendee"
+    },
+    {
+      "id": "197908af25b980388e88edde289663ab",
+      "title": "WUBE 2025",
+      "startDate": "2025-04-25",
+      "endDate": "2025-04-26",
+      "venue": "Grand Auditorium, Seoul St. Mary’s Hospital",
+      "participation": "Attendee"
+    },
+    {
+      "id": "2cb908af25b98007b69ddac201e369c2",
+      "title": "11th Neurospine Symposium",
+      "startDate": "2025-12-12",
+      "venue": "Chonnam National University Hospital",
+      "participation": "Attendee"
+    },
+    {
+      "id": "2be908af25b980ef83c2cda3eb19c309",
+      "title": "9th Neurospine Symposium",
+      "startDate": "2025-12-13",
+      "venue": "Eunpyeong St. Mary’s Hospital",
+      "participation": "Chair"
+    },
+    {
+      "id": "2cb908af25b98091829ff1346bdf83c5",
+      "title": "KOSESS Summit",
+      "startDate": "2026-03-14",
+      "endDate": "2026-03-15",
+      "venue": "Yeosu",
+      "participation": "Attendee"
+    }
+  ],
+  "416908af25b9814789b6d81b2ce90d46": {
+    "exclude": true,
+    "_source": "Internal training, provisional topic."
+  },
+  "3f4908af25b9811e9f78d9c76ce7228e": {
+    "exclude": true,
+    "_source": "Preparation notes for the November 28 WSC talk, not a separate presentation."
+  },
+  "2027-01-14": {
+    "name": "WUBES America 2027",
+    "place": "Orange and Huntington Beach, CA, USA",
+    "topics": [
+      "How to Best Address Endoscopic Dural Tears"
+    ],
+    "calendar": "Faculty"
+  },
+  "2026-12-05": {
+    "name": "TSESS 2026 Annual Meeting — The KOMISS Registry",
+    "topics": [
+      "The KOMISS Registry: Building Reliable Real-World Data for Endoscopic Spine Surgery"
+    ]
+  },
+  "2026-11-28": {
+    "name": "World Spinoscopy Congress (WSC) 2026 — AI & Robotics for MIS",
+    "place": "Hall 1, Songdo Convensia, Incheon, South Korea",
+    "topics": [
+      "Surgical World Models and Physical AI: Toward State-Aware Minimally Invasive Spine Surgery"
+    ]
+  },
+  "2026-11-27": {
+    "name": "World Spinoscopy Congress (WSC) 2026 — KOMISS Registry",
+    "place": "Hall 4, Songdo Convensia, Incheon, South Korea",
+    "topics": [
+      "The KOMISS Registry: Current Status, Research Directions, and Its Role in Advancing JMISST and Minimally Invasive Spine Surgery"
+    ],
+    "_source": "https://www.spinoscopy.com/about/overview; KOMISS Registry is retained from the Notion Name. Verified 2026-10-02."
+  },
+  "2026-11-21": {
+    "name": "TSMISS 2026 — KOMISS Invitation Session",
+    "place": "",
+    "topics": [
+      "Building the K-Spinoscopy Framework: Integrating the KOMISS Registry with AI Applications"
+    ]
+  },
+  "2026-11-14": {
+    "name": "WUBE Workshop 2026 — WUBE Think Tank",
+    "place": "Conrad Seoul, Seoul, South Korea",
+    "topics": [
+      "AI: Where Do We Start?"
+    ],
+    "calendar": "Speaker"
+  },
+  "2026-11-07": {
+    "name": "5th EOC Spine Conference & Training 2026",
+    "place": "MedLab Training Institute, Dubai Science Park, Dubai, UAE",
+    "topics": [
+      "Tailored Biportal Lumbar Decompression Beyond ULBD",
+      "Biportal Endoscopic Resection of Dumbbell Schwannoma"
+    ]
+  },
+  "2026-10-31": {
+    "name": "KOMISS–KOSESS Summit 2026",
+    "place": "Shangria Beach Hotel, Mokpo",
+    "topics": ["AI for the Spine Surgeon's Clinical Practice: Core Concepts and Current Trends"]
+  },
+  "2026-10-16": {
+    "name": "KNS 2026 — Digital Convergence Luncheon Seminar"
+  },
+  "2026-08-29": {
+    "name": "KOSESS 2026 Annual Meeting",
+    "place": "Seoul St. Mary's Hospital"
+  },
+  "2026-07-09": {
+    "calendar": "Speaker",
+    "place": "Sheraton Maui Resort & Spa, Maui, Hawaii",
+    "topics": ["Precision Biportal Endoscopic Lumbar Decompression: Right-Sided Approach Mastery and Level-Adaptive Decision-Making Strategies"]
+  },
+  "2026-07-02": {
+    "name": "Corporate AI Lecture",
+    "place": "Seongsu-dong, Seoul"
+  },
   "2026-06-27": {
     "name": "Busan-Ulsan-Gyeongnam Spine Symposium",
     "place": "Haeundae Paik Hospital, Busan"
   },
+  "2026-06-13": {
+    "name": "10th Neurospine Symposium",
+    "place": "St. Vincent's Hospital, Suwon",
+    "topics": ["AI-Assisted Manuscript Peer Review, Statistical Review, and Error Analysis"]
+  },
   "2026-06-06": {
+    "calendar": "Speaker",
     "name": "KNS Basic & Digital Convergence Research Joint Meeting",
     "place": "Yonsei ABMRC, Seoul",
     "topics": ["Research Methodology in Neurosurgery Using Claude AI"]
+  },
+  "2026-06-04": {
+    "calendar": false,
+    "name": "Wills Memorial Hospital AI Workflow Lecture",
+    "place": "Wills Memorial Hospital, Suwon"
   },
   "2026-05-29": {
     "name": "KOMISS Spring Symposium & Cadaver Workshop",
     "place": "Seoul St. Mary's Hospital"
   },
+  "2026-05-08": {
+    "name": "8th World Congress of Minimally Invasive Spine Surgery and Techniques (WCMISST 2026)",
+    "url": "https://unitedscientificgroup.org/wcmisst/about",
+    "_source": "Organizer overview and welcome message: https://unitedscientificgroup.org/wcmisst/about. Verified 2026-10-02; the old wcmisst2026.org program URL redirects to unrelated content."
+  },
+  "2026-04-04": { "calendar": "Speaker" },
   "2026-03-28": {
     "name": "KOMISS Executive Workshop",
     "place": "Taiwan"
   },
+  "2026-02-26": { "calendar": "Faculty" },
   "2025-11-28": {
     "name": "KOMISS Annual Meeting",
     "place": "Hyatt Incheon"
   },
+  "2025-11-06": { "calendar": "Speaker" },
+  "2025-11-05": {
+    "name": "Gyeonggi-South Spine Case Conference",
+    "topics": ["A Traveler's Guide to Duty-Free Whisky"]
+  },
+  "2025-10-24": {
+    "topics": ["PONV Management with Naseron for ERAS in Spine Surgery"]
+  },
+  "2025-10-16": { "calendar": "Speaker" },
   "2025-09-14": {
     "name": "Nanoori 22nd Anniversary Symposium",
     "place": "Grand Walkerhill Seoul"
   },
   "2025-09-04": {
+    "calendar": "Speaker",
     "place": "Lotte Hotel Busan"
   },
   "2025-08-23": {
     "name": "KOSESS Annual Meeting",
     "place": "Seoul St. Mary's Hospital"
   },
+  "2025-07-10": { "calendar": "Speaker" },
   "2025-06-15": {
+    "calendar": "Speaker",
     "place": "Hallym Dongtan Sacred Heart Hospital"
+  },
+  "2025-06-04": {
+    "name": "2nd Gyeonggi-South Spine Case Conference",
+    "place": "Tuntun Hospital, Suwon"
+  },
+  "2025-05-24": {
+    "name": "KOMISS Advanced Spinal Course Symposium",
+    "place": "Seoul St. Mary's Hospital"
   },
   "2025-05-03": {
     "place": "Samsung Medical Center, Seoul"
@@ -54,6 +212,7 @@
   "2025-02-13": {
     "name": "UBE Training for Hospital Staff"
   },
+  "2025-01-18": { "calendar": "Speaker" },
   "2024-12-28": {
     "place": "Busan"
   },
