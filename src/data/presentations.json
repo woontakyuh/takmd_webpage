@@ -1,7 +1,25 @@
 {
-  "generatedAt": "2026-12-17T21:54:41.102Z",
-  "count": 59,
+  "generatedAt": "2026-12-19T00:29:18.877Z",
+  "count": 60,
   "presentations": [
+    {
+      "id": "439908af25b98136bda0ea9addc18cd3",
+      "date": "2027-07-25",
+      "year": 2027,
+      "name": "Spine Across the Sea 2027 (NASS + JSSR)",
+      "place": "Maui, Hawaii, USA",
+      "societies": [
+        "NASS",
+        "KOSESS"
+      ],
+      "categories": [
+        "해외학회"
+      ],
+      "topics": [
+        "Biportal Thoracic Decompression: OLF, OPLL and Thoracic Myelopathy"
+      ],
+      "url": ""
+    },
     {
       "id": "3e4908af25b98169bb48d52f600856fc",
       "date": "2027-01-14",

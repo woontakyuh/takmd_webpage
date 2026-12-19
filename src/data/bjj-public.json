@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T15:14:38.454Z",
+  "generatedAt": "2026-12-19T00:28:47.275Z",
   "source": "Notion · BJJ training + Lo Profile",
   "profile": {
     "displayName": "Woon Tak Yuh",
@@ -10,15 +10,15 @@
     "characterImage": "/images/bjj/character-full.webp"
   },
   "totals": {
-    "loggedSessions": 106,
-    "gi": 86,
+    "loggedSessions": 107,
+    "gi": 87,
     "nogi": 20,
-    "class": 103,
+    "class": 104,
     "openmat": 3
   },
   "dateRange": {
     "from": "2024-04-16",
-    "to": "2026-12-15"
+    "to": "2026-12-17"
   },
   "monthly": [
     {
@@ -143,12 +143,25 @@
     },
     {
       "month": "2026-12",
-      "gi": 5,
+      "gi": 6,
       "nogi": 2,
-      "total": 7
+      "total": 8
     }
   ],
   "sessions": [
+    {
+      "date": "2026-12-17",
+      "mode": "gi",
+      "type": "class",
+      "techniques": [
+        "DLR",
+        "KCP",
+        "Omo",
+        "Open",
+        "SingleLeg",
+        "Sit-up"
+      ]
+    },
     {
       "date": "2026-12-15",
       "mode": "gi",

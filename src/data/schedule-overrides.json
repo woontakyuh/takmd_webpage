@@ -48,6 +48,12 @@
     "exclude": true,
     "_source": "Preparation notes for the November 28 WSC talk, not a separate presentation."
   },
+  "2027-07-25": {
+    "name": "Spine Across the Sea 2027 (NASS + JSSR)",
+    "place": "Maui, Hawaii, USA",
+    "topics": ["Biportal Thoracic Decompression: OLF, OPLL and Thoracic Myelopathy"],
+    "calendar": "Faculty"
+  },
   "2027-01-14": {
     "name": "WUBES America 2027",
     "place": "Orange and Huntington Beach, CA, USA",

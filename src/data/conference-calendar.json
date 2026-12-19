@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T21:54:41.102Z",
+  "generatedAt": "2026-12-19T00:29:18.877Z",
   "events": [
     {
       "id": "11f908af25b9803ab955ce75d0ec24dd",
@@ -267,6 +267,14 @@
       "startDate": "2027-01-14",
       "endDate": "2027-01-16",
       "venue": "Orange and Huntington Beach, CA, USA",
+      "participation": "Faculty"
+    },
+    {
+      "id": "439908af25b98136bda0ea9addc18cd3",
+      "title": "Spine Across the Sea 2027 (NASS + JSSR)",
+      "startDate": "2027-07-25",
+      "endDate": "2027-07-29",
+      "venue": "Maui, Hawaii, USA",
       "participation": "Faculty"
     }
   ]
