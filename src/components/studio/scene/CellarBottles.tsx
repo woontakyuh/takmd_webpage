@@ -1,4 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber';
+import type { Mesh } from 'three';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useRenderTier } from './Device';
 import { chilled, spirits } from './cellarLayout';
@@ -48,6 +49,12 @@ export function CellarBottles({
     <mesh
       geometry={rack.geometry}
       raycast={rack.raycast}
+      onBeforeRender={function (this: Mesh, _, __, camera) {
+        if (low && this.frustumCulled && !rack.inView(camera, this.matrixWorld)) {
+          rack.geometry.setDrawRange(0, 0);
+        }
+      }}
+      onAfterRender={() => rack.geometry.setDrawRange(0, Infinity)}
       material={material}
       name={cold ? 'Wine rack' : 'Spirit bottles'}
       userData={{ spans: rack.spans }}

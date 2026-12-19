@@ -1,10 +1,12 @@
 import {
   Box3,
+  Frustum,
   Matrix4,
   Mesh,
   Ray,
   type Raycaster,
   type Intersection,
+  type Camera,
   BufferGeometry,
   Float32BufferAttribute,
   Color,
@@ -135,6 +137,14 @@ export function makeRack(list: Bottle[], cold: boolean, low: boolean, upright = 
     box.max.z += travel;
     return box;
   });
+  // A tall rack's bounding sphere reaches behind the Front camera even
+  // when all bottles are outside the view. Test the swept box in rack space.
+  const rackBounds = bounds.reduce((box, bottle) => box.union(bottle), new Box3());
+  const projection = new Matrix4(), frustum = new Frustum();
+  function inView(camera: Camera, world: Matrix4) {
+    projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(world);
+    return frustum.setFromProjectionMatrix(projection).intersectsBox(rackBounds);
+  }
   const inverse = new Matrix4(),
     local = new Ray();
   function raycast(this: Mesh, raycaster: Raycaster, hits: Intersection[]) {
@@ -150,5 +160,5 @@ export function makeRack(list: Bottle[], cold: boolean, low: boolean, upright = 
       geometry.setDrawRange(start, count);
     }
   }
-  return { geometry, spans, select, raycast };
+  return { geometry, spans, select, raycast, inView };
 }

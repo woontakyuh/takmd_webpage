@@ -16,7 +16,10 @@ import {
 } from './cellarLayout';
 import { clearWidth } from './cellarWidth';
 import { makeRack } from './cellarPrint';
-import { Box3, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
+import { Box3, Matrix4, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, Raycaster, Vector3 } from 'three';
+import { onLibrary } from './officePlan';
+import { cellarX } from './shelfLayout';
+import { cellarPose } from './vitrineMotion';
 import { auditCellar } from '../../../../scripts/cellar-public.mjs';
 import { WHISKY_BOTTLE_INFO } from './WhiskyBottleInfo';
 import pinned from '../../../../data/cellar-pinned.json';
@@ -168,6 +171,35 @@ test('pulls reverse from the actual position without jumping or moving neighbour
     assert.ok(z(0) > a && z(1) > b && z(2) === c);
     assert.equal(rack.select(-1), false);
     assert.deepEqual([z(0), z(1), z(2)], [a, b, c]);
+    rack.geometry.dispose();
+  }
+});
+
+test('the Front orbit skips offscreen racks but keeps the inspection and pulled neck in view', () => {
+  const world = new Matrix4().makeRotationY(Math.PI / 2).setPosition(...onLibrary([cellarX, 0, 3.08]));
+  for (const cold of [false, true]) {
+    const rack = makeRack(cold ? chilled : spirits, cold, true);
+    const camera = new PerspectiveCamera(60, 815 / 440, 0.015, 60);
+    for (const z of [2.88, 1.4, 0.85, 0.47, 0]) {
+      camera.position.set(-2.188, 1.6, z);
+      camera.lookAt(1.07, 1.6, -0.56);
+      camera.updateMatrixWorld();
+      assert.equal(rack.inView(camera, world), false);
+    }
+    const pose = cellarPose(cold, camera.aspect);
+    camera.position.fromArray(pose.position);
+    camera.lookAt(...pose.target);
+    camera.updateMatrixWorld();
+    assert.equal(rack.inView(camera, world), true);
+    if (cold) {
+      rack.select(0);
+      const tip = new Vector3().fromBufferAttribute(rack.geometry.getAttribute('position'), rack.spans[0].end - 1);
+      const side = new OrthographicCamera(-0.005, 0.005, 0.005, -0.005, 0.01, 5);
+      side.position.copy(tip).add(new Vector3(1, 0, 0));
+      side.lookAt(tip);
+      side.updateMatrixWorld();
+      assert.equal(rack.inView(side, new Matrix4()), true);
+    }
     rack.geometry.dispose();
   }
 });

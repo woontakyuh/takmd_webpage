@@ -1,8 +1,10 @@
-import { createContext, useContext, useMemo } from 'react';
+import { useThree } from '@react-three/fiber';
+import { createContext, useContext, useLayoutEffect, useMemo } from 'react';
 import { AdditiveBlending, Vector2, Vector3 } from 'three';
 import type { Texture } from 'three';
 import type { Point } from './config';
 import { deskPad, ROOM } from './config';
+import { whenMotionIdle } from './motionIdle';
 import type { RoomZones } from '../lightingPresets';
 
 export const ScreenSpill = createContext(0);
@@ -70,7 +72,7 @@ function sampleTint(texture: Texture) {
   if (!image || !('width' in image) || !image.width) return tint;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 8;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return tint;
   ctx.drawImage(image, 0, 0, 8, 8);
   const pixels = ctx.getImageData(0, 0, 8, 8).data;
@@ -82,17 +84,29 @@ function sampleTint(texture: Texture) {
   return peak ? tint.lerp(mean.divideScalar(peak), .65) : tint;
 }
 
+// The TV preview can finish just before pointerdown and commit its edge
+// colours during the orbit. Keep the last uniform until readback is idle.
+function useScreenTint(texture: Texture, revision?: object) {
+  const tint = useMemo(() => new Vector3(.95, .97, 1), []);
+  const invalidate = useThree(state => state.invalidate);
+  useLayoutEffect(() => whenMotionIdle(() => {
+    tint.copy(sampleTint(texture));
+    invalidate();
+  }), [texture, revision, tint, invalidate]);
+  return tint;
+}
+
 export function DisplayGlow({ texture, position, width, height, revision }: {
   texture: Texture; position: Point; width: number; height: number; revision?: object;
 }) {
-  const tint = useMemo(() => sampleTint(texture), [texture, revision]);
+  const tint = useScreenTint(texture, revision);
   const power = useContext(ScreenSpill);
   return <GlowPlane name="Display glow" position={position} width={width} height={height}
     tint={tint} strength={power * .19} spread={height * .031} radius={height * .012} />;
 }
 
 export function MonitorSpill({ texture }: { texture: Texture }) {
-  const tint = useMemo(() => sampleTint(texture), [texture]);
+  const tint = useScreenTint(texture);
   const power = useContext(ScreenSpill);
   const back = ROOM.monitor.position[2] - ROOM.desk.position[2];
   return <>
