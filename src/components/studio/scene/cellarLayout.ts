@@ -16,6 +16,12 @@ export type Bottle = {
   ingredients?: string;
   serving?: string;
   note?: string;
+  brand?: string;
+  expression?: string;
+  story?: string;
+  character?: string;
+  source?: string;
+  appellation?: string;
 };
 
 export const isPinned = (b: Bottle) => b.name === 'The Glendronach 18 Year Old';

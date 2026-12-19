@@ -1,3 +1,8 @@
+import { readFileSync } from 'node:fs';
+
+const reviewed = JSON.parse(readFileSync(new URL('../data/cellar-notes.en.json', import.meta.url), 'utf8'));
+const sources = new Map(Object.values(reviewed).map((row) => [row.name, row.source]));
+
 const fields = new Set([
   'name',
   'producer',
@@ -12,6 +17,11 @@ const fields = new Set([
   'serving',
   'status',
   'note',
+  'brand',
+  'expression',
+  'story',
+  'character',
+  'appellation',
 ]);
 const privateText =
   /가격대|국내시세|평점·수상|등록일|소진일|소진맥락|시음메모|우선순위|구매처|(?:가족|선물|아내|면세점|PX).{0,12}(?:구입|구매|증정|선물|받음)|7e39e60b-?1993-?4715-?8877-?63ba95b3ec3e|["'](?:notionId|notionUrl|tastingMemo|priceRange|consumedAt|purchasePrice|사진)["']\s*:/i;
@@ -31,6 +41,15 @@ export function auditCellar(rows) {
   for (const row of rows) {
     if (!row?.name || !row.category || !row.style) throw Error('Missing bottle identity');
     for (const [key, value] of Object.entries(row)) {
+      if (
+        key === 'source' &&
+        typeof value === 'string' &&
+        value === sources.get(row.name) &&
+        /^https:\/\//.test(value) &&
+        !/notion\./i.test(value) &&
+        !hasPrivateCellarData(value)
+      )
+        continue;
       const safe =
         key === 'volume' || key === 'abv'
           ? Number.isFinite(value)

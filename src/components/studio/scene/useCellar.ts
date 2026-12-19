@@ -11,7 +11,9 @@ import {
 } from 'three';
 import { useSceneInspection, type SceneInspection } from './SceneInspection';
 import { beginSceneTap, type SceneTap } from './sceneTap';
-import { createCellarPrints } from './cellarMaterial';
+import { cellarTextures } from './cellarTextures';
+import { chilled, spirits } from './cellarLayout';
+import { useRoomReady } from './DeferredAssets';
 import { cellarPose, doorStep, doorAngle } from './vitrineMotion';
 
 type Phase = 'approach' | 'opening' | 'ready' | 'closing';
@@ -29,20 +31,21 @@ export function useCellar(reducedMotion: boolean) {
   const next = useRef<boolean | null>(null);
   const active = inspection?.cellar;
   const ready = !!active && phase === 'ready';
-  const prints = useMemo(
-    () => ({
-      spirits: createCellarPrints(false, invalidate),
-      wine: createCellarPrints(true, invalidate),
-    }),
-    [invalidate],
-  );
-  useEffect(
-    () => () => {
-      prints.spirits.dispose();
-      prints.wine.dispose();
-    },
-    [prints],
-  );
+  const gl = useThree((s) => s.gl);
+  const roomReady = useRoomReady();
+  const turn = useMemo(() => ({ angle: 0, manual: false }), []);
+  const prints = useMemo(() => cellarTextures(gl, invalidate), [gl, invalidate]);
+  useEffect(() => prints.start(), [prints]);
+  useEffect(() => {
+    if (roomReady) return prints.preload();
+  }, [roomReady, prints]);
+  useLayoutEffect(() => {
+    if (selected >= 0) {
+      turn.angle = 0;
+      turn.manual = false;
+    }
+    prints.inspect((active === 'wine' ? chilled : spirits)[selected]);
+  }, [active, selected, prints, turn]);
 
   const show = useCallback(
     (cold: boolean) => {
@@ -101,7 +104,8 @@ export function useCellar(reducedMotion: boolean) {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      close();
+      if (selected >= 0) select(-1);
+      else close();
     };
     const ray = new Raycaster(),
       point = new Vector2();
@@ -146,6 +150,7 @@ export function useCellar(reducedMotion: boolean) {
     close,
     choose,
     prints,
+    turn,
     progress,
     disabled: !!inspection,
     switchSection: () => exit(active !== 'wine'),

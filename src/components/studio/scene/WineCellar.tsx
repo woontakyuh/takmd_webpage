@@ -118,6 +118,7 @@ function CellarSection({ lamp, cold, cellar }: { lamp: number; cold: boolean; ce
       )}
       <CellarBottles
         prints={cellar.prints[key]}
+        turn={cellar.turn}
         reducedMotion={cellar.reducedMotion}
         cold={cold}
         selected={open ? cellar.selected : -1}
@@ -139,6 +140,7 @@ function CellarSection({ lamp, cold, cellar }: { lamp: number; cold: boolean; ce
         <CellarCatalog
           cold={cold}
           switchSection={cellar.switchSection}
+          turn={cellar.turn}
           selected={open ? cellar.selected : -1}
           choose={cellar.choose}
           close={cellar.close}

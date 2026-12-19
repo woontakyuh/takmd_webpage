@@ -12,7 +12,12 @@
     "vintage": "22 years",
     "ingredients": "Sorghum",
     "serving": "Room temperature",
-    "note": "Aged grain and preserved plum give way to a rounded palate and a delicate finish."
+    "note": "Aged grain and preserved plum give way to a rounded palate and a delicate finish.",
+    "brand": "Kinmen Kaoliang",
+    "expression": "Aged 22 Years",
+    "story": "Kinmen ages the selected sorghum distillate in tunnels where temperature and humidity stay steady for at least 22 years.",
+    "character": "Grain and preserved plum meet a savoury aroma. A touch of acidity balances the sweetness.",
+    "source": "https://www.kkl.com.tw/tc/product_info.aspx?cchk=e85f5ea7-0457-4731-833e-b82944e9ad9c&chk=762f10be-dd1a-4c81-9b7c-9f3b7ab6c5ac&cid=64&id=112&mid=10&param=pn%3D1%26cid%3D64%26cchk%3DE85F5EA7-0457-4731-833E-B82944E9AD9C%26key%3D"
   },
   "Glenfarclas Warehouse Select No.10 Vintage 2012 Edition #013 (紅門窖藏, Taiwan Exclusive)": {
     "name": "Glenfarclas Warehouse Select No. 10 #013",
@@ -21,7 +26,12 @@
     "vintage": "2012",
     "ingredients": "Sherry casks",
     "serving": "Room temperature",
-    "note": "Hay and fruit candy lead into caramel, shortbread and ginger. The finish is long and clean."
+    "note": "Hay and fruit candy lead into caramel, shortbread and ginger. The finish is long and clean.",
+    "brand": "Glenfarclas",
+    "expression": "Warehouse Select No. 10 · Edition #013",
+    "story": "This 2012 single malt comes from the second Warehouse Select series. Edition 013 was drawn from sherry wood at cask strength.",
+    "character": "Hay and hard candy give way to caramel and butter shortbread. A little ginger cuts through the sweet malt.",
+    "source": "https://www.shw.com.tw/index.php/product/whisky/295-scotch/highland-whisky/glenfarclas/glenfarclas-warehouse-select/2782-glenfarclas-warehouse-select-ii-2012-no-10-single-malt-scotch-whisky-edition-013"
   },
   "醉西遊 大聖醉心 過桶高粱酒 (취서유 대성취심 오크통 숙성 고량주, Royal Weskill)": {
     "name": "Royal Weskill Da Sheng Zui Xin",
@@ -30,7 +40,12 @@
     "vintage": "5 years",
     "ingredients": "Sorghum, wheat",
     "serving": "Room temperature",
-    "note": "Plum, chocolate and ginger blossom mingle with oak. Sweet pear gives way to a grain finish."
+    "note": "Plum, chocolate and ginger blossom mingle with oak. Sweet pear gives way to a grain finish.",
+    "brand": "Royal Weskill",
+    "expression": "Da Sheng Zui Xin",
+    "story": "This Kinmen kaoliang spent five years in American white oak after traditional solid-state distillation.",
+    "character": "Dried plum and chocolate sit alongside toasted oak, with a softer note of butter and dried pineapple.",
+    "source": "https://g9cool.com/product/%E9%86%89%E8%A5%BF%E9%81%8A%E3%80%8A%E5%A4%A7%E8%81%96%E9%86%89%E5%BF%83%E3%80%8B/"
   },
   "그랑꼬또 청수 싱글빈야드 2023 (Grand Coteau Cheongsoo Single Vineyard)": {
     "name": "Grand Coteau Cheongsoo Single Vineyard",
@@ -39,7 +54,13 @@
     "vintage": "2023",
     "ingredients": "Cheongsoo",
     "serving": "5–8 °C",
-    "note": "A semi-dry white with green apple, citrus and bright acidity."
+    "note": "A semi-dry white with green apple, citrus and bright acidity.",
+    "brand": "Grand Coteau",
+    "expression": "Cheongsoo Single Vineyard",
+    "story": "All the Cheongsoo grapes came from one vineyard on Daebudo. The 2023 wine was served at the APEC leaders’ dinner in Gyeongju.",
+    "character": "A delicate aroma and a soft texture are balanced by fresh acidity.",
+    "source": "https://www.ansan.go.kr/www/common/bbs/selectBbsDetail.do?bbs_code=B0238&bbs_seq=1653802",
+    "appellation": "Daebudo"
   },
   "BlackHole Family Reserve Syrah 2020 (블랙홀 패밀리 리저브 시라)": {
     "name": "BlackHole Family Reserve Syrah",
@@ -57,7 +78,12 @@
     "vintage": "NV",
     "ingredients": "Sherry and wine casks",
     "serving": "Room temperature",
-    "note": "Spice comes through first, followed by sweet fruit."
+    "note": "Spice comes through first, followed by sweet fruit.",
+    "brand": "Ki One",
+    "expression": "Tiger",
+    "story": "The tiger represents Korea in the distillery’s First Impression series. The distillery drew inspiration from its third Oloroso cask batch.",
+    "character": "Apple and plum soften a rich oak note. Spice carries into the finish.",
+    "source": "https://www.kione.co.kr/tiger-ko.php"
   },
   "Bowmore 12 Year Old": {
     "name": "Bowmore 12 Year Old",
@@ -66,7 +92,12 @@
     "vintage": "12 years",
     "ingredients": "American oak and sherry casks",
     "serving": "Room temperature",
-    "note": "Lemon and honey balance the smoke and sea salt."
+    "note": "Lemon and honey balance the smoke and sea salt.",
+    "brand": "Bowmore",
+    "expression": "12 Year Old",
+    "story": "Bowmore pairs American oak bourbon barrels with European oak Oloroso sherry casks for this Islay single malt.",
+    "character": "Lemon and honey come through the peat smoke, followed by fruit and dark chocolate.",
+    "source": "https://www.bowmore.com/whiskies/12-year-old"
   },
   "Suntory Yamazaki Distiller's Reserve": {
     "name": "Yamazaki Distiller’s Reserve",
@@ -74,7 +105,12 @@
     "region": "Yamazaki",
     "vintage": "NV",
     "ingredients": "Bordeaux, sherry and Mizunara casks",
-    "serving": "Room temperature"
+    "serving": "Room temperature",
+    "brand": "Yamazaki",
+    "expression": "Distiller’s Reserve",
+    "story": "Suntory combines malts aged in American, Spanish and Japanese mizunara oak at its original malt distillery.",
+    "character": "Strawberry and cherry on the nose turn to white peach and coconut. Vanilla and cinnamon linger.",
+    "source": "https://house.suntory.com/yamazaki-whisky/yamazaki-distillers-reserve"
   },
   "钓鱼台 手工酿艺酒 (다오위타이 서욱공냑이주)": {
     "name": "Diaoyutai Shougong Niangyi",
@@ -82,7 +118,12 @@
     "region": "Maotai, Guizhou",
     "vintage": "NV",
     "ingredients": "Sorghum, wheat",
-    "serving": "18–22 °C"
+    "serving": "18–22 °C",
+    "brand": "Diaoyutai",
+    "expression": "Shougong Niangyi",
+    "story": "The blue bottling in Diaoyutai’s Shougong Niangyi series is a Guizhou baijiu made from sorghum, wheat and water.",
+    "character": "The defining note is the savoury, fermented aroma of the jiangxiang style.",
+    "source": "https://www.diaoyutaijiu.com/productinfo/1385722.html"
   },
   "Redbreast 12 Year Old": {
     "name": "Redbreast 12 Year Old",
@@ -91,7 +132,12 @@
     "vintage": "12 years",
     "ingredients": "Bourbon and Oloroso casks",
     "serving": "Room temperature",
-    "note": "Unpeated and creamy, with the rich fruit and spice of Christmas cake."
+    "note": "Unpeated and creamy, with the rich fruit and spice of Christmas cake.",
+    "brand": "Redbreast",
+    "expression": "12 Year Old",
+    "story": "This Irish single pot still whiskey matures for twelve years in a combination of bourbon and sherry casks.",
+    "character": "Fruit and spice open into a creamy texture. Toasted wood and sherry linger on the finish.",
+    "source": "https://www.redbreastwhiskey.com/en/whiskey-collections/redbreast-12-year-old-whiskey/"
   },
   "Lagavulin 16 Year Old": {
     "name": "Lagavulin 16 Year Old",
@@ -117,7 +163,12 @@
     "vintage": "NV",
     "ingredients": "Malt and grain",
     "serving": "Room temperature",
-    "note": "Ripe pear and peach sit over creamy vanilla."
+    "note": "Ripe pear and peach sit over creamy vanilla.",
+    "brand": "Ballantine’s",
+    "expression": "Limited",
+    "story": "The blender draws on rare stocks of both malt and grain whisky for this Scottish blend.",
+    "character": "Orange, toffee and clove give way to pear and peach, with vanilla on the finish.",
+    "source": "https://www.thewhiskyexchange.com/p/25794/ballantines-limited"
   },
   "The Balvenie The Creation of a Classic (Stories)": {
     "name": "The Balvenie Creation of a Classic",
@@ -126,7 +177,12 @@
     "vintage": "Bottled 2021",
     "ingredients": "American oak and Oloroso casks",
     "serving": "Room temperature",
-    "note": "Vanilla, dried clove and chai give way to oatmeal syrup and brittle toffee."
+    "note": "Vanilla, dried clove and chai give way to oatmeal syrup and brittle toffee.",
+    "brand": "The Balvenie",
+    "expression": "The Creation of a Classic",
+    "story": "This release revisits David Stewart’s 1983 Balvenie Classic, an early use of an Oloroso sherry cask finish.",
+    "character": "Clove and vanilla lead into sweet oats and crisp toffee. The oak turns dry at the finish.",
+    "source": "https://www.thewhiskyexchange.com/p/56055/balvenie-the-creation-of-a-classic"
   },
   "久保田 純米大吟醸 (Kubota Junmai Daiginjo)": {
     "name": "Kubota Junmai Daiginjo",
@@ -134,7 +190,12 @@
     "region": "Niigata",
     "ingredients": "Gohyakumangoku rice",
     "serving": "Chilled",
-    "note": "A fragrant sake with balanced sweetness and acidity and a clean finish."
+    "note": "A fragrant sake with balanced sweetness and acidity and a clean finish.",
+    "brand": "Kubota",
+    "expression": "Junmai Daiginjo",
+    "story": "Asahi Shuzo brews this Niigata sake as a modern interpretation of tanrei-karakuchi, the region’s light, dry style.",
+    "character": "Pear and melon accompany a floral aroma. Gentle acidity keeps the texture light.",
+    "source": "https://www.asahi-shuzo.co.jp/global/en/products/kubota/junmaidaiginjo/"
   },
   "Suntory Hibiki Master's Select": {
     "name": "Hibiki Master’s Select",
@@ -159,7 +220,12 @@
     "vintage": "NV",
     "ingredients": "Franklin barley",
     "serving": "Room temperature",
-    "note": "Cinnamon, nutmeg and orange peel meet butterscotch and a trace of peat smoke."
+    "note": "Cinnamon, nutmeg and orange peel meet butterscotch and a trace of peat smoke.",
+    "brand": "LARK",
+    "expression": "Classic Cask Strength",
+    "story": "LARK distils this Tasmanian malt twice and matures it in small casks. The port casks leave a particularly clear impression.",
+    "character": "Dried fruit and butterscotch come first, with a sweet thread of highland peat underneath.",
+    "source": "https://larkdistillery.com/products/cask-strength"
   },
   "Mollydooker Blue Eyed Boy Shiraz 2022": {
     "name": "Mollydooker Blue Eyed Boy Shiraz",
@@ -168,7 +234,13 @@
     "vintage": "2022",
     "ingredients": "Shiraz",
     "serving": "16–18 °C",
-    "note": "Matured entirely in American oak, just over half of it new."
+    "note": "Matured entirely in American oak, just over half of it new.",
+    "brand": "Mollydooker",
+    "expression": "Blue Eyed Boy Shiraz",
+    "story": "The boy on the label is Luke, the winemaker’s son. The 2022 Shiraz fermented and matured in American oak.",
+    "character": "Plum and mocha lead into liquorice. Soft fruit cushions the tannins and a hint of toast.",
+    "source": "https://mollydookerwines.com/shop-wines/blue-eyed-boy-2022/",
+    "appellation": "McLaren Vale & Langhorne Creek"
   },
   "Marqués de Monte Meru Gran Selección 2018": {
     "name": "Marqués de Monte Meru Gran Selección",
@@ -176,7 +248,13 @@
     "region": "Utiel-Requena",
     "vintage": "2018",
     "ingredients": "Tempranillo blend",
-    "serving": "16–18 °C"
+    "serving": "16–18 °C",
+    "brand": "Marqués de Monte Meru",
+    "expression": "Gran Selección",
+    "story": "Torre Oria brings together Spanish and international grape varieties in this red from the Valencia region.",
+    "character": "Ripe fruit sits alongside balsamic notes, liquorice and tobacco.",
+    "source": "https://modu.wine/detail/56841",
+    "appellation": "Utiel-Requena"
   },
   "Paraduxx Proprietary Red Blend 2021": {
     "name": "Paraduxx Proprietary Red Blend",
@@ -185,7 +263,13 @@
     "vintage": "2021",
     "ingredients": "Cabernet Sauvignon, Zinfandel, Malbec, Merlot, Syrah, Petite Sirah",
     "serving": "16–18 °C",
-    "note": "Firm tannins and eighteen months in French and Hungarian oak."
+    "note": "Firm tannins and eighteen months in French and Hungarian oak.",
+    "brand": "Paraduxx",
+    "expression": "Proprietary Red",
+    "story": "Cabernet Sauvignon makes up just over half of this six-grape Napa blend. Zinfandel and Malbec are its largest partners.",
+    "character": "Blueberry, lavender and liquorice lead to firm tannins, with black cherry and cocoa on the finish.",
+    "source": "https://www.wine.com/product/paraduxx-proprietary-red-2021/1979266",
+    "appellation": "Napa Valley AVA"
   },
   "Les Rocailles Bordeaux AOC 2017": {
     "name": "Les Rocailles Bordeaux AOC",
@@ -193,7 +277,13 @@
     "region": "Bordeaux",
     "vintage": "2017",
     "ingredients": "Merlot and Cabernet Sauvignon",
-    "serving": "17–18 °C"
+    "serving": "17–18 °C",
+    "brand": "Les Rocailles",
+    "expression": "Bordeaux",
+    "story": "Selected ripe fruit gives this Bordeaux its deep ruby colour. Merlot forms part of the blend.",
+    "character": "Fruit and leather carry a trace of spice. Soft tannins frame a long finish.",
+    "source": "https://modu.wine/detail/34258",
+    "appellation": "Bordeaux AOC"
   },
   "Poggio dei Salici Chianti DOCG": {
     "name": "Poggio dei Salici Chianti DOCG",
@@ -201,7 +291,13 @@
     "region": "Tuscany",
     "vintage": "NV",
     "ingredients": "Sangiovese, Canaiolo",
-    "serving": "14–16 °C"
+    "serving": "14–16 °C",
+    "brand": "Poggio dei Salici",
+    "expression": "Chianti",
+    "story": "Sangiovese makes up at least three quarters of this Tuscan red. The blend can also include Canaiolo Nero.",
+    "character": "Violet lifts the fruit on the nose. The palate is dry, with sour cherry and blueberry.",
+    "source": "https://www.terrecevico.com/wp-content/uploads/2019/08/Poggio-dei-Salici-Chianti.pdf#page=1",
+    "appellation": "Chianti DOCG"
   },
   "TEXTBOOK Cabernet Sauvignon, Napa Valley 2021": {
     "name": "Textbook Cabernet Sauvignon 2021",
@@ -210,7 +306,13 @@
     "vintage": "2021",
     "ingredients": "Cabernet Sauvignon, Merlot",
     "serving": "16–18 °C",
-    "note": "Aged for fourteen to sixteen months in French oak."
+    "note": "Aged for fourteen to sixteen months in French oak.",
+    "brand": "TEXTBOOK",
+    "expression": "Cabernet Sauvignon",
+    "story": "The winemaker keeps the Napa lots separate, tasting them through the year before assembling the final blend.",
+    "character": "Blueberry and caramel lead into blackcurrant and mocha. Bright acidity balances the velvety tannins.",
+    "source": "https://www.vinocoterie.com/product-page/2021-textbook-cabernet-sauvignon",
+    "appellation": "Napa Valley AVA"
   },
   "TEXTBOOK Cabernet Sauvignon, Napa Valley 2020": {
     "name": "Textbook Cabernet Sauvignon 2020",
@@ -218,7 +320,13 @@
     "region": "Napa Valley",
     "vintage": "2020",
     "ingredients": "Cabernet Sauvignon, Merlot",
-    "serving": "16–18 °C"
+    "serving": "16–18 °C",
+    "brand": "TEXTBOOK",
+    "expression": "Cabernet Sauvignon",
+    "story": "In 2020 the blend paired 91% Cabernet Sauvignon with 9% Merlot. Each lot contributed a different balance of fruit and tannin.",
+    "character": "Anise opens into blackberry preserves and mocha, with a full body and a long finish.",
+    "source": "https://textbookvineyards.com/wp-content/uploads/2022/10/Textbook_2020-Cabernet-Napa-Valley_Power-Page.pdf#page=1",
+    "appellation": "Napa Valley AVA"
   },
   "Frescobaldi Rèmole Toscana IGT 2020": {
     "name": "Frescobaldi Rèmole Toscana",
@@ -226,7 +334,13 @@
     "region": "Tuscany",
     "vintage": "2020",
     "ingredients": "Sangiovese, Cabernet Sauvignon",
-    "serving": "16–18 °C"
+    "serving": "16–18 °C",
+    "brand": "Frescobaldi",
+    "expression": "Rèmole Rosso",
+    "story": "Villa di Rèmole in Tuscany has been part of the Frescobaldi family story for seven centuries. Its name appears on this Sangiovese blend.",
+    "character": "Raspberry and cherry give way to darker berries. Spice follows the soft fruit.",
+    "source": "https://www.frescobaldi.com/en/pdf/remole/2020#page=2",
+    "appellation": "Toscana IGT"
   },
   "Fantini Edizione Cinque Autoctoni No.21 (Signature Collection)": {
     "name": "Fantini Edizione Cinque Autoctoni No. 21",
@@ -234,7 +348,13 @@
     "region": "Abruzzo and Puglia",
     "vintage": "2019",
     "ingredients": "Montepulciano, Primitivo, Sangiovese, Negroamaro, Malvasia Nera",
-    "serving": "16–18 °C"
+    "serving": "16–18 °C",
+    "brand": "Fantini",
+    "expression": "Edizione Cinque Autoctoni No. 21",
+    "story": "Five southern Italian grapes cross regional borders in this cuvée. Montepulciano and Sangiovese from Abruzzo meet three varieties from Puglia.",
+    "character": "Cherry and cassis carry through a long finish of cinnamon, clove and cocoa.",
+    "source": "https://static.fantiniwines.com/media/2023/01/EDIZIONE_CINQUE_AUTOCTONI_21.pdf#page=1",
+    "appellation": "Vino da Tavola · Italy"
   },
   "Rădăcini Blanc de Cabernet, Vin Spumant Brut Alb NV": {
     "name": "Rădăcini Blanc de Cabernet Brut",
@@ -242,7 +362,13 @@
     "region": "Ștefan Vodă",
     "vintage": "NV",
     "ingredients": "Cabernet Sauvignon",
-    "serving": "6–8 °C"
+    "serving": "6–8 °C",
+    "brand": "Rădăcini",
+    "expression": "Blanc de Cabernet Brut",
+    "story": "This white sparkling wine is made entirely from a dark-skinned grape, Cabernet Sauvignon.",
+    "character": "Flowers lead the nose, with pear, green apple and ripe melon following.",
+    "source": "https://results.concoursmondial.com/en/results/2025/241029-radacini-blanc-de-cabernet-brut",
+    "appellation": "Moldova"
   },
   "Selaks Sauvignon Blanc of Marlborough 2025": {
     "name": "Selaks Sauvignon Blanc",
@@ -250,7 +376,13 @@
     "region": "Marlborough",
     "vintage": "2025",
     "ingredients": "Sauvignon Blanc",
-    "serving": "8–10 °C"
+    "serving": "8–10 °C",
+    "brand": "Selaks",
+    "expression": "Origins Sauvignon Blanc",
+    "story": "The Origins series explores New Zealand’s growing regions. Coastal Marlborough pairs warm summer days with much cooler nights.",
+    "character": "Passion fruit and feijoa meet crisp apple and lemon zest. Lively acidity keeps the finish fresh.",
+    "source": "https://selaks.co.nz/products/marlborough-sauvignon-blanc",
+    "appellation": "Marlborough"
   },
   "Château Cantemerle 2021 (Haut-Médoc 5ème Grand Cru Classé)": {
     "name": "Château Cantemerle",
@@ -258,7 +390,13 @@
     "region": "Haut-Médoc",
     "vintage": "2021",
     "ingredients": "Cabernet Sauvignon, Merlot, Cabernet Franc, Petit Verdot",
-    "serving": "16–18 °C"
+    "serving": "16–18 °C",
+    "brand": "Château Cantemerle",
+    "expression": "Haut-Médoc",
+    "story": "Cantemerle brings together four Bordeaux grapes for this 2021 Left Bank red, led by Cabernet Sauvignon.",
+    "character": "Blackcurrant and dark berries are threaded with mint and bittersweet chocolate.",
+    "source": "https://www.bbr.com/products-20218004338-2021-chateau-cantemerle-haut-medoc-bordeaux",
+    "appellation": "Haut-Médoc AOC"
   },
   "Château La Lagune 2021 (Haut-Médoc 3ème Grand Cru Classé)": {
     "name": "Château La Lagune",
@@ -266,7 +404,13 @@
     "region": "Haut-Médoc",
     "vintage": "2021",
     "ingredients": "Cabernet Sauvignon, Merlot, Petit Verdot",
-    "serving": "16–18 °C"
+    "serving": "16–18 °C",
+    "brand": "Château La Lagune",
+    "expression": "Haut-Médoc",
+    "story": "The estate picks each plot by hand. Cabernet Sauvignon makes up 70% of the 2021 blend, with Merlot and Petit Verdot completing it.",
+    "character": "An expressive aroma opens onto a deep, layered palate, with finer details emerging in the glass.",
+    "source": "https://chateau-lalagune.com/wp-content/uploads/2024/04/LL_fiche-technique_2021.pdf#page=2",
+    "appellation": "Haut-Médoc AOC"
   },
   "Cloudy Bay Sauvignon Blanc 2025": {
     "name": "Cloudy Bay Sauvignon Blanc",
@@ -275,7 +419,13 @@
     "vintage": "2025",
     "ingredients": "Sauvignon Blanc",
     "serving": "10–12 °C",
-    "note": "A small portion ferments in older French oak."
+    "note": "A small portion ferments in older French oak.",
+    "brand": "Cloudy Bay",
+    "expression": "Sauvignon Blanc",
+    "story": "For its Marlborough Sauvignon Blanc, Cloudy Bay selects individual lots from more than ninety batches before blending.",
+    "character": "Peach and elderflower open out into makrut lime and fresh lemon.",
+    "source": "https://www.cloudybay.com/en-us/our-wines/sauvignon-blanc-2025",
+    "appellation": "Marlborough"
   },
   "Chateau St. Jean Merlot 2015 (Sonoma County)": {
     "name": "Chateau St. Jean Merlot",
@@ -283,7 +433,13 @@
     "region": "Sonoma County",
     "vintage": "2015",
     "ingredients": "Merlot",
-    "serving": "16–18 °C"
+    "serving": "16–18 °C",
+    "brand": "Chateau St. Jean",
+    "expression": "Merlot",
+    "story": "This Sonoma County bottling is a Merlot from the 2015 California vintage. The county spans a patchwork of smaller growing areas.",
+    "character": "Merlot’s typical profile combines generous fruit with supple tannins.",
+    "source": "https://www.wine.com/product/chateau-st-jean-merlot-2015/402697",
+    "appellation": "Sonoma County AVA"
   },
   "Hans Wirsching Blanc de Blancs Alte Reben 2022": {
     "name": "Hans Wirsching Blanc de Blancs Alte Reben",
@@ -291,7 +447,13 @@
     "region": "Franconia",
     "vintage": "2022",
     "ingredients": "Riesling, Silvaner, Scheurebe",
-    "serving": "10–12 °C"
+    "serving": "10–12 °C",
+    "brand": "Hans Wirsching",
+    "expression": "Blanc de Blancs · Alte Reben",
+    "story": "Wirsching selects older vines of Riesling, Silvaner and Scheurebe for this Franconian white.",
+    "character": "Fine, ripe acidity gives the dry blend its balance and a graceful finish.",
+    "source": "https://www.takewine.de/epages/es636061.mobile/de_DE/%3BClassicView%3D1?ObjectPath=%2FShops%2Fes636061%2FProducts%2F1007596",
+    "appellation": "Franken"
   },
   "Giacomo Grimaldi Barolo DOCG 2022": {
     "name": "Giacomo Grimaldi Barolo DOCG",
@@ -300,6 +462,12 @@
     "vintage": "2022",
     "ingredients": "Nebbiolo",
     "serving": "18 °C",
-    "note": "Pale in colour, with marked acidity and firm tannins."
+    "note": "Pale in colour, with marked acidity and firm tannins.",
+    "brand": "Giacomo Grimaldi",
+    "expression": "Barolo",
+    "story": "Grimaldi makes this 2022 Barolo from Nebbiolo, the grape of this Piedmont appellation.",
+    "character": "Tea and aromatic herbs meet strawberry and raspberry. The fruit fills the palate without losing definition.",
+    "source": "https://www.wine.com/product/giacomo-grimaldi-barolo-2022/4130451",
+    "appellation": "Barolo DOCG"
   }
 }

@@ -4,12 +4,15 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useRenderTier } from './Device';
 import { chilled, spirits } from './cellarLayout';
 import { makeRack } from './cellarPrint';
-import { cellarMaterial, type CellarPrints } from './cellarMaterial';
+import { cellarMaterial } from './cellarMaterial';
+import type { CellarPrints } from './cellarTextures';
+import { bottleMotion, type BottleTurn } from './cellarMotion';
 import { useSceneAction } from './useSceneAction';
 
 export function CellarBottles({
   cold = false,
   prints,
+  turn,
   reducedMotion,
   selected,
   open,
@@ -19,6 +22,7 @@ export function CellarBottles({
 }: {
   cold?: boolean;
   prints: CellarPrints;
+  turn: BottleTurn;
   reducedMotion: boolean;
   selected: number;
   open: boolean;
@@ -32,21 +36,35 @@ export function CellarBottles({
   const invalidate = useThree((s) => s.invalidate);
   const list = cold ? chilled : spirits;
   const rack = useMemo(() => makeRack(list, cold, low), [list, cold, low]);
-  const material = useMemo(() => cellarMaterial(prints), [prints]);
+  const mesh = useRef<Mesh>(null);
+  const motion = useMemo(() => bottleMotion(list, cold), [list, cold]);
+  const material = useMemo(() => cellarMaterial(prints, motion), [prints, motion]);
   useEffect(() => () => rack.geometry.dispose(), [rack]);
   useEffect(() => () => material.dispose(), [material]);
-  const moving = useRef(false);
   useLayoutEffect(() => {
-    moving.current = true;
     invalidate();
   }, [selected, rack, invalidate]);
-  useFrame((state, dt) => {
-    if (!moving.current) return;
-    moving.current = rack.select(selected, reducedMotion ? 1 : Math.min(dt, 0.08) / 0.16);
-    if (moving.current) state.invalidate();
+  useFrame(({ camera, size }, dt) => {
+    if (!mesh.current || (selected < 0 && motion.id.value < 0)) return;
+    if (
+      motion.step(
+        selected,
+        Math.min(dt, 0.05),
+        reducedMotion,
+        turn,
+        camera,
+        mesh.current.matrixWorld,
+        size.width,
+        size.height,
+      )
+    )
+      invalidate();
   });
+  // The two racks share a preview texture, but their transforms and label uniforms are independent.
+  // Keep PhoneMerge from folding one rack into the other.
   return (
     <mesh
+      ref={mesh}
       geometry={rack.geometry}
       raycast={rack.raycast}
       onBeforeRender={function (this: Mesh, _, __, camera) {
@@ -57,7 +75,7 @@ export function CellarBottles({
       onAfterRender={() => rack.geometry.setDrawRange(0, Infinity)}
       material={material}
       name={cold ? 'Wine rack' : 'Spirit bottles'}
-      userData={{ spans: rack.spans }}
+      userData={{ batchRoot: true, spans: rack.spans, motion }}
       {...bottle.handlers}
       onPointerDown={(event) => {
         picked.current = rack.spans.findIndex((span) => event.face!.a < span.end);

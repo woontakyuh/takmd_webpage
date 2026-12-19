@@ -1,75 +1,47 @@
-import { MeshStandardMaterial, SRGBColorSpace, Texture } from 'three';
+import { MeshStandardMaterial } from 'three';
 import { GLASS_ENVIRONMENT_FRAGMENT } from './GlassMaterial';
-import { atlasUrl } from './cellarPrint';
-import { whenMotionIdle } from './motionIdle';
-
-export type CellarPrints = ReturnType<typeof createCellarPrints>;
-
-export function createCellarPrints(cold: boolean, invalidate: () => void) {
-  const map = new Texture();
-  map.colorSpace = SRGBColorSpace;
-  const ready = { value: 0 };
-  let active = true;
-  let cancel: (() => void) | undefined;
-  return {
-    map,
-    ready,
-    pending: false,
-    load() {
-      if (this.pending || ready.value) return;
-      active = true;
-      this.pending = true;
-      const image = new Image();
-      image.decoding = 'async';
-      image.src = atlasUrl(cold);
-      image
-        .decode()
-        .then(() => {
-          if (!active) return;
-          cancel = whenMotionIdle(() => {
-            map.image = image;
-            map.needsUpdate = true;
-            map.userData.printed = true;
-            ready.value = 1;
-            this.pending = false;
-            invalidate();
-          });
-        })
-        .catch(() => {
-          this.pending = false;
-        });
-    },
-    dispose() {
-      active = false;
-      cancel?.();
-      map.dispose();
-    },
-  };
-}
+import type { CellarPrints } from './cellarTextures';
+import type { BottleMotion } from './cellarMotion';
 
 // Fold the glass wall and liquid path from WhiskyBottleMaterial into one opaque
 // surface. Each rack keeps a single indexed draw, including paper and metal.
-export function cellarMaterial(prints: CellarPrints) {
-  const material = new MeshStandardMaterial({ map: prints.map, roughness: 0.058, toneMapped: false });
+export function cellarMaterial(prints: CellarPrints, motion: BottleMotion) {
+  const material = new MeshStandardMaterial({ map: prints.map.value, roughness: 0.058, toneMapped: false });
   material.name = 'Cellar glass, liquid, photographic paper and foil';
   material.userData.keepPhysicalFinish = true;
   const lamp = (material.userData.lamp = { value: 0.6 });
-  material.customProgramCacheKey = () => 'cellar-glass-v1';
+  material.customProgramCacheKey = () => 'cellar-glass-v2';
+  material.onBeforeRender = () => {
+    material.map = prints.map.value;
+  };
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.printed = prints.ready;
+    shader.uniforms.quality = prints.quality;
+    shader.uniforms.detailMap = prints.detailMap;
+    shader.uniforms.detailId = prints.detailId;
+    shader.uniforms.presented = motion.id;
+    shader.uniforms.placement = motion.matrix;
+    shader.uniforms.dim = motion.dim;
     shader.uniforms.shelfPower = lamp;
     const varyings = 'varying vec4 tile; varying vec4 drink; varying vec4 cap;\n';
     shader.vertexShader =
       varyings +
-      'attribute vec4 finishData; attribute vec4 drinkData; attribute vec4 foilData;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
+      'uniform float presented; uniform mat4 placement; attribute vec4 finishData; attribute vec4 drinkData; attribute vec4 foilData;\n' +
+      shader.vertexShader
+        .replace(
+          '#include <beginnormal_vertex>',
+          `#include <beginnormal_vertex>
+        bool selected = abs(finishData.x-presented)<.5;
+        if(selected) objectNormal = mat3(placement)*objectNormal;`,
+        )
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+        if(selected) transformed=(placement*vec4(position,1.)).xyz;
         tile=finishData; drink=drinkData; cap=foilData;`,
-      );
+        );
     shader.fragmentShader =
       varyings +
-      'uniform float printed; uniform float shelfPower;\n' +
+      'uniform float quality; uniform sampler2D detailMap; uniform float detailId; uniform float presented; uniform float dim; uniform float shelfPower;\n' +
       shader.fragmentShader
         .replace('#include <envmap_physical_pars_fragment>', GLASS_ENVIRONMENT_FRAGMENT)
         .replace(
@@ -87,7 +59,14 @@ export function cellarMaterial(prints: CellarPrints) {
         // The catalogue keeps permanent photo IDs. Rack atlases each start at zero.
         float localId = id >= 17. ? id-17. : id;
         vec2 origin=vec2(mod(localId,4.),floor(localId/4.));
-        vec4 ink=texture2D(map,vec2(0.,1.)+(origin+coord)*vec2(.25,-.2));
+        vec2 overview=(vec2(mod(id,6.),floor(id/6.))+coord)/6.;
+        vec2 atlas=quality>1.5 ? (origin+coord)*vec2(.25,.2) : overview;
+        vec4 ink=texture2D(map,vec2(atlas.x,1.-atlas.y),-.35);
+        bool picked=abs(id-presented)<.5;
+        if(picked && abs(id-detailId)<.5 && foil<.5){
+          ink=texture2D(detailMap,vec2(coord.x,.994-.988*paperV));
+        }
+        float printed=step(.5,quality);
         paper *= printed * ink.a;
 
         float stopper = 1.-step(.5,tile.x);
@@ -142,6 +121,7 @@ export function cellarMaterial(prints: CellarPrints) {
         vec3 top=closure*(.79+.42*facing)+glint*.68;
         outgoingLight = mix(mix(body,top,foil),wrap,paper)*diffuse+
           totalSpecular*mix(.65,.09,paper) + totalDiffuse*(.04+.11*paper) + totalEmissiveRadiance;
+        if(!picked) outgoingLight *= 1.-.58*dim;
         #include <opaque_fragment>`,
         );
   };

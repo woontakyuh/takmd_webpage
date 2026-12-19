@@ -57,17 +57,6 @@
     sans-serif;
   letter-spacing: 0.06em;
 }
-.bar-catalog article {
-  display: flex;
-  gap: 15px;
-  top: 48%;
-  left: 4%;
-  width: min(36%, 412px);
-  padding: 20px;
-  transform: translateY(-50%);
-  max-height: 58%;
-  overflow: auto;
-}
 .bar-catalog h2 {
   font:
     32px/1.12 Georgia,
@@ -85,14 +74,6 @@
   .bar-catalog button {
     font-size: 12px;
     padding: 5px 8px;
-  }
-  .bar-catalog article {
-    top: auto;
-    bottom: 16%;
-    width: 92%;
-    max-height: 31%;
-    padding: 13px;
-    font-size: 12px;
   }
   .bar-catalog h2 {
     font-size: 23px;
@@ -133,45 +114,9 @@ html[data-tier='low'] .bar-catalog :is(header, nav, article) {
     500 14px 'Inter Variable',
     sans-serif;
 }
-.cellar-print {
-  width: 29%;
-  border-radius: 4px;
-  height: auto;
-  align-self: center;
-  flex: none;
-}
-/* Compositing the label separately avoids a cold rounded image mask
-   in the software rasterizer when the first tasting note opens. */
-html[data-tier='low'] .cellar-print {
-  border-radius: 0;
-  transform: translateZ(0);
-}
-.cellar .cellar-meta {
-  font-size: 12px;
-  color: #654833;
-}
-.cellar article small {
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-.bar-catalog.cellar article {
-  background: #fbf7ef;
-}
 @media (max-width: 759px) {
-  .bar-catalog.cellar article {
-    transform: none;
-    bottom: calc(2% + 66px);
-    max-height: 40%;
-  }
   .bar-catalog.cellar nav {
     bottom: 2%;
-  }
-}
-
-@media (min-width: 760px) {
-  .bar-catalog.cellar[data-panel-right] article {
-    left: auto;
-    right: 4%;
   }
 }
 
@@ -210,17 +155,6 @@ html[data-tier='low'] .cellar-print {
 .cellar .cellar-chips button:disabled {
   cursor: default;
 }
-@media (min-width: 760px) {
-  .bar-catalog.cellar article {
-    width: min(30%, 390px);
-    max-height: 52%;
-    left: 3%;
-    top: 60%;
-  }
-  .cellar article h2 {
-    font-size: clamp(19px, 2.2vw, 30px);
-  }
-}
 @media (max-width: 759px) {
   .cellar header p {
     margin: 0 0 4px;
@@ -257,13 +191,154 @@ html[data-tier='low'] .cellar-print {
     width: 25%;
     transform: none;
   }
-  .bar-catalog.cellar article {
-    padding: 10px;
-    font-size: 12px;
-    max-height: 51%;
-    top: 55%;
-  }
   .cellar select {
     font-size: 12px;
+  }
+}
+.cellar-outside,
+.cellar-turn {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+}
+.cellar-outside {
+  inset: 0;
+}
+.cellar-turn {
+  transform: translate(-50%, -50%);
+  cursor: grab;
+}
+.cellar-turn:active {
+  cursor: grabbing;
+}
+.cellar-hint {
+  position: absolute;
+  transform: translateX(-50%);
+  color: #fff9e9;
+  font-size: 12px;
+  padding: 6px 13px;
+  background: #261d16d6;
+  border-radius: 18px;
+  white-space: nowrap;
+}
+.bar-catalog.cellar article {
+  top: 50%;
+  left: max(3%, calc(33.5% - 335px));
+  width: min(41%, 415px);
+  max-height: 90%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fbf7ee;
+  color: #382a20;
+  font-size: clamp(13px, 1.12vw, 16px);
+}
+.cellar-copy {
+  padding: 1.6em 1.7em 0.4em;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.cellar-copy small {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #80522c;
+}
+.cellar-copy h2 {
+  font:
+    400 clamp(28px, 3.2vw, 44px)/1.04 Georgia,
+    serif;
+  letter-spacing: -0.03em;
+  margin: 0.25em 0 0.13em;
+}
+.cellar-expression {
+  font:
+    italic 1.24em/1.24 Georgia,
+    serif;
+  color: #735332;
+}
+.cellar-copy dl {
+  margin: 1.3em 0;
+  padding: 0.65em 0;
+  border-block: 1px solid #815e3438;
+  font-size: 0.88em;
+}
+.cellar-copy dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 0.16em 0;
+}
+.cellar-copy dt {
+  color: #795734;
+}
+.cellar-copy dd {
+  text-align: right;
+  margin: 0;
+}
+.cellar-copy p {
+  font:
+    1.16em/1.42 Georgia,
+    serif;
+  margin: 0.7em 0;
+}
+.cellar article footer {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.6em 1.7em 1em;
+}
+.cellar article footer button {
+  padding-inline: 20px;
+  border-radius: 24px;
+}
+.cellar article footer a {
+  font-size: 13px;
+  color: #634321;
+  text-underline-offset: 4px;
+  padding: 10px 0;
+}
+@media (orientation: portrait) {
+  .bar-catalog.cellar article {
+    left: 0;
+    width: 100%;
+    top: 52%;
+    bottom: 0;
+    max-height: none;
+    transform: none;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .cellar-copy {
+    padding: 16px 20px 0;
+  }
+  .cellar-copy dl {
+    margin: 0.8em 0;
+    padding: 0.42em 0;
+    font-size: 12px;
+  }
+  .cellar-copy p {
+    font-size: 15px;
+    line-height: 1.32;
+  }
+  .cellar article footer {
+    padding: 6px 20px 10px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .cellar-copy {
+    padding: 14px 16px 0;
+  }
+  .cellar-copy dl {
+    margin: 0.7em 0;
+    padding: 0.4em 0;
+  }
+  .cellar-copy p {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  .cellar article footer {
+    padding: 4px 16px 8px;
   }
 }

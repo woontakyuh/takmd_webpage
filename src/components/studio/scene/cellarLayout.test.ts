@@ -15,8 +15,19 @@ import {
   wineLevels,
 } from './cellarLayout';
 import { clearWidth } from './cellarWidth';
+import { cellarInfo } from './cellarInfo';
+import { bottleMotion } from './cellarMotion';
 import { makeRack } from './cellarPrint';
-import { Box3, Matrix4, Mesh, MeshBasicMaterial, OrthographicCamera, PerspectiveCamera, Raycaster, Vector3 } from 'three';
+import {
+  Box3,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  OrthographicCamera,
+  PerspectiveCamera,
+  Raycaster,
+  Vector3,
+} from 'three';
 import { onLibrary } from './officePlan';
 import { cellarX } from './shelfLayout';
 import { cellarPose } from './vitrineMotion';
@@ -73,9 +84,7 @@ test('three tiers clear the tray, shelf edges and other bottles, including durin
       const box = new Box3();
       for (let j = start; j < end; j++) box.expandByPoint(point.fromBufferAttribute(pos, j));
       const [x, y, z] = slot(i, cold);
-      assert.ok(
-        box.min.x > -clearWidth / 2 && box.max.x < clearWidth / 2 && box.min.z > -0.161 && box.max.z < 0.19,
-      );
+      assert.ok(box.min.x > -clearWidth / 2 && box.max.x < clearWidth / 2 && box.min.z > -0.161 && box.max.z < 0.19);
       // Wine slides past the open door by design. Upright bottles stay on their shelf.
       box.max.z += travel;
       if (cold) {
@@ -159,19 +168,66 @@ test('every displayed product has a measured silhouette and a separate print', (
   assert.throws(() => profile({ ...bottles[0], name: 'Unverified' }));
 });
 
-test('pulls reverse from the actual position without jumping or moving neighbours', () => {
+test('every inspector has reviewed public copy and a bottle-specific source', () => {
+  const bottles = [...spirits, ...chilled];
+  assert.equal(bottles.length, 36);
+  for (const b of bottles) {
+    const info = cellarInfo(b);
+    for (const field of [
+      'brand',
+      'expression',
+      'style',
+      'origin',
+      'strength',
+      'volume',
+      'story',
+      'character',
+      'source',
+    ] as const)
+      assert.ok(info[field], b.name + ' ' + field);
+    assert.match(info.source!, /^https:\/\//);
+    if (['Wine', 'Sparkling'].includes(b.category)) {
+      assert.ok(info.vintage && info.grape && info.appellation && info.serving?.includes('°C'), b.name);
+    } else assert.equal(info.vintage, undefined);
+    assert.notEqual(info.age, 'NV');
+    assert.throws(() => auditCellar([{ ...b, source: 'https://example.org/unreviewed' }]));
+  }
+  for (const legacy of Object.values(WHISKY_BOTTLE_INFO)) {
+    if (legacy.brand === 'Bowmore') continue;
+    const card = bottles.map(cellarInfo).find((x) => x.brand === legacy.brand && x.expression === legacy.expression);
+    assert.deepEqual({ ...card, ...legacy }, card);
+  }
+  assert.equal(cellarInfo(spirits[12]).age, '12 years');
+});
+
+test('each bottle clears the shelf, stands label-forward above the sheet and returns exactly', () => {
   for (const cold of [false, true]) {
-    const rack = makeRack(cold ? chilled : spirits, cold, true);
-    const p = rack.geometry.getAttribute('position');
-    const z = (i: number) => p.getZ(rack.spans[i].start);
-    const [a, b, c] = [z(0), z(1), z(2)];
-    assert.equal(rack.select(0, 0.5), true);
-    assert.ok(Math.abs(z(0) - a - rack.spans[0].travel * 0.5) < 1e-6);
-    assert.equal(rack.select(1, 0.25), true);
-    assert.ok(z(0) > a && z(1) > b && z(2) === c);
-    assert.equal(rack.select(-1), false);
-    assert.deepEqual([z(0), z(1), z(2)], [a, b, c]);
-    rack.geometry.dispose();
+    const list = cold ? chilled : spirits;
+    const motion = bottleMotion(list, cold);
+    const world = new Matrix4();
+    const camera = new PerspectiveCamera(58, 393 / 852, 0.015, 60);
+    camera.position.set(0, 1, 1.6);
+    camera.updateMatrixWorld();
+    const turn = { angle: 0, manual: false };
+    const step = (i: number, dt: number, reduced = false) =>
+      motion.step(i, dt, reduced, turn, camera, world, 393, 852);
+    for (const [i, b] of list.entries()) {
+      assert.ok(step(i, 0.17));
+      assert.ok(motion.matrix.value.elements[14] > 0);
+      assert.equal(step(-1, 0.2), false);
+      assert.ok(motion.matrix.value.equals(new Matrix4()));
+      assert.equal(step(i, 0, true), false);
+      assert.equal(motion.id.value, profile(b).index);
+      const base = new Vector3(...slot(i, cold));
+      const neck = base.clone().add(new Vector3(0, cold ? 0 : 1, cold ? 1 : 0).multiplyScalar(dimensions(b)[1]));
+      const screen = (v: Vector3) => v.applyMatrix4(motion.matrix.value).project(camera);
+      assert.ok(screen(base).y > -0.04 && screen(neck).y < 1 && neck.y > base.y, b.name);
+      const label = new Vector3(0, cold ? 1 : 0, cold ? 0 : 1).transformDirection(motion.matrix.value);
+      assert.ok(label.z > 0.9);
+      step(-1, 0, true);
+      assert.equal(motion.id.value, -1);
+      assert.ok(motion.matrix.value.equals(new Matrix4()));
+    }
   }
 });
 
@@ -192,7 +248,6 @@ test('the Front orbit skips offscreen racks but keeps the inspection and pulled 
     camera.updateMatrixWorld();
     assert.equal(rack.inView(camera, world), true);
     if (cold) {
-      rack.select(0);
       const tip = new Vector3().fromBufferAttribute(rack.geometry.getAttribute('position'), rack.spans[0].end - 1);
       const side = new OrthographicCamera(-0.005, 0.005, 0.005, -0.005, 0.01, 5);
       side.position.copy(tip).add(new Vector3(1, 0, 0));
@@ -204,7 +259,7 @@ test('the Front orbit skips offscreen racks but keeps the inspection and pulled 
   }
 });
 
-test('rack picks keep the nearest measured face through a pull and leave the full draw intact', () => {
+test('rack picks keep the nearest measured face at rest and leave the full draw intact', () => {
   for (const cold of [false, true]) {
     const rack = makeRack(cold ? chilled : spirits, cold, true);
     const mesh = new Mesh(rack.geometry, new MeshBasicMaterial());
@@ -213,7 +268,6 @@ test('rack picks keep the nearest measured face through a pull and leave the ful
     mesh.updateMatrixWorld();
     const ray = new Raycaster();
     for (const i of rack.spans.keys()) {
-      rack.select(i);
       const [x, y] = slot(i, cold);
       ray.set(mesh.localToWorld(new Vector3(x, y + (cold ? 0 : 0.15), 1)), new Vector3(-1, 0, 0));
       const expected = ray.intersectObject(mesh, false)[0];

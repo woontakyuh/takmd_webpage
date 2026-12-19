@@ -23,7 +23,12 @@
     "country": "Taiwan",
     "volume": 600,
     "abv": 56,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Kinmen Kaoliang",
+    "expression": "Aged 22 Years",
+    "story": "Kinmen ages the selected sorghum distillate in tunnels where temperature and humidity stay steady for at least 22 years.",
+    "character": "Grain and preserved plum meet a savoury aroma. A touch of acidity balances the sweetness.",
+    "source": "https://www.kkl.com.tw/tc/product_info.aspx?cchk=e85f5ea7-0457-4731-833e-b82944e9ad9c&chk=762f10be-dd1a-4c81-9b7c-9f3b7ab6c5ac&cid=64&id=112&mid=10&param=pn%3D1%26cid%3D64%26cchk%3DE85F5EA7-0457-4731-833E-B82944E9AD9C%26key%3D"
   },
   {
     "name": "Glenfarclas Warehouse Select No. 10 #013",
@@ -38,7 +43,12 @@
     "country": "Scotland",
     "volume": 700,
     "abv": 59.4,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Glenfarclas",
+    "expression": "Warehouse Select No. 10 · Edition #013",
+    "story": "This 2012 single malt comes from the second Warehouse Select series. Edition 013 was drawn from sherry wood at cask strength.",
+    "character": "Hay and hard candy give way to caramel and butter shortbread. A little ginger cuts through the sweet malt.",
+    "source": "https://www.shw.com.tw/index.php/product/whisky/295-scotch/highland-whisky/glenfarclas/glenfarclas-warehouse-select/2782-glenfarclas-warehouse-select-ii-2012-no-10-single-malt-scotch-whisky-edition-013"
   },
   {
     "name": "Royal Weskill Da Sheng Zui Xin",
@@ -53,7 +63,12 @@
     "country": "Taiwan",
     "volume": 750,
     "abv": 59.4,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Royal Weskill",
+    "expression": "Da Sheng Zui Xin",
+    "story": "This Kinmen kaoliang spent five years in American white oak after traditional solid-state distillation.",
+    "character": "Dried plum and chocolate sit alongside toasted oak, with a softer note of butter and dried pineapple.",
+    "source": "https://g9cool.com/product/%E9%86%89%E8%A5%BF%E9%81%8A%E3%80%8A%E5%A4%A7%E8%81%96%E9%86%89%E5%BF%83%E3%80%8B/"
   },
   {
     "name": "Grand Coteau Cheongsoo Single Vineyard",
@@ -68,7 +83,13 @@
     "country": "South Korea",
     "volume": 750,
     "abv": 12,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Grand Coteau",
+    "expression": "Cheongsoo Single Vineyard",
+    "story": "All the Cheongsoo grapes came from one vineyard on Daebudo. The 2023 wine was served at the APEC leaders’ dinner in Gyeongju.",
+    "character": "A delicate aroma and a soft texture are balanced by fresh acidity.",
+    "source": "https://www.ansan.go.kr/www/common/bbs/selectBbsDetail.do?bbs_code=B0238&bbs_seq=1653802",
+    "appellation": "Daebudo"
   },
   {
     "name": "BlackHole Family Reserve Syrah",
@@ -98,7 +119,12 @@
     "country": "South Korea",
     "volume": 700,
     "abv": 46,
-    "status": "Opened"
+    "status": "Opened",
+    "brand": "Ki One",
+    "expression": "Tiger",
+    "story": "The tiger represents Korea in the distillery’s First Impression series. The distillery drew inspiration from its third Oloroso cask batch.",
+    "character": "Apple and plum soften a rich oak note. Spice carries into the finish.",
+    "source": "https://www.kione.co.kr/tiger-ko.php"
   },
   {
     "name": "Bowmore 12 Year Old",
@@ -113,7 +139,12 @@
     "country": "Scotland",
     "volume": 700,
     "abv": 40,
-    "status": "Opened"
+    "status": "Opened",
+    "brand": "Bowmore",
+    "expression": "12 Year Old",
+    "story": "Bowmore pairs American oak bourbon barrels with European oak Oloroso sherry casks for this Islay single malt.",
+    "character": "Lemon and honey come through the peat smoke, followed by fruit and dark chocolate.",
+    "source": "https://www.bowmore.com/whiskies/12-year-old"
   },
   {
     "name": "Yamazaki Distiller’s Reserve",
@@ -127,7 +158,12 @@
     "country": "Japan",
     "volume": 700,
     "abv": 43,
-    "status": "Opened"
+    "status": "Opened",
+    "brand": "Yamazaki",
+    "expression": "Distiller’s Reserve",
+    "story": "Suntory combines malts aged in American, Spanish and Japanese mizunara oak at its original malt distillery.",
+    "character": "Strawberry and cherry on the nose turn to white peach and coconut. Vanilla and cinnamon linger.",
+    "source": "https://house.suntory.com/yamazaki-whisky/yamazaki-distillers-reserve"
   },
   {
     "name": "Diaoyutai Shougong Niangyi",
@@ -141,7 +177,12 @@
     "country": "China",
     "volume": 500,
     "abv": 53,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Diaoyutai",
+    "expression": "Shougong Niangyi",
+    "story": "The blue bottling in Diaoyutai’s Shougong Niangyi series is a Guizhou baijiu made from sorghum, wheat and water.",
+    "character": "The defining note is the savoury, fermented aroma of the jiangxiang style.",
+    "source": "https://www.diaoyutaijiu.com/productinfo/1385722.html"
   },
   {
     "name": "Redbreast 12 Year Old",
@@ -156,7 +197,12 @@
     "country": "Ireland",
     "volume": 700,
     "abv": 40,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Redbreast",
+    "expression": "12 Year Old",
+    "story": "This Irish single pot still whiskey matures for twelve years in a combination of bourbon and sherry casks.",
+    "character": "Fruit and spice open into a creamy texture. Toasted wood and sherry linger on the finish.",
+    "source": "https://www.redbreastwhiskey.com/en/whiskey-collections/redbreast-12-year-old-whiskey/"
   },
   {
     "name": "Lagavulin 16 Year Old",
@@ -200,7 +246,12 @@
     "country": "Scotland",
     "volume": 700,
     "abv": 43,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Ballantine’s",
+    "expression": "Limited",
+    "story": "The blender draws on rare stocks of both malt and grain whisky for this Scottish blend.",
+    "character": "Orange, toffee and clove give way to pear and peach, with vanilla on the finish.",
+    "source": "https://www.thewhiskyexchange.com/p/25794/ballantines-limited"
   },
   {
     "name": "The Balvenie Creation of a Classic",
@@ -215,7 +266,12 @@
     "country": "Scotland",
     "volume": 700,
     "abv": 43,
-    "status": "Opened"
+    "status": "Opened",
+    "brand": "The Balvenie",
+    "expression": "The Creation of a Classic",
+    "story": "This release revisits David Stewart’s 1983 Balvenie Classic, an early use of an Oloroso sherry cask finish.",
+    "character": "Clove and vanilla lead into sweet oats and crisp toffee. The oak turns dry at the finish.",
+    "source": "https://www.thewhiskyexchange.com/p/56055/balvenie-the-creation-of-a-classic"
   },
   {
     "name": "Kubota Junmai Daiginjo",
@@ -229,7 +285,12 @@
     "country": "Japan",
     "volume": 720,
     "abv": 15,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Kubota",
+    "expression": "Junmai Daiginjo",
+    "story": "Asahi Shuzo brews this Niigata sake as a modern interpretation of tanrei-karakuchi, the region’s light, dry style.",
+    "character": "Pear and melon accompany a floral aroma. Gentle acidity keeps the texture light.",
+    "source": "https://www.asahi-shuzo.co.jp/global/en/products/kubota/junmaidaiginjo/"
   },
   {
     "name": "Hibiki Master’s Select",
@@ -272,7 +333,12 @@
     "country": "Australia",
     "volume": 500,
     "abv": 58,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "LARK",
+    "expression": "Classic Cask Strength",
+    "story": "LARK distils this Tasmanian malt twice and matures it in small casks. The port casks leave a particularly clear impression.",
+    "character": "Dried fruit and butterscotch come first, with a sweet thread of highland peat underneath.",
+    "source": "https://larkdistillery.com/products/cask-strength"
   },
   {
     "name": "Mollydooker Blue Eyed Boy Shiraz",
@@ -287,7 +353,13 @@
     "country": "Australia",
     "volume": 750,
     "abv": 16.5,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Mollydooker",
+    "expression": "Blue Eyed Boy Shiraz",
+    "story": "The boy on the label is Luke, the winemaker’s son. The 2022 Shiraz fermented and matured in American oak.",
+    "character": "Plum and mocha lead into liquorice. Soft fruit cushions the tannins and a hint of toast.",
+    "source": "https://mollydookerwines.com/shop-wines/blue-eyed-boy-2022/",
+    "appellation": "McLaren Vale & Langhorne Creek"
   },
   {
     "name": "Marqués de Monte Meru Gran Selección",
@@ -301,7 +373,13 @@
     "country": "Spain",
     "volume": 750,
     "abv": 13.5,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Marqués de Monte Meru",
+    "expression": "Gran Selección",
+    "story": "Torre Oria brings together Spanish and international grape varieties in this red from the Valencia region.",
+    "character": "Ripe fruit sits alongside balsamic notes, liquorice and tobacco.",
+    "source": "https://modu.wine/detail/56841",
+    "appellation": "Utiel-Requena"
   },
   {
     "name": "Paraduxx Proprietary Red Blend",
@@ -316,7 +394,13 @@
     "country": "USA",
     "volume": 750,
     "abv": 14.5,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Paraduxx",
+    "expression": "Proprietary Red",
+    "story": "Cabernet Sauvignon makes up just over half of this six-grape Napa blend. Zinfandel and Malbec are its largest partners.",
+    "character": "Blueberry, lavender and liquorice lead to firm tannins, with black cherry and cocoa on the finish.",
+    "source": "https://www.wine.com/product/paraduxx-proprietary-red-2021/1979266",
+    "appellation": "Napa Valley AVA"
   },
   {
     "name": "Les Rocailles Bordeaux AOC",
@@ -330,7 +414,13 @@
     "country": "France",
     "volume": 750,
     "abv": 13,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Les Rocailles",
+    "expression": "Bordeaux",
+    "story": "Selected ripe fruit gives this Bordeaux its deep ruby colour. Merlot forms part of the blend.",
+    "character": "Fruit and leather carry a trace of spice. Soft tannins frame a long finish.",
+    "source": "https://modu.wine/detail/34258",
+    "appellation": "Bordeaux AOC"
   },
   {
     "name": "Poggio dei Salici Chianti DOCG",
@@ -344,7 +434,13 @@
     "country": "Italy",
     "volume": 750,
     "abv": 12.5,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Poggio dei Salici",
+    "expression": "Chianti",
+    "story": "Sangiovese makes up at least three quarters of this Tuscan red. The blend can also include Canaiolo Nero.",
+    "character": "Violet lifts the fruit on the nose. The palate is dry, with sour cherry and blueberry.",
+    "source": "https://www.terrecevico.com/wp-content/uploads/2019/08/Poggio-dei-Salici-Chianti.pdf#page=1",
+    "appellation": "Chianti DOCG"
   },
   {
     "name": "Textbook Cabernet Sauvignon 2021",
@@ -359,7 +455,13 @@
     "country": "USA",
     "volume": 750,
     "abv": 13.3,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "TEXTBOOK",
+    "expression": "Cabernet Sauvignon",
+    "story": "The winemaker keeps the Napa lots separate, tasting them through the year before assembling the final blend.",
+    "character": "Blueberry and caramel lead into blackcurrant and mocha. Bright acidity balances the velvety tannins.",
+    "source": "https://www.vinocoterie.com/product-page/2021-textbook-cabernet-sauvignon",
+    "appellation": "Napa Valley AVA"
   },
   {
     "name": "Textbook Cabernet Sauvignon 2020",
@@ -373,7 +475,13 @@
     "country": "USA",
     "volume": 750,
     "abv": 13.3,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "TEXTBOOK",
+    "expression": "Cabernet Sauvignon",
+    "story": "In 2020 the blend paired 91% Cabernet Sauvignon with 9% Merlot. Each lot contributed a different balance of fruit and tannin.",
+    "character": "Anise opens into blackberry preserves and mocha, with a full body and a long finish.",
+    "source": "https://textbookvineyards.com/wp-content/uploads/2022/10/Textbook_2020-Cabernet-Napa-Valley_Power-Page.pdf#page=1",
+    "appellation": "Napa Valley AVA"
   },
   {
     "name": "Frescobaldi Rèmole Toscana",
@@ -387,7 +495,13 @@
     "country": "Italy",
     "volume": 750,
     "abv": 12.5,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Frescobaldi",
+    "expression": "Rèmole Rosso",
+    "story": "Villa di Rèmole in Tuscany has been part of the Frescobaldi family story for seven centuries. Its name appears on this Sangiovese blend.",
+    "character": "Raspberry and cherry give way to darker berries. Spice follows the soft fruit.",
+    "source": "https://www.frescobaldi.com/en/pdf/remole/2020#page=2",
+    "appellation": "Toscana IGT"
   },
   {
     "name": "Fantini Edizione Cinque Autoctoni No. 21",
@@ -401,7 +515,13 @@
     "country": "Italy",
     "volume": 750,
     "abv": 14.5,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Fantini",
+    "expression": "Edizione Cinque Autoctoni No. 21",
+    "story": "Five southern Italian grapes cross regional borders in this cuvée. Montepulciano and Sangiovese from Abruzzo meet three varieties from Puglia.",
+    "character": "Cherry and cassis carry through a long finish of cinnamon, clove and cocoa.",
+    "source": "https://static.fantiniwines.com/media/2023/01/EDIZIONE_CINQUE_AUTOCTONI_21.pdf#page=1",
+    "appellation": "Vino da Tavola · Italy"
   },
   {
     "name": "Rădăcini Blanc de Cabernet Brut",
@@ -415,7 +535,13 @@
     "country": "Moldova",
     "volume": 750,
     "abv": 12.5,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Rădăcini",
+    "expression": "Blanc de Cabernet Brut",
+    "story": "This white sparkling wine is made entirely from a dark-skinned grape, Cabernet Sauvignon.",
+    "character": "Flowers lead the nose, with pear, green apple and ripe melon following.",
+    "source": "https://results.concoursmondial.com/en/results/2025/241029-radacini-blanc-de-cabernet-brut",
+    "appellation": "Moldova"
   },
   {
     "name": "Selaks Sauvignon Blanc",
@@ -429,7 +555,13 @@
     "country": "New Zealand",
     "volume": 750,
     "abv": 12.5,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Selaks",
+    "expression": "Origins Sauvignon Blanc",
+    "story": "The Origins series explores New Zealand’s growing regions. Coastal Marlborough pairs warm summer days with much cooler nights.",
+    "character": "Passion fruit and feijoa meet crisp apple and lemon zest. Lively acidity keeps the finish fresh.",
+    "source": "https://selaks.co.nz/products/marlborough-sauvignon-blanc",
+    "appellation": "Marlborough"
   },
   {
     "name": "Château Cantemerle",
@@ -443,7 +575,13 @@
     "country": "France",
     "volume": 750,
     "abv": 13,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Château Cantemerle",
+    "expression": "Haut-Médoc",
+    "story": "Cantemerle brings together four Bordeaux grapes for this 2021 Left Bank red, led by Cabernet Sauvignon.",
+    "character": "Blackcurrant and dark berries are threaded with mint and bittersweet chocolate.",
+    "source": "https://www.bbr.com/products-20218004338-2021-chateau-cantemerle-haut-medoc-bordeaux",
+    "appellation": "Haut-Médoc AOC"
   },
   {
     "name": "Château La Lagune",
@@ -457,7 +595,13 @@
     "country": "France",
     "volume": 750,
     "abv": 13,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Château La Lagune",
+    "expression": "Haut-Médoc",
+    "story": "The estate picks each plot by hand. Cabernet Sauvignon makes up 70% of the 2021 blend, with Merlot and Petit Verdot completing it.",
+    "character": "An expressive aroma opens onto a deep, layered palate, with finer details emerging in the glass.",
+    "source": "https://chateau-lalagune.com/wp-content/uploads/2024/04/LL_fiche-technique_2021.pdf#page=2",
+    "appellation": "Haut-Médoc AOC"
   },
   {
     "name": "Cloudy Bay Sauvignon Blanc",
@@ -472,7 +616,13 @@
     "country": "New Zealand",
     "volume": 750,
     "abv": 13,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Cloudy Bay",
+    "expression": "Sauvignon Blanc",
+    "story": "For its Marlborough Sauvignon Blanc, Cloudy Bay selects individual lots from more than ninety batches before blending.",
+    "character": "Peach and elderflower open out into makrut lime and fresh lemon.",
+    "source": "https://www.cloudybay.com/en-us/our-wines/sauvignon-blanc-2025",
+    "appellation": "Marlborough"
   },
   {
     "name": "Chateau St. Jean Merlot",
@@ -486,7 +636,13 @@
     "country": "USA",
     "volume": 750,
     "abv": 13.5,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Chateau St. Jean",
+    "expression": "Merlot",
+    "story": "This Sonoma County bottling is a Merlot from the 2015 California vintage. The county spans a patchwork of smaller growing areas.",
+    "character": "Merlot’s typical profile combines generous fruit with supple tannins.",
+    "source": "https://www.wine.com/product/chateau-st-jean-merlot-2015/402697",
+    "appellation": "Sonoma County AVA"
   },
   {
     "name": "Hans Wirsching Blanc de Blancs Alte Reben",
@@ -500,7 +656,13 @@
     "country": "Germany",
     "volume": 750,
     "abv": 13,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Hans Wirsching",
+    "expression": "Blanc de Blancs · Alte Reben",
+    "story": "Wirsching selects older vines of Riesling, Silvaner and Scheurebe for this Franconian white.",
+    "character": "Fine, ripe acidity gives the dry blend its balance and a graceful finish.",
+    "source": "https://www.takewine.de/epages/es636061.mobile/de_DE/%3BClassicView%3D1?ObjectPath=%2FShops%2Fes636061%2FProducts%2F1007596",
+    "appellation": "Franken"
   },
   {
     "name": "Giacomo Grimaldi Barolo DOCG",
@@ -515,7 +677,13 @@
     "country": "Italy",
     "volume": 750,
     "abv": 14,
-    "status": "Unopened"
+    "status": "Unopened",
+    "brand": "Giacomo Grimaldi",
+    "expression": "Barolo",
+    "story": "Grimaldi makes this 2022 Barolo from Nebbiolo, the grape of this Piedmont appellation.",
+    "character": "Tea and aromatic herbs meet strawberry and raspberry. The fruit fills the palate without losing definition.",
+    "source": "https://www.wine.com/product/giacomo-grimaldi-barolo-2022/4130451",
+    "appellation": "Barolo DOCG"
   },
   {
     "name": "The Glendronach 18 Year Old",

@@ -113,25 +113,8 @@ export function makeRack(list: Bottle[], cold: boolean, low: boolean, upright = 
   geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
   geometry.boundingSphere!.radius += 0.14;
-  // The previous bottle can still be returning when another is selected.
-  const pulls = spans.map(() => 0);
-  function select(index: number, step = 1) {
-    let moving = false;
-    for (let i = 0; i < spans.length; i++) {
-      const target = Number(i === index);
-      if (pulls[i] === target) continue;
-      const span = spans[i];
-      const t = (pulls[i] = target ? Math.min(1, pulls[i] + step) : Math.max(0, pulls[i] - step));
-      moving ||= t !== target;
-      const distance = span.travel * t * t * (3 - 2 * t);
-      for (let j = span.start; j < span.end; j++) position.setZ(j, positions[3 * j + 2] + distance);
-      position.addUpdateRange(span.start * 3, (span.end - span.start) * 3);
-      position.needsUpdate = true;
-    }
-    return moving;
-  }
-  // Keep one draw. Only intersect triangles of bottles on the ray, including
-  // their entire pull path so the moving neck remains selectable.
+  // The inspector captures the pointer while a bottle is in flight.
+  // Shelf hits only need the untransformed triangles.
   const bounds = spans.map(({ start, end, travel }) => {
     const box = new Box3().setFromArray(position.array.subarray(start * 3, end * 3));
     box.max.z += travel;
@@ -160,5 +143,5 @@ export function makeRack(list: Bottle[], cold: boolean, low: boolean, upright = 
       geometry.setDrawRange(start, count);
     }
   }
-  return { geometry, spans, select, raycast, inView };
+  return { geometry, spans, raycast, inView };
 }
