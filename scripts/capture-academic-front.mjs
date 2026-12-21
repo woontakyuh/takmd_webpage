@@ -67,7 +67,7 @@ try {
       if (device === 'desktop' && light === 'day') {
         const share = sharp(frame).resize(1200, 630, { fit: 'cover' });
         const result = await encode(56414, quality => share.jpeg({ quality, mozjpeg: true }).toBuffer());
-        posters.set('academic-office-share-20261216-sebit.jpg', result.bytes);
+        posters.set('academic-office-share-20261221.jpg', result.bytes);
       }
       const { quality, bytes } = await encode(budget, quality => image.webp({ quality, effort: 6 }).toBuffer());
       const { height } = await sharp(bytes).metadata();
