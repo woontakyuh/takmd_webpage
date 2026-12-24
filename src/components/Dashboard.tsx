@@ -3,7 +3,7 @@ import { useState } from "react";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line,
-  type TooltipProps,
+  type DefaultTooltipContentProps,
 } from "recharts";
 import rawData from "../data/surgery-data.json";
 import { useMemo } from "react";
@@ -89,6 +89,8 @@ const ALL_SURGEONS = (() => {
 
 // Primary surgeons for the toggle UI
 const PRIMARY_SURGEONS = ["여운탁", "최일"];
+const surgeonLabel = (name: string) => name === PRIMARY_SURGEONS[0] ? "Woon Tak Yuh"
+  : name === PRIMARY_SURGEONS[1] ? "Il Choi" : name;
 
 function inc(obj: Record<string, number>, key: string) {
   obj[key] = (obj[key] || 0) + 1;
@@ -332,13 +334,17 @@ function fmtDateRange(e: string, l: string) {
   return `${f(e)} — ${f(l)}`;
 }
 
-function ChartTooltip({ active, payload, label }: TooltipProps<number, string>) {
+type ChartTooltipProps = Pick<DefaultTooltipContentProps<number, string>, "payload" | "label"> & {
+  readonly active?: boolean;
+};
+
+function ChartTooltip({ active, payload, label }: ChartTooltipProps) {
   if (!active || !payload?.length) return null;
   return (
     <div className="bg-white rounded-xl shadow-lg border border-neutral-100 px-4 py-3">
       <p className="text-sm font-medium text-neutral-900">{label}</p>
       {payload.map((e, i) => (
-        <p key={i} className="text-sm text-teal-600 font-semibold">{e.value}건</p>
+        <p key={i} className="text-sm text-teal-600 font-semibold">{e.value} cases</p>
       ))}
     </div>
   );
@@ -409,7 +415,7 @@ function VBarChart({ items, color = TEAL[0] }: { items: { name: string; value: n
 
 function PromLineChart({ points, color, label }: { points: PromPoint[]; color: string; label: string }) {
   const hasData = points.some((p) => p.n > 0);
-  if (!hasData) return <div className="h-48 flex items-center justify-center text-neutral-300 text-sm">데이터 없음</div>;
+  if (!hasData) return <div className="h-48 flex items-center justify-center text-neutral-300 text-sm">No data</div>;
 
   return (
     <div className="h-48">
@@ -446,15 +452,15 @@ function OverviewView({ onSelectCategory, onSelectYear, stats, categoryCounts }:
   return (
     <>
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
-        <StatCard label="전체 수술 건수" value={s.totalCases} sub="cases" i={0} />
-        <StatCard label="수술 레벨 수" value={s.totalLevels} sub="levels" i={1} />
-        <StatCard label="수술 기간" value={fmtDateRange(s.dateRange.earliest, s.dateRange.latest)} i={2} />
-        <StatCard label="수술 분류" value={Object.keys(categoryCounts).length} sub="categories" i={3} />
-        <StatCard label="평균 연령" value={s.ageDistribution.mean} sub={`${s.ageDistribution.min}–${s.ageDistribution.max}세`} i={4} />
+        <StatCard label="Total operations" value={s.totalCases} sub="cases" i={0} />
+        <StatCard label="Levels operated" value={s.totalLevels} sub="levels" i={1} />
+        <StatCard label="Date range" value={fmtDateRange(s.dateRange.earliest, s.dateRange.latest)} i={2} />
+        <StatCard label="Surgical categories" value={Object.keys(categoryCounts).length} sub="categories" i={3} />
+        <StatCard label="Mean age" value={s.ageDistribution.mean} sub={`${s.ageDistribution.min}–${s.ageDistribution.max} years`} i={4} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <ChartCard title="수술 분류별 분포" className="lg:col-span-2">
+        <ChartCard title="Cases by category" className="lg:col-span-2">
           <div className="flex flex-col lg:flex-row items-center gap-6">
             <div className="h-72 w-full lg:w-1/2">
               <ResponsiveContainer width="100%" height="100%">
@@ -473,7 +479,7 @@ function OverviewView({ onSelectCategory, onSelectYear, stats, categoryCounts }:
                       return (
                         <div className="bg-white rounded-xl shadow-lg border border-neutral-100 px-4 py-3">
                           <p className="text-sm font-medium text-neutral-900">{d.name}</p>
-                          <p className="text-sm text-teal-600 font-semibold">{d.value}건 ({((d.value / s.totalCases) * 100).toFixed(1)}%)</p>
+                          <p className="text-sm text-teal-600 font-semibold">{d.value} cases ({((d.value / s.totalCases) * 100).toFixed(1)}%)</p>
                         </div>
                       );
                     }}
@@ -495,29 +501,29 @@ function OverviewView({ onSelectCategory, onSelectYear, stats, categoryCounts }:
           </div>
         </ChartCard>
 
-        <ChartCard title="부위별 분포 (CTL)">
+        <ChartCard title="Anatomical region (CTL)">
           <VBarChart items={sorted(s.byCTL)} color="#14b8a6" />
         </ChartCard>
 
-        <ChartCard title="수술 레벨 수 분포">
+        <ChartCard title="Number of levels per operation">
           <VBarChart items={sortedLevelCounts(s.byLevelCount)} color="#0d9488" />
         </ChartCard>
 
-        <ChartCard title="ClassA 분포">
+        <ChartCard title="Class A distribution">
           <HBarChart items={sorted(s.byClassA, 10)} color="#0d9488" />
         </ChartCard>
 
-        <ChartCard title="ClassB 분포 (진단)">
+        <ChartCard title="Diagnoses (Class B)">
           <HBarChart items={sorted(s.byClassB, 10)} color="#14b8a6" />
         </ChartCard>
 
         {Object.keys(s.byClassC).length > 0 && (
-          <ChartCard title="ClassC 분포">
+          <ChartCard title="Class C distribution">
             <HBarChart items={sorted(s.byClassC, 10)} color="#2dd4bf" />
           </ChartCard>
         )}
 
-        <ChartCard title="연도별 수술 건수 (클릭하여 상세보기)" className="lg:col-span-2">
+        <ChartCard title="Cases by year (click for details)" className="lg:col-span-2">
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={sorted(s.byYear, undefined, "key")} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
@@ -532,23 +538,23 @@ function OverviewView({ onSelectCategory, onSelectYear, stats, categoryCounts }:
           </div>
         </ChartCard>
 
-        <ChartCard title="VAS 추이 (전체)">
+        <ChartCard title="VAS trend (all cases)">
           <PromLineChart points={s.promTrends.vas} color="#0d9488" label="VAS" />
         </ChartCard>
 
-        <ChartCard title="ODI 추이 (전체)">
+        <ChartCard title="ODI trend (all cases)">
           <PromLineChart points={s.promTrends.odi} color="#f59e0b" label="ODI" />
         </ChartCard>
 
-        <ChartCard title="NDI 추이 (전체)">
+        <ChartCard title="NDI trend (all cases)">
           <PromLineChart points={s.promTrends.ndi} color="#06b6d4" label="NDI" />
         </ChartCard>
 
-        <ChartCard title="JOA 추이 (전체)">
+        <ChartCard title="JOA trend (all cases)">
           <PromLineChart points={s.promTrends.joa} color="#a78bfa" label="JOA" />
         </ChartCard>
 
-        <ChartCard title="EQ-5D 추이 (전체)">
+        <ChartCard title="EQ-5D trend (all cases)">
           <PromLineChart points={s.promTrends.eq5d} color="#fb923c" label="EQ-5D" />
         </ChartCard>
       </div>
@@ -558,7 +564,7 @@ function OverviewView({ onSelectCategory, onSelectYear, stats, categoryCounts }:
 
 function DetailView({ category, categoryStats, onSelectYear }: { category: string; categoryStats: Record<string, CategoryStats>; onSelectYear: (year: string) => void }) {
   const stats = categoryStats[category];
-  if (!stats) return <div className="text-neutral-400 text-center py-12">상세 데이터가 없습니다.</div>;
+  if (!stats) return <div className="text-neutral-400 text-center py-12">No details available.</div>;
 
   const cxRate = stats.totalCases > 0 ? ((stats.complicationRate.withCx / stats.complicationRate.total) * 100).toFixed(1) : "0";
   const ageBucketOrder = ["10s", "20s", "30s", "40s", "50s", "60s", "70s", "80s", "90s"];
@@ -568,15 +574,15 @@ function DetailView({ category, categoryStats, onSelectYear }: { category: strin
   return (
     <>
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
-        <StatCard label="수술 건수" value={stats.totalCases} i={0} />
-        <StatCard label="수술 레벨 수" value={stats.totalLevels} sub="levels" i={1} />
-        <StatCard label="수술 기간" value={fmtDateRange(stats.dateRange.earliest, stats.dateRange.latest)} i={2} />
-        <StatCard label="평균 연령" value={stats.ageDistribution.mean} sub={`${stats.ageDistribution.min}–${stats.ageDistribution.max}세`} i={3} />
-        <StatCard label="합병증률" value={`${cxRate}%`} sub={`${stats.complicationRate.withCx}/${stats.complicationRate.total}`} i={4} />
+        <StatCard label="Operations" value={stats.totalCases} i={0} />
+        <StatCard label="Levels operated" value={stats.totalLevels} sub="levels" i={1} />
+        <StatCard label="Date range" value={fmtDateRange(stats.dateRange.earliest, stats.dateRange.latest)} i={2} />
+        <StatCard label="Mean age" value={stats.ageDistribution.mean} sub={`${stats.ageDistribution.min}–${stats.ageDistribution.max} years`} i={3} />
+        <StatCard label="Complication rate" value={`${cxRate}%`} sub={`${stats.complicationRate.withCx}/${stats.complicationRate.total}`} i={4} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <ChartCard title="연도별 수술 건수 (클릭하여 상세보기)" className="lg:col-span-2">
+        <ChartCard title="Cases by year (click for details)" className="lg:col-span-2">
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={sorted(stats.byYear, undefined, "key")} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
@@ -591,27 +597,27 @@ function DetailView({ category, categoryStats, onSelectYear }: { category: strin
           </div>
         </ChartCard>
 
-        <ChartCard title="진단별 분포 (ClassB)">
+        <ChartCard title="Diagnoses (ClassB)">
           <HBarChart items={sorted(stats.byClassB, 8)} color="#14b8a6" />
         </ChartCard>
 
-        <ChartCard title="수술 레벨 분포">
+        <ChartCard title="Operated levels">
           <HBarChart items={sorted(stats.byLevel, 10)} color="#0d9488" />
         </ChartCard>
 
-        <ChartCard title="수술 레벨 수 분포">
+        <ChartCard title="Number of levels per operation">
           <VBarChart items={sortedLevelCounts(stats.byLevelCount)} color="#f59e0b" />
         </ChartCard>
 
-        <ChartCard title="수술자별 건수">
-          <VBarChart items={sorted(stats.bySurgeon)} color="#0d9488" />
+        <ChartCard title="Cases by surgeon">
+          <VBarChart items={sorted(stats.bySurgeon).map(row => ({ ...row, name: surgeonLabel(row.name) }))} color="#0d9488" />
         </ChartCard>
 
-        <ChartCard title="연령대 분포">
+        <ChartCard title="Age distribution">
           <VBarChart items={ageItems} color="#2dd4bf" />
         </ChartCard>
 
-        <ChartCard title="성별 분포">
+        <ChartCard title="Sex distribution">
           <div className="flex flex-col items-center">
             <div className="h-40 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -625,8 +631,8 @@ function DetailView({ category, categoryStats, onSelectYear }: { category: strin
                       const d = payload[0].payload as { name: string; value: number };
                       return (
                         <div className="bg-white rounded-xl shadow-lg border border-neutral-100 px-4 py-3">
-                          <p className="text-sm font-medium text-neutral-900">{d.name === "M" ? "남성" : d.name === "F" ? "여성" : "미기록"}</p>
-                          <p className="text-sm text-teal-600 font-semibold">{d.value}건 ({((d.value / stats.totalCases) * 100).toFixed(1)}%)</p>
+                          <p className="text-sm font-medium text-neutral-900">{d.name === "M" ? "Male" : d.name === "F" ? "Female" : "Not recorded"}</p>
+                          <p className="text-sm text-teal-600 font-semibold">{d.value} cases ({((d.value / stats.totalCases) * 100).toFixed(1)}%)</p>
                         </div>
                       );
                     }}
@@ -638,7 +644,7 @@ function DetailView({ category, categoryStats, onSelectYear }: { category: strin
               {sexItems.map((d, i) => (
                 <span key={d.name} className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: PIE_COLORS_SEX[i] }} />
-                  <span className="text-neutral-600">{d.name === "M" ? "남" : d.name === "F" ? "여" : "?"}</span>
+                  <span className="text-neutral-600">{d.name === "M" ? "M" : d.name === "F" ? "F" : "?"}</span>
                   <span className="text-neutral-400">{d.value}</span>
                 </span>
               ))}
@@ -647,28 +653,28 @@ function DetailView({ category, categoryStats, onSelectYear }: { category: strin
         </ChartCard>
 
         {Object.keys(stats.byCTL).length > 0 && (
-          <ChartCard title="부위별 (CTL)">
+          <ChartCard title="Anatomical region (CTL)">
             <VBarChart items={sorted(stats.byCTL)} color="#14b8a6" />
           </ChartCard>
         )}
 
-        <ChartCard title="VAS 추이" className="lg:col-span-2">
+        <ChartCard title="VAS trend" className="lg:col-span-2">
           <PromLineChart points={stats.promTrends.vas} color="#0d9488" label="VAS" />
         </ChartCard>
 
-        <ChartCard title="ODI 추이" className="lg:col-span-2">
+        <ChartCard title="ODI trend" className="lg:col-span-2">
           <PromLineChart points={stats.promTrends.odi} color="#f59e0b" label="ODI" />
         </ChartCard>
 
-        <ChartCard title="NDI 추이" className="lg:col-span-2">
+        <ChartCard title="NDI trend" className="lg:col-span-2">
           <PromLineChart points={stats.promTrends.ndi} color="#06b6d4" label="NDI" />
         </ChartCard>
 
-        <ChartCard title="JOA 추이" className="lg:col-span-2">
+        <ChartCard title="JOA trend" className="lg:col-span-2">
           <PromLineChart points={stats.promTrends.joa} color="#a78bfa" label="JOA" />
         </ChartCard>
 
-        <ChartCard title="EQ-5D 추이" className="lg:col-span-2">
+        <ChartCard title="EQ-5D trend" className="lg:col-span-2">
           <PromLineChart points={stats.promTrends.eq5d} color="#fb923c" label="EQ-5D" />
         </ChartCard>
       </div>
@@ -686,7 +692,7 @@ function YearDetailView({ year, cases, category }: { year: string; cases: CaseRe
   const stats = useMemo(() => computeStatsFromCases(yearCases), [yearCases]);
 
   if (yearCases.length === 0)
-    return <div className="text-neutral-400 text-center py-12">{year}년 데이터가 없습니다.</div>;
+    return <div className="text-neutral-400 text-center py-12">No data for {year}.</div>;
 
   const cxRate = stats.complicationRate.total > 0
     ? ((stats.complicationRate.withCx / stats.complicationRate.total) * 100).toFixed(1)
@@ -708,16 +714,16 @@ function YearDetailView({ year, cases, category }: { year: string; cases: CaseRe
   return (
     <>
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
-        <StatCard label="수술 건수" value={stats.totalCases} i={0} />
-        <StatCard label="수술 레벨 수" value={stats.totalLevels} sub="levels" i={1} />
-        <StatCard label="평균 연령" value={stats.ageDistribution.mean} sub={`${stats.ageDistribution.min}–${stats.ageDistribution.max}세`} i={2} />
-        <StatCard label="합병증률" value={`${cxRate}%`} sub={`${stats.complicationRate.withCx}/${stats.complicationRate.total}`} i={3} />
-        <StatCard label="수술 분류" value={Object.keys(stats.byClassA).length} sub="types" i={4} />
+        <StatCard label="Operations" value={stats.totalCases} i={0} />
+        <StatCard label="Levels operated" value={stats.totalLevels} sub="levels" i={1} />
+        <StatCard label="Mean age" value={stats.ageDistribution.mean} sub={`${stats.ageDistribution.min}–${stats.ageDistribution.max} years`} i={2} />
+        <StatCard label="Complication rate" value={`${cxRate}%`} sub={`${stats.complicationRate.withCx}/${stats.complicationRate.total}`} i={3} />
+        <StatCard label="Surgical categories" value={Object.keys(stats.byClassA).length} sub="types" i={4} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {!category && (
-          <ChartCard title="수술 분류별 분포" className="lg:col-span-2">
+          <ChartCard title="Cases by category" className="lg:col-span-2">
             <div className="flex flex-col lg:flex-row items-center gap-6">
               <div className="h-64 w-full lg:w-1/2">
                 <ResponsiveContainer width="100%" height="100%">
@@ -735,7 +741,7 @@ function YearDetailView({ year, cases, category }: { year: string; cases: CaseRe
                         return (
                           <div className="bg-white rounded-xl shadow-lg border border-neutral-100 px-4 py-3">
                             <p className="text-sm font-medium text-neutral-900">{d.name}</p>
-                            <p className="text-sm text-teal-600 font-semibold">{d.value}건 ({((d.value / stats.totalCases) * 100).toFixed(1)}%)</p>
+                            <p className="text-sm text-teal-600 font-semibold">{d.value} cases ({((d.value / stats.totalCases) * 100).toFixed(1)}%)</p>
                           </div>
                         );
                       }}
@@ -756,27 +762,27 @@ function YearDetailView({ year, cases, category }: { year: string; cases: CaseRe
           </ChartCard>
         )}
 
-        <ChartCard title="진단별 분포 (ClassB)">
+        <ChartCard title="Diagnoses (ClassB)">
           <HBarChart items={sorted(stats.byClassB, 8)} color="#14b8a6" />
         </ChartCard>
 
-        <ChartCard title="수술 레벨 분포">
+        <ChartCard title="Operated levels">
           <HBarChart items={sorted(stats.byLevel, 10)} color="#0d9488" />
         </ChartCard>
 
-        <ChartCard title="수술 레벨 수 분포">
+        <ChartCard title="Number of levels per operation">
           <VBarChart items={sortedLevelCounts(stats.byLevelCount)} color="#f59e0b" />
         </ChartCard>
 
-        <ChartCard title="수술자별 건수">
-          <VBarChart items={sorted(stats.bySurgeon)} color="#0d9488" />
+        <ChartCard title="Cases by surgeon">
+          <VBarChart items={sorted(stats.bySurgeon).map(row => ({ ...row, name: surgeonLabel(row.name) }))} color="#0d9488" />
         </ChartCard>
 
-        <ChartCard title="연령대 분포">
+        <ChartCard title="Age distribution">
           <VBarChart items={ageItems} color="#2dd4bf" />
         </ChartCard>
 
-        <ChartCard title="성별 분포">
+        <ChartCard title="Sex distribution">
           <div className="flex flex-col items-center">
             <div className="h-40 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -790,8 +796,8 @@ function YearDetailView({ year, cases, category }: { year: string; cases: CaseRe
                       const d = payload[0].payload as { name: string; value: number };
                       return (
                         <div className="bg-white rounded-xl shadow-lg border border-neutral-100 px-4 py-3">
-                          <p className="text-sm font-medium text-neutral-900">{d.name === "M" ? "남성" : d.name === "F" ? "여성" : "미기록"}</p>
-                          <p className="text-sm text-teal-600 font-semibold">{d.value}건 ({((d.value / stats.totalCases) * 100).toFixed(1)}%)</p>
+                          <p className="text-sm font-medium text-neutral-900">{d.name === "M" ? "Male" : d.name === "F" ? "Female" : "Not recorded"}</p>
+                          <p className="text-sm text-teal-600 font-semibold">{d.value} cases ({((d.value / stats.totalCases) * 100).toFixed(1)}%)</p>
                         </div>
                       );
                     }}
@@ -803,7 +809,7 @@ function YearDetailView({ year, cases, category }: { year: string; cases: CaseRe
               {sexItems.map((d, i) => (
                 <span key={d.name} className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: PIE_COLORS_SEX[i] }} />
-                  <span className="text-neutral-600">{d.name === "M" ? "남" : d.name === "F" ? "여" : "?"}</span>
+                  <span className="text-neutral-600">{d.name === "M" ? "M" : d.name === "F" ? "F" : "?"}</span>
                   <span className="text-neutral-400">{d.value}</span>
                 </span>
               ))}
@@ -812,28 +818,28 @@ function YearDetailView({ year, cases, category }: { year: string; cases: CaseRe
         </ChartCard>
 
         {Object.keys(stats.byCTL).length > 0 && (
-          <ChartCard title="부위별 (CTL)">
+          <ChartCard title="Anatomical region (CTL)">
             <VBarChart items={sorted(stats.byCTL)} color="#14b8a6" />
           </ChartCard>
         )}
 
-        <ChartCard title="VAS 추이">
+        <ChartCard title="VAS trend">
           <PromLineChart points={stats.promTrends.vas} color="#0d9488" label="VAS" />
         </ChartCard>
 
-        <ChartCard title="ODI 추이">
+        <ChartCard title="ODI trend">
           <PromLineChart points={stats.promTrends.odi} color="#f59e0b" label="ODI" />
         </ChartCard>
 
-        <ChartCard title="NDI 추이">
+        <ChartCard title="NDI trend">
           <PromLineChart points={stats.promTrends.ndi} color="#06b6d4" label="NDI" />
         </ChartCard>
 
-        <ChartCard title="JOA 추이">
+        <ChartCard title="JOA trend">
           <PromLineChart points={stats.promTrends.joa} color="#a78bfa" label="JOA" />
         </ChartCard>
 
-        <ChartCard title="EQ-5D 추이">
+        <ChartCard title="EQ-5D trend">
           <PromLineChart points={stats.promTrends.eq5d} color="#fb923c" label="EQ-5D" />
         </ChartCard>
       </div>
@@ -877,7 +883,7 @@ function SurgeonFilter({ selected, onChange }: { selected: string[]; onChange: (
                 : "bg-white text-neutral-500 hover:bg-neutral-50 border border-neutral-200"
             }`}
           >
-            {name}
+            {surgeonLabel(name)}
           </button>
         );
       })}
@@ -896,7 +902,7 @@ export default function Dashboard() {
   }, [selectedSurgeons]);
 
   const isFiltered = selectedSurgeons.length > 0;
-  const filterLabel = isFiltered ? selectedSurgeons.join(", ") : "";
+  const filterLabel = isFiltered ? selectedSurgeons.map(surgeonLabel).join(", ") : "";
 
   // Breadcrumb label logic
   const backArrow = (
@@ -911,7 +917,7 @@ export default function Dashboard() {
     title = `${selectedCategory} · ${selectedYear}`;
     subtitle = `Year + Category Detail${isFiltered ? ` · ${filterLabel}` : ""}`;
   } else if (selectedYear) {
-    title = `${selectedYear}년`;
+    title = `${selectedYear}`;
     subtitle = `Year Detail${isFiltered ? ` · ${filterLabel}` : ""}`;
   } else if (selectedCategory) {
     title = selectedCategory;
@@ -928,8 +934,8 @@ export default function Dashboard() {
 
   const hasBack = selectedCategory || selectedYear;
   const backLabel = selectedYear
-    ? selectedCategory ? selectedCategory : "전체 수술"
-    : "전체 수술";
+    ? selectedCategory ? selectedCategory : "All operations"
+    : "All operations";
 
   return (
     <main className="min-h-screen bg-neutral-100 p-4 sm:p-6 lg:p-8">

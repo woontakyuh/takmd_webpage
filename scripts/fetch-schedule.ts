@@ -1,6 +1,11 @@
+import { fileURLToPath } from "node:url";
+import { applyOverrides, conferenceEvent, publicPresentation, scheduleOverride } from "./schedule-overrides";
+import type { ConferenceEvent } from "../src/components/studio/scene/conferenceCalendarModel";
+import type { ScheduleOverride } from "./schedule-overrides";
+
 /**
  * Build-time script: Fetches all 발표 entries from Notion Schedule DB,
- * parses multi-topic entries (1) ..., 2) ...), and writes presentations.json.
+ * parses multi-topic entries (1) ..., 2) ...), and writes presentations.json and conference-calendar.json.
  *
  * Usage: bun run scripts/fetch-schedule.ts
  * Requires: NOTION_TOKEN env var (or ~/.journal_alert_env)
@@ -119,35 +124,16 @@ function transformPage(page: NotionPage): Presentation | null {
 
 // ─── Overrides (manual English translations) ─────────────
 
-interface Override {
-  name?: string;
-  place?: string;
-  topics?: string[];
-}
-
-async function loadOverrides(): Promise<Record<string, Override>> {
+async function loadOverrides() {
   const fs = await import("fs");
-  const path = await import("path");
-  const p = path.join(import.meta.dir, "..", "src", "data", "schedule-overrides.json");
-  if (!fs.existsSync(p)) return {};
+  const p = fileURLToPath(new URL("../src/data/schedule-overrides.json", import.meta.url));
   const raw = JSON.parse(fs.readFileSync(p, "utf-8"));
-  // Strip metadata keys starting with _
-  const result: Record<string, Override> = {};
-  for (const [k, v] of Object.entries(raw)) {
-    if (!k.startsWith("_")) result[k] = v as Override;
+  const overrides: Record<string, ScheduleOverride> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (!key.startsWith("_")) overrides[key] = value as ScheduleOverride;
   }
-  return result;
-}
-
-function applyOverrides(pres: Presentation, overrides: Record<string, Override>): Presentation {
-  const o = overrides[pres.date];
-  if (!o) return pres;
-  return {
-    ...pres,
-    name: o.name ?? pres.name,
-    place: o.place ?? pres.place,
-    topics: o.topics ?? pres.topics,
-  };
+  const curated: ConferenceEvent[] = raw._calendarEvents;
+  return { overrides, curated };
 }
 
 // ─── Fetch ───────────────────────────────────────────────
@@ -192,24 +178,25 @@ async function main() {
   const pages = await fetchAllPresentations();
   console.log(`Fetched ${pages.length} raw pages.`);
 
-  const overrides = await loadOverrides();
-  console.log(`Loaded ${Object.keys(overrides).length} English overrides.`);
-
-  const presentations = pages
-    .map(transformPage)
-    .filter((p): p is Presentation => p !== null)
-    .map((p) => applyOverrides(p, overrides))
-    .sort((a, b) => b.date.localeCompare(a.date));
-
-  // Warn about remaining Korean content
-  const hasKorean = (s: string) => /[\uac00-\ud7af]/.test(s || "");
-  const untranslated = presentations.filter(
-    (p) => hasKorean(p.name) || hasKorean(p.place) || p.topics.some(hasKorean),
-  );
-  if (untranslated.length > 0) {
-    console.log(`\n⚠ ${untranslated.length} entries still contain Korean:`);
-    untranslated.forEach((p) => console.log(`   ${p.date}  ${p.name}`));
+  const { overrides, curated } = await loadOverrides();
+  const events = new Map(curated.map(event => [event.id, event]));
+  const presentations: Presentation[] = [];
+  for (const page of pages) {
+    const entry = transformPage(page);
+    if (!entry) continue;
+    const override = scheduleOverride(entry, overrides);
+    if (!publicPresentation(page.properties["참석"]?.select?.name, entry, override)) continue;
+    const talk = applyOverrides(entry, overrides);
+    const fields = [talk.name, talk.place, ...talk.topics];
+    if (fields.some(text => /[가-힣]|@|dropbox|\b(?:dinner|flight|pickup|hotel booking)\b/i.test(text))) {
+      throw new Error(`Review public English overrides for ${talk.date} (${talk.id}) before publishing`);
+    }
+    presentations.push(talk);
+    const event = conferenceEvent(talk, page.properties.Date?.date?.end, override);
+    if (event) events.set(event.id, event);
   }
+  presentations.sort((a, b) => b.date.localeCompare(a.date));
+  const calendar = [...events.values()].sort((a, b) => a.startDate.localeCompare(b.startDate));
 
   const byYear: Record<number, number> = {};
   let totalTopics = 0;
@@ -230,11 +217,13 @@ async function main() {
 
   const fs = await import("fs");
   const path = await import("path");
-  const outDir = path.join(import.meta.dir, "..", "src", "data");
+  const outDir = fileURLToPath(new URL("../src/data/", import.meta.url));
   fs.mkdirSync(outDir, { recursive: true });
   const outPath = path.join(outDir, "presentations.json");
   fs.writeFileSync(outPath, JSON.stringify(output, null, 2));
-  console.log(`\nWritten to ${outPath}`);
+  const calendarPath = path.join(outDir, "conference-calendar.json");
+  fs.writeFileSync(calendarPath, JSON.stringify({ generatedAt: output.generatedAt, events: calendar }, null, 2) + "\n");
+  console.log(`Written ${presentations.length} talks and ${calendar.length} calendar events to ${outDir}`);
 }
 
 main().catch((err) => {

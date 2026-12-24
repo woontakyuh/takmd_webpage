@@ -1,0 +1,344 @@
+.bar-catalog {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #34251d;
+  font:
+    14px/1.4 'Inter Variable',
+    sans-serif;
+}
+.bar-catalog :is(header, nav, article) {
+  pointer-events: auto;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #f9f5eced;
+  border: 1px solid #47341d26;
+  border-radius: 14px;
+  box-shadow: 0 6px 25px #2717071f;
+}
+.bar-catalog header {
+  top: 4%;
+  left: 3%;
+  width: min(284px, 26%);
+  transform: none;
+  padding: 12px 14px;
+}
+.bar-catalog nav {
+  bottom: 5%;
+  max-width: 94%;
+  display: flex;
+  justify-content: center;
+  padding: 5px;
+  gap: 3px;
+  flex-wrap: wrap;
+  width: max-content;
+}
+.bar-catalog button {
+  font:
+    500 13px 'Inter Variable',
+    sans-serif;
+  min-height: 42px;
+  padding: 7px 13px;
+  border: 0;
+  border-radius: 10px;
+  color: inherit;
+  background: #70472609;
+  cursor: pointer;
+}
+.bar-catalog button[aria-pressed='true'],
+.bar-catalog article button {
+  background: #523c2d;
+  color: white;
+}
+.bar-catalog small {
+  font:
+    500 11px 'Inter Variable',
+    sans-serif;
+  letter-spacing: 0.06em;
+}
+.bar-catalog h2 {
+  font:
+    32px/1.12 Georgia,
+    serif;
+  margin: 8px 0 4px;
+}
+.bar-catalog p {
+  margin: 12px 0;
+}
+@media (max-width: 759px) {
+  .bar-catalog nav {
+    bottom: 1.8%;
+    gap: 1px;
+  }
+  .bar-catalog button {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+  .bar-catalog h2 {
+    font-size: 23px;
+  }
+  .bar-catalog header {
+    top: max(16px, env(safe-area-inset-top));
+    left: auto;
+    right: 14px;
+    transform: none;
+    font-size: 18px;
+    gap: 10px;
+    padding: 0 4px 0 12px;
+  }
+}
+
+@media (max-width: 360px) {
+  .bar-catalog header {
+    top: 74px;
+  }
+}
+/* The first blurred shadow compiles a costly raster pass on SwiftShader. */
+html[data-tier='low'] .bar-catalog :is(header, nav, article) {
+  box-shadow: none;
+}
+
+.bar-catalog.cellar nav {
+  width: min(310px, 88%);
+}
+.cellar select {
+  width: 100%;
+  cursor: pointer;
+  color: #463222;
+  padding: 8px 14px;
+  border-radius: 9px;
+  background: #eee5d7;
+  min-height: 42px;
+  font:
+    500 14px 'Inter Variable',
+    sans-serif;
+}
+@media (max-width: 759px) {
+  .bar-catalog.cellar nav {
+    bottom: 2%;
+  }
+}
+
+@media (max-width: 759px) {
+  .bar-catalog.cellar header {
+    top: max(10px, env(safe-area-inset-top));
+    left: 50%;
+    width: min(320px, 94%);
+    transform: translateX(-50%);
+    padding: 5px 12px;
+  }
+}
+
+.cellar .cellar-title,
+.cellar .cellar-chips {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.cellar header h2 {
+  font:
+    italic 25px/1.12 Georgia,
+    serif;
+  margin: 0;
+}
+.cellar header p {
+  margin: 4px 0 10px;
+  font-size: 13px;
+}
+.cellar .cellar-chips button {
+  flex: 1;
+  border-radius: 24px;
+  min-height: 34px;
+}
+.cellar .cellar-chips button:disabled {
+  cursor: default;
+}
+@media (max-width: 759px) {
+  .cellar header p {
+    margin: 0 0 4px;
+    font-size: 12px;
+  }
+  .cellar header button {
+    min-height: 32px;
+  }
+  .cellar header h2 {
+    font-size: 21px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .bar-catalog.cellar header {
+    left: 2%;
+    width: 25%;
+    top: 3%;
+    transform: none;
+    padding: 6px 9px;
+  }
+  .cellar header h2 {
+    font-size: 19px;
+  }
+  .cellar header button {
+    min-height: 30px;
+    padding: 4px 7px;
+  }
+  .cellar header p {
+    font-size: 12px;
+  }
+  .bar-catalog.cellar nav {
+    left: 2%;
+    bottom: 3%;
+    width: 25%;
+    transform: none;
+  }
+  .cellar select {
+    font-size: 12px;
+  }
+}
+.cellar-outside,
+.cellar-turn {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+}
+.cellar-outside {
+  inset: 0;
+}
+.cellar-turn {
+  transform: translate(-50%, -50%);
+  cursor: grab;
+}
+.cellar-turn:active {
+  cursor: grabbing;
+}
+.cellar-hint {
+  position: absolute;
+  transform: translateX(-50%);
+  color: #fff9e9;
+  font-size: 12px;
+  padding: 6px 13px;
+  background: #261d16d6;
+  border-radius: 18px;
+  white-space: nowrap;
+}
+.bar-catalog.cellar article {
+  top: 50%;
+  left: max(3%, calc(33.5% - 335px));
+  width: min(41%, 415px);
+  max-height: 90%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fbf7ee;
+  color: #382a20;
+  font-size: clamp(13px, 1.12vw, 16px);
+}
+.cellar-copy {
+  padding: 1.6em 1.7em 0.4em;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.cellar-copy small {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #80522c;
+}
+.cellar-copy h2 {
+  font:
+    400 clamp(28px, 3.2vw, 44px)/1.04 Georgia,
+    serif;
+  letter-spacing: -0.03em;
+  margin: 0.25em 0 0.13em;
+}
+.cellar-expression {
+  font:
+    italic 1.24em/1.24 Georgia,
+    serif;
+  color: #735332;
+}
+.cellar-copy dl {
+  margin: 1.3em 0;
+  padding: 0.65em 0;
+  border-block: 1px solid #815e3438;
+  font-size: 0.88em;
+}
+.cellar-copy dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 0.16em 0;
+}
+.cellar-copy dt {
+  color: #795734;
+}
+.cellar-copy dd {
+  text-align: right;
+  margin: 0;
+}
+.cellar-copy p {
+  font:
+    1.16em/1.42 Georgia,
+    serif;
+  margin: 0.7em 0;
+}
+.cellar article footer {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.6em 1.7em 1em;
+}
+.cellar article footer button {
+  padding-inline: 20px;
+  border-radius: 24px;
+}
+.cellar article footer a {
+  font-size: 13px;
+  color: #634321;
+  text-underline-offset: 4px;
+  padding: 10px 0;
+}
+@media (orientation: portrait) {
+  .bar-catalog.cellar article {
+    left: 0;
+    width: 100%;
+    top: 52%;
+    bottom: 0;
+    max-height: none;
+    transform: none;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .cellar-copy {
+    padding: 16px 20px 0;
+  }
+  .cellar-copy dl {
+    margin: 0.8em 0;
+    padding: 0.42em 0;
+    font-size: 12px;
+  }
+  .cellar-copy p {
+    font-size: 15px;
+    line-height: 1.32;
+  }
+  .cellar article footer {
+    padding: 6px 20px 10px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .cellar-copy {
+    padding: 14px 16px 0;
+  }
+  .cellar-copy dl {
+    margin: 0.7em 0;
+    padding: 0.4em 0;
+  }
+  .cellar-copy p {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  .cellar article footer {
+    padding: 4px 16px 8px;
+  }
+}

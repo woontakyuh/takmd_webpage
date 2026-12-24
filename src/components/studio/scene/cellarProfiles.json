@@ -1,0 +1,614 @@
+{
+  "Hibiki Master’s Select": {
+    "index": 0,
+    "h": 205,
+    "w": 97.5,
+    "section": "facets",
+    "depth": 1,
+    "seal": 0.128,
+    "radii": "Xnh9fX15e3lhVFRTU1NTU1tsmb/f8vn5+/v7+/v7+/v7/fv9/f39/f39/f37+/v9/f3///////////39/f398uw=",
+    "print": [
+      0.412,
+      0.752,
+      0.79
+    ],
+    "liquid": "#bc651b",
+    "fill": 0.33,
+    "foil": "#deddde"
+  },
+  "Glenfarclas Warehouse Select No. 10 #013": {
+    "index": 1,
+    "h": 273,
+    "w": 84.4,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.19,
+    "radii": "RVJUU1NXV1dXWVdRV1tmbHN1dXNvbGpzm73V5vL9////+ff39PT09PT09PT09PT09PT09PT09PT09/v79/bv6L8=",
+    "print": [
+      0.508,
+      0.916,
+      0.96
+    ],
+    "liquid": "#791f0b",
+    "fill": 0.29,
+    "foil": "#925f48"
+  },
+  "Lark Classic Cask Strength": {
+    "index": 2,
+    "h": 211,
+    "w": 102,
+    "section": "flask",
+    "depth": 0.45,
+    "seal": 0.086,
+    "radii": "OUJCQkJAMzM1NTMzOUKK6Pv9/f39/f39/f39/f37+/v9/f39/f39/f39/f39+/39/f39/f39/f39/f39/fz7+u0=",
+    "print": [
+      0.308,
+      0.856,
+      0.9
+    ],
+    "liquid": "#ce7d14",
+    "fill": 0.24,
+    "foil": "#543023"
+  },
+  "Lagavulin 16 Year Old": {
+    "index": 3,
+    "h": 307,
+    "w": 80.1,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.16,
+    "radii": "SltbWVtbW15eWVtmb3V5fX19e3d1d4Sbs8rh8vv9/f37+fn39/f09PT08vLy8PLy8vLy8vDw8PDw7u7s7Ozs3aI=",
+    "print": [
+      0.46,
+      0.932,
+      0.96
+    ],
+    "liquid": "#67300d",
+    "fill": 0.25,
+    "foil": "#36403d"
+  },
+  "The Glendronach 18 Year Old": {
+    "index": 4,
+    "h": 298,
+    "w": 81.3,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.157,
+    "radii": "QlVVVVdZWVtVUVVZWWBiZGhmZGRqe6jQ6Pf9///9/fv7+fn59/T08vLy8PDu7uzs6uro5ubj4+Ph4d/f3d3b2co=",
+    "print": [
+      0.448,
+      0.712,
+      0.98
+    ],
+    "liquid": "#99370e",
+    "fill": 0.3,
+    "foil": "#213051"
+  },
+  "Castarède Bas Armagnac XO": {
+    "index": 5,
+    "h": 310,
+    "w": 72.5,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.18,
+    "radii": "V2BgZGRkW15gYmRmZGZqcXmGk6Kwv87d7Pf9//////////////////////////////////////////////////Q=",
+    "print": [
+      0.548,
+      0.808,
+      0.93
+    ],
+    "liquid": "#94380d",
+    "fill": 0.25,
+    "foil": "#282722"
+  },
+  "Yamazaki Distiller’s Reserve": {
+    "index": 6,
+    "h": 260,
+    "w": 85.5,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.23,
+    "radii": "RllZW1tbW1VbYmhvdXl5e3l1dX2Xtczd6vT5+/v7+/v7+fn5+fn5+fn5+fn39/f09PT09PT09PT09PT09PT09PI=",
+    "print": [
+      0.436,
+      0.792,
+      0.99
+    ],
+    "liquid": "#954a0d",
+    "fill": 0.31,
+    "foil": "#5c3226"
+  },
+  "The Balvenie Creation of a Classic": {
+    "index": 7,
+    "h": 264,
+    "w": 87.6,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.115,
+    "radii": "UWRmZmZqWVVTVVdZYmxzd3l5dXFvb32owdfo8Pn7/f3//f39/fv7+/v7+fn5+fn39/f39/f09PT08vL0+f374YA=",
+    "print": [
+      0.48,
+      0.888,
+      0.97
+    ],
+    "liquid": "#ae5315",
+    "fill": 0.29,
+    "foil": "#271c16"
+  },
+  "Kinmen Kaoliang": {
+    "index": 8,
+    "h": 212,
+    "w": 128.9,
+    "section": "flask",
+    "depth": 0.51,
+    "seal": 0.167,
+    "radii": "Nk1XUkc9OzhAQEBAQEBAQEBAQEA4Nkpukai1ur/CxcjLz9LV2Nve4uXo6u3v8vT2+fv8/Pn28u3n4dvVz8jCtZY=",
+    "print": [
+      0.416,
+      0.912,
+      0.81
+    ],
+    "liquid": "#e0e1de",
+    "fill": 0.31,
+    "foil": "#b7a583"
+  },
+  "Diaoyutai Shougong Niangyi": {
+    "index": 9,
+    "h": 225,
+    "w": 77.9,
+    "section": "porcelain",
+    "depth": 1,
+    "seal": 0.263,
+    "radii": "GVFvhIaGfW9mbHdzamZkZGJqjqTV3/3//////////////////////////////////////f39/f39/f39/f394ZM=",
+    "print": [
+      0.336,
+      0.944,
+      0.99
+    ],
+    "liquid": "#102642",
+    "fill": 0,
+    "foil": "#cfa136"
+  },
+  "Royal Weskill Da Sheng Zui Xin": {
+    "index": 10,
+    "h": 277,
+    "w": 82.9,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.218,
+    "radii": "V2ZmZmZmZmBbW1tbW1tiaIiuytvo9Pv9/fv9/f39/f39/f39/f39/f39/f39/f/9/f39/f39/f39/f3//f3yzKQ=",
+    "print": [
+      0.388,
+      0.856,
+      0.98
+    ],
+    "liquid": "#a65a0d",
+    "fill": 0.26,
+    "foil": "#2c2c2c"
+  },
+  "Redbreast 12 Year Old": {
+    "index": 11,
+    "h": 254,
+    "w": 94,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.222,
+    "radii": "QEpKTVFRU1FKTU9RU1VXXmJkZGRiYF5gaICiwdXj8Pf7/f39+/v7+fn59/f39PT09PLy8vDw8PDw8O7q5uDZ0as=",
+    "print": [
+      0.588,
+      0.904,
+      0.99
+    ],
+    "liquid": "#24321a",
+    "fill": 0.29,
+    "foil": "#3b0e0b"
+  },
+  "Bowmore 12 Year Old": {
+    "index": 12,
+    "h": 308,
+    "w": 80.9,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.157,
+    "radii": "VVtbW15eYGBXXl5eXl5eXmBkanmKnbXK3+709/f39/f09PTy8vDw7u7s7Orq6ujo5ubj4eHh39/d3d3b29vZ1cw=",
+    "print": [
+      0.46,
+      0.796,
+      0.98
+    ],
+    "liquid": "#be6911",
+    "fill": 0.25,
+    "foil": "#323131"
+  },
+  "Ki One Tiger": {
+    "index": 13,
+    "h": 296,
+    "w": 88,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.14,
+    "radii": "OWJeWVdZWVFRUVNXW2BiZmhqampoaGhxgpu1zN3o8vf5+fn5+fn5+fn5+fn5+fn5+fn5+fn59/f39/f39/f38tI=",
+    "print": [
+      0.528,
+      0.876,
+      0.98
+    ],
+    "liquid": "#ba410c",
+    "fill": 0.31,
+    "foil": "#714b3c"
+  },
+  "Ballantine’s 30 Year Old": {
+    "index": 14,
+    "h": 270,
+    "w": 79.5,
+    "section": "chamfer",
+    "depth": 0.81,
+    "seal": 0.25,
+    "radii": "RGJiYmBiVVVXW2JmbHFzc3NxamR7osPZ6PD39/f39PT09PT08vLy8vLw8PDu7u7s7Ozs6urq6Ojo5ubm4+Ph3dI=",
+    "print": [
+      0.436,
+      0.868,
+      0.98
+    ],
+    "liquid": "#46341e",
+    "fill": 0.29,
+    "foil": "#684634"
+  },
+  "Ballantine’s Limited": {
+    "index": 15,
+    "h": 293,
+    "w": 83.8,
+    "section": "chamfer",
+    "depth": 0.86,
+    "seal": 0.22,
+    "radii": "WWpqamhiXl5iaG91eXt7e3dzcXeXudXm9Pv9/fv7+/n5+fn59/f39/f09PT08vLy8vDw8O7u7u7u7Ozs7Ozq25M=",
+    "print": [
+      0.44,
+      0.86,
+      0.96
+    ],
+    "liquid": "#ad4906",
+    "fill": 0.29,
+    "foil": "#19263c"
+  },
+  "Booker’s Small Batch": {
+    "index": 16,
+    "h": 320,
+    "w": 83.7,
+    "section": "chamfer",
+    "depth": 0.81,
+    "seal": 0.23,
+    "radii": "RldVT1NmW1lbW15gYGJmaGxxc3eAhpGZpK65wczS2+Ho7O709Pn5+fn////////////////////////////97Mo=",
+    "print": [
+      0.468,
+      0.908,
+      0.99
+    ],
+    "liquid": "#bc500e",
+    "fill": 0.3,
+    "foil": "#353433"
+  },
+  "Mollydooker Blue Eyed Boy Shiraz": {
+    "index": 17,
+    "h": 304,
+    "w": 86.4,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.21,
+    "radii": "RFdXV1dXV1VVVVVVVVVVWV5gZGhsc3mAiJObqLO/yNDZ3+bs8vf5+//////////9/f39+/v7+/v5+/v7+/v38NU=",
+    "print": [
+      0.66,
+      0.92,
+      0.99
+    ],
+    "liquid": "#190f12",
+    "fill": 0,
+    "foil": "#202020"
+  },
+  "Marqués de Monte Meru Gran Selección": {
+    "index": 18,
+    "h": 305,
+    "w": 75.1,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.218,
+    "radii": "RVxjY2NgYGBgYGFhYWJjY2dreqbJ4/L3/P3+/v///v7+/v39/f38/Pz7+/r6+fj49/b29fT08/Lx8O/u7ezr3r8=",
+    "print": [
+      0.436,
+      0.86,
+      0.99
+    ],
+    "liquid": "#1e1316",
+    "fill": 0,
+    "foil": "#262424"
+  },
+  "Paraduxx Proprietary Red Blend": {
+    "index": 19,
+    "h": 310,
+    "w": 73.1,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.213,
+    "radii": "UVdgWVlZWVlZW1tbW1teYGR3ncHb7Pf7/f39/f39/f39/f39/f39/f39/f39/f39/f39/f37+/v7+/v7+/v5+8M=",
+    "print": [
+      0.428,
+      0.788,
+      0.98
+    ],
+    "liquid": "#1b1217",
+    "fill": 0,
+    "foil": "#171717"
+  },
+  "Les Rocailles Bordeaux AOC": {
+    "index": 20,
+    "h": 300,
+    "w": 81.9,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.216,
+    "radii": "U1lgYltbXmBiYmJkZGZmaHGIpsHZ6vL7////////////////////////////////////////////////////+co=",
+    "print": [
+      0.4,
+      0.788,
+      0.99
+    ],
+    "liquid": "#231319",
+    "fill": 0,
+    "foil": "#a14e43"
+  },
+  "Poggio dei Salici Chianti DOCG": {
+    "index": 21,
+    "h": 304,
+    "w": 75.9,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.21,
+    "radii": "NVdeYFtZW1tbXmBgYmBiZGZsfZu71eby+fv7+/v7+/v5+fn5+fn5+fv7+/v7+/v7+/39/f39/f/////////56sY=",
+    "print": [
+      0.424,
+      0.82,
+      0.98
+    ],
+    "liquid": "#201419",
+    "fill": 0,
+    "foil": "#620c14"
+  },
+  "Textbook Cabernet Sauvignon 2021": {
+    "index": 22,
+    "h": 312,
+    "w": 77.5,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.189,
+    "radii": "NlJZWVdYUlJSU1NUVFVWV1hZXm6Wvdbr8vr7/Pz8/Pv7+vr5+fn4+Pf29vX08/Lx8O/u7ezs6+rq6eno6OPevYA=",
+    "print": [
+      0.424,
+      0.872,
+      0.88
+    ],
+    "liquid": "#393514",
+    "fill": 0,
+    "foil": "#252f3d"
+  },
+  "Textbook Cabernet Sauvignon 2020": {
+    "index": 23,
+    "h": 312,
+    "w": 81.6,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.188,
+    "radii": "UVVeXldXV1lZWVlbW1teYGJkbIiqxtnq8vn7/f39+/v7+fn5+ff39/T09PLy8vLw8PDw7u7u7Ozs7Orq6Ojm36I=",
+    "print": [
+      0.42,
+      0.856,
+      0.83
+    ],
+    "liquid": "#181418",
+    "fill": 0,
+    "foil": "#212e4d"
+  },
+  "Frescobaldi Rèmole Toscana": {
+    "index": 24,
+    "h": 300,
+    "w": 73.3,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.214,
+    "radii": "VV5iYl5eXl5eXl5gYGBgZGyIqsPZ6PL5+fv7+/v7+/n5+fn5+fn5+fn5+fn5+ff39/f39/f39/f39/f39/Lu6PA=",
+    "print": [
+      0.432,
+      0.824,
+      0.99
+    ],
+    "liquid": "#1f1018",
+    "fill": 0,
+    "foil": "#6d1e21"
+  },
+  "Fantini Edizione Cinque Autoctoni No. 21": {
+    "index": 25,
+    "h": 315,
+    "w": 86.3,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.194,
+    "radii": "RlNbW1dVVVVXV1dNV1lVU1tmgqa/0uHs8vf39/f09PTy8vLy8vLw8PDw8O7u7u7s7Ozs7Orq6urq6Ojm5ubm26I=",
+    "print": [
+      0.416,
+      0.768,
+      0.7
+    ],
+    "liquid": "#1d1520",
+    "fill": 0,
+    "foil": "#5a616d"
+  },
+  "Château Cantemerle": {
+    "index": 26,
+    "h": 301,
+    "w": 75.3,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.129,
+    "radii": "T1VbXlVZW1teXmBgYmRmanWKrsrd7PT5+/v7+/v7+/v7+/v7+/v7+/v5+fn5+fn59/f39/f39/f39/f39/Ts1Yw=",
+    "print": [
+      0.416,
+      0.684,
+      0.97
+    ],
+    "liquid": "#22161b",
+    "fill": 0,
+    "foil": "#999193"
+  },
+  "Château La Lagune": {
+    "index": 27,
+    "h": 300,
+    "w": 74.2,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.194,
+    "radii": "RFFZWVVVV1lZW1teYGBiZGyCpsPZ6vT5+/39/f3//////////////////f39/f37+/v7+/n5+fn59/f39/Ls2YQ=",
+    "print": [
+      0.436,
+      0.784,
+      0.99
+    ],
+    "liquid": "#22151b",
+    "fill": 0,
+    "foil": "#7d3034"
+  },
+  "Chateau St. Jean Merlot": {
+    "index": 28,
+    "h": 312,
+    "w": 84.4,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.224,
+    "radii": "QFtgYFlZWVlbW1tbW1tbXl5ib4quzOHu+f3////9/fv5+fn09/Ty8fDv7+7t7Ovq6uno5+bk4+Lg397d29XIpGo=",
+    "print": [
+      0.512,
+      0.852,
+      0.98
+    ],
+    "liquid": "#211310",
+    "fill": 0,
+    "foil": "#362413"
+  },
+  "Giacomo Grimaldi Barolo DOCG": {
+    "index": 29,
+    "h": 308,
+    "w": 79.6,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.184,
+    "radii": "UVlXV1NVVVdZWVlbW1teYmZsc3mEjJmms7/M2eHq8PT7+fn7+/v7+/v7+/v7+/39/f39/f////////////v/9sw=",
+    "print": [
+      0.616,
+      0.908,
+      0.98
+    ],
+    "liquid": "#201110",
+    "fill": 0,
+    "foil": "#21181b"
+  },
+  "Grand Coteau Cheongsoo Single Vineyard": {
+    "index": 30,
+    "h": 301,
+    "w": 71.6,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.223,
+    "radii": "T1tkZF5eXl5eXmBmZmZjbHWOs9Dm8vv/////////////////////////////////////////////////////9+o=",
+    "print": [
+      0.444,
+      0.896,
+      0.99
+    ],
+    "liquid": "#e6c86e",
+    "fill": 0,
+    "foil": "#f8e8b0"
+  },
+  "Selaks Sauvignon Blanc": {
+    "index": 31,
+    "h": 298,
+    "w": 80.7,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.175,
+    "radii": "TVlXWVtVW1tbW1tbW1leYmRobHN5goqVn6y3w87Z4eju8vf5+/v7+/v7+fn5+fn5+fn5+fn5+fn5+fn5+fn07NU=",
+    "print": [
+      0.624,
+      0.928,
+      0.99
+    ],
+    "liquid": "#80731b",
+    "fill": 0,
+    "foil": "#333234"
+  },
+  "Cloudy Bay Sauvignon Blanc": {
+    "index": 32,
+    "h": 297,
+    "w": 85.6,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.212,
+    "radii": "QlVVVVVVU1VVVVVVVVVVWVtgZGhvdXuEjJefqLO7xs7X3ePo7vD09Pf39/f39/f3+fn5+fn5+/v7+/v7/f39+aw=",
+    "print": [
+      0.728,
+      0.936,
+      0.97
+    ],
+    "liquid": "#929908",
+    "fill": 0,
+    "foil": "#556334"
+  },
+  "Hans Wirsching Blanc de Blancs Alte Reben": {
+    "index": 33,
+    "h": 300,
+    "w": 87.8,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.196,
+    "radii": "OVFRUVVVVVNTU1NTU1NVWV5gZGhvcXmAhoyXn6q1v8zV2+Ho7PD09/n7+/v7/fv7+/v7+/v7/f39/f39/fv58L8=",
+    "print": [
+      0.672,
+      0.928,
+      0.99
+    ],
+    "liquid": "#695006",
+    "fill": 0,
+    "foil": "#665d50"
+  },
+  "Rădăcini Blanc de Cabernet Brut": {
+    "index": 34,
+    "h": 315,
+    "w": 91.9,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.397,
+    "radii": "QFVZVVVZW2ReVVVVVVNTVVVXWV5iZm93gIiRm6awu8bO19/m7vL5+/////////39+/v5+ff39PTy8vDu7uzq470=",
+    "print": [
+      0.712,
+      0.928,
+      0.97
+    ],
+    "liquid": "#29200c",
+    "fill": 0,
+    "foil": "#ba8962"
+  },
+  "Kubota Junmai Daiginjo": {
+    "index": 35,
+    "h": 295,
+    "w": 75.9,
+    "section": "round",
+    "depth": 1,
+    "seal": 0.067,
+    "radii": "V2RoaGhgXmJkaGxvc3l7gISMkZmipq63v8jQ2eHo8Pf7////////////////////////////////////////6tI=",
+    "print": [
+      0.576,
+      0.936,
+      0.99
+    ],
+    "liquid": "#464612",
+    "fill": 0,
+    "foil": "#bab3a1"
+  }
+}
